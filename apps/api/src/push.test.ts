@@ -147,6 +147,23 @@ describe("notifications push du chauffeur", () => {
     expect(await prisma.pushDevice.count()).toBe(0);
   });
 
+  it("bouton d'essai de la tour : dit s'il y a un téléphone et ce que Firebase répond", async () => {
+    const d = await mkDriver();
+    const t1 = await call("/admin/push-config/test", { admin: true, body: { driverId: d.id } });
+    expect(t1.status).toBe(201);
+    expect(t1.json).toMatchObject({ enabled: true, devices: 0, sent: 0, errors: [] });
+    await call("/driver/push", { token: d.token, body: { token: TOKEN, platform: "android" } });
+    expect((await call("/admin/push-config", { admin: true })).json.phones).toBe(1);
+    const t2 = await call("/admin/push-config/test", { admin: true, body: { driverId: d.id } });
+    expect(t2.json).toMatchObject({ enabled: true, devices: 1, sent: 1, errors: [] });
+    expect(sent.at(-1)!.body.message.notification.title).toBe("Essai CliCab");
+    fcmStatus = 404;
+    const t3 = await call("/admin/push-config/test", { admin: true, body: { driverId: d.id } });
+    expect(t3.json).toMatchObject({ devices: 1, sent: 0 });
+    expect(t3.json.errors[0]).toMatch(/inconnu de Firebase/);
+    expect((await call("/admin/push-config/test", { admin: true, body: { driverId: "x" } })).status).toBe(422);
+  });
+
   it("sans clé configurée : rien n'est envoyé et rien ne casse", async () => {
     push.configure(null);
     const d = await mkDriver();

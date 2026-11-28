@@ -119,6 +119,7 @@ export class PushService {
     return {
       enabled: sa != null, source: this.source, projectId: sa?.project_id ?? null, clientEmail: sa?.client_email ?? null,
       unreadable: this.storeUnreadable, tower: row ? { updatedAt: row.updatedAt, updatedBy: row.updatedBy } : null,
+      phones: await this.prisma.pushDevice.count(),
     };
   }
 
@@ -183,13 +184,23 @@ export class PushService {
 
   /** Envoie à tous les téléphones du chauffeur. Ne lève jamais. Renvoie le nombre d'envois acceptés. */
   async toDriver(driverId: string, m: PushMessage): Promise<number> {
+    return (await this.deliver(driverId, m)).sent;
+  }
+
+  /**
+   * Envoi détaillé (pour le bouton d'essai de la tour) : nombre de téléphones, envois acceptés, raisons des refus.
+   * Ne lève jamais.
+   */
+  async deliver(driverId: string, m: PushMessage): Promise<{ enabled: boolean; devices: number; sent: number; errors: string[] }> {
+    const out = { enabled: false, devices: 0, sent: 0, errors: [] as string[] };
     try {
       const sa = await this.ready();
-      if (!sa) return 0;
+      if (!sa) return out;
+      out.enabled = true;
       const devices = await this.prisma.pushDevice.findMany({ where: { driverId }, select: { token: true } });
-      if (!devices.length) return 0;
+      out.devices = devices.length;
+      if (!devices.length) return out;
       const auth = await this.accessToken(sa);
-      let sent = 0;
       for (const { token } of devices) {
         const res = await this.fetcher(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
           method: "POST",
@@ -197,27 +208,29 @@ export class PushService {
           body: JSON.stringify(fcmMessage(token, m)),
           signal: AbortSignal.timeout(10_000),
         });
-        if (res.ok) { sent++; continue; }
+        if (res.ok) { out.sent++; continue; }
         const payload: any = await res.json().catch(() => ({}));
-        if (tokenIsDead(res.status, payload)) await this.prisma.pushDevice.deleteMany({ where: { token } });
-        else this.log.warn(`envoi refusé pour le chauffeur ${driverId} : ${res.status} ${payload?.error?.status ?? ""}`);
+        const reason = `${res.status} ${payload?.error?.status ?? ""} ${payload?.error?.message ?? ""}`.trim();
+        if (tokenIsDead(res.status, payload)) { await this.prisma.pushDevice.deleteMany({ where: { token } }); out.errors.push(`téléphone inconnu de Firebase, oublié (${reason})`); }
+        else { this.log.warn(`envoi refusé pour le chauffeur ${driverId} : ${reason}`); out.errors.push(reason); }
         if (res.status === 401) this.access = null;
       }
-      return sent;
     } catch (e: any) {
       this.log.warn(`notification push chauffeur ${driverId} : ${e?.message ?? e}`);
-      return 0;
+      out.errors.push(String(e?.message ?? e));
     }
+    return out;
   }
 }
 
 const KeySchema = z.object({ serviceAccount: z.string().trim().min(1).max(20_000) });
+const TestSchema = z.object({ driverId: z.string().uuid() });
 
 /** Onglet Équipe de la tour : la clé Firebase se colle ici, par un administrateur nominatif. */
 @Controller("admin/push-config")
 @UseGuards(AdminGuard)
 export class PushConfigController {
-  constructor(@Inject(PushService) private push: PushService) {}
+  constructor(@Inject(PushService) private push: PushService, @Inject(PrismaService) private prisma: PrismaService) {}
 
   @Get() @AdminOnly() status() { return this.push.status(); }
 
@@ -225,6 +238,15 @@ export class PushConfigController {
   save(@Req() req: { admin: AdminIdentity }, @Body() body: unknown) {
     if (!req.admin.id) throw new HttpException("Compte nominatif requis", 403);
     return this.push.saveFromTower(parse(KeySchema, body).serviceAccount, req.admin);
+  }
+
+  /** Bouton d'essai : dit si le chauffeur a un téléphone enregistré et ce que Firebase répond. */
+  @Post("test") @AdminOnly()
+  async test(@Body() body: unknown) {
+    const { driverId } = parse(TestSchema, body);
+    const r = await this.push.deliver(driverId, { title: "Essai CliCab", body: "Notification d'essai envoyée depuis la tour de contrôle.", channel: "driver-messages", data: { type: "test" } });
+    const driver = await this.prisma.driver.findUnique({ where: { id: driverId }, select: { availability: true, status: true } });
+    return { ...r, availability: driver?.availability ?? null, status: driver?.status ?? null };
   }
 
   @Delete() @AdminOnly()
