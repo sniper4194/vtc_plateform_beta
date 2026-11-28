@@ -16,7 +16,7 @@ import { DispatchService } from "./dispatch.service";
 import { DriverController } from "./driver.controller";
 import { EmailService } from "./email";
 import { NotificationsService } from "./notifications";
-import { PushService } from "./push";
+import { PushConfigController, PushService } from "./push";
 import { OtpService } from "./otp.service";
 import { SmsService } from "./sms";
 import { HealthController, PartnerController } from "./partner.controller";
@@ -102,7 +102,7 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
 
 @Module({
   // Ordre : les routes de preuves (driver/rides/:id/proofs) passent avant la route générique des actions de mission (driver/rides/:id/:action).
-  controllers: [DemoDataController, HotelPortalController, AdminRideImportController, DriverAuthController, AdminDriverAuthController, SupportController, CrmCommsController, CrmDealsController, CrmController, HealthController, PublicBookingController, AdminHostedController, CompanyPoolController, PartnerCarbonController, AdminCarbonController, DriverSwapController, TrackLostItemController, DriverLostItemController, AdminLostItemController, PartnerProofController, PartnerReliabilityController, DriverProofController, PartnerController, DriverController, AdminController, AdminRescueController, RescueController, EarningsController, IncidentController, AdminIncidentController, CompanyController, TrackingController, AuthController, ApplyController, AdminRecruitmentController, DriverReferralController, AdminProofController, ClientErrorController, DriverMeetingPointController, AdminMeetingPointController, AdminReliabilityController],
+  controllers: [PushConfigController, DemoDataController, HotelPortalController, AdminRideImportController, DriverAuthController, AdminDriverAuthController, SupportController, CrmCommsController, CrmDealsController, CrmController, HealthController, PublicBookingController, AdminHostedController, CompanyPoolController, PartnerCarbonController, AdminCarbonController, DriverSwapController, TrackLostItemController, DriverLostItemController, AdminLostItemController, PartnerProofController, PartnerReliabilityController, DriverProofController, PartnerController, DriverController, AdminController, AdminRescueController, RescueController, EarningsController, IncidentController, AdminIncidentController, CompanyController, TrackingController, AuthController, ApplyController, AdminRecruitmentController, DriverReferralController, AdminProofController, ClientErrorController, DriverMeetingPointController, AdminMeetingPointController, AdminReliabilityController],
   providers: [DemoDataService, HotelPortalService, RideImportService, GeocodeService, PrismaService, QuotesService, BookingsService, DispatchService, RescueService, PenaltiesService, IdentityService, DeadlinesService, EarningsService, IncidentService, RecruitmentService, ProofService, MeetingPointService, ReliabilityService, SwapService, LostItemService, HostedService, PoolService, CarbonService, ErrorReporter, { provide: APP_FILTER, useClass: AllExceptionsFilter }, WebhooksService, NotificationsService, PushService, EmailService, FlightsService, PerformanceService, RoutingService, AuthService, DriverAuthService, OtpService, SmsService, WorkersService, PartnerGuard, AdminGuard, DriverGuard, CompanyGuard],
 })
 export class AppModule {}

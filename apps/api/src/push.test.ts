@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
 import { NotificationsService } from "./notifications";
 import { fcmMessage, parseServiceAccount, PushService, signedAssertion, tokenIsDead, type ServiceAccount } from "./push";
+import { open, seal } from "./secret-box";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -57,10 +58,11 @@ let base: string;
 let push: PushService;
 let sent: { url: string; body: any }[] = [];
 let fcmStatus = 200;
+let googleRefuses = false;
 
-async function call(path: string, opts: { token?: string; admin?: boolean; body?: unknown } = {}) {
+async function call(path: string, opts: { token?: string; admin?: boolean; body?: unknown; method?: string } = {}) {
   const res = await fetch(base + path, {
-    method: opts.body !== undefined ? "POST" : "GET",
+    method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
     headers: { "content-type": "application/json", ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}), ...(opts.admin ? { "x-admin-token": "test-admin-token-test-admin-token" } : {}) },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
@@ -76,15 +78,15 @@ beforeAll(async () => {
   // Faux Google : on enregistre ce qui partirait, rien ne sort de la machine.
   push.fetcher = (async (url: any, init: any) => {
     const u = String(url);
-    if (u.startsWith("https://oauth2.googleapis.com/")) return new Response(JSON.stringify({ access_token: "acces-essai", expires_in: 3600 }), { status: 200 });
+    if (u.startsWith("https://oauth2.googleapis.com/")) return googleRefuses ? new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }) : new Response(JSON.stringify({ access_token: "acces-essai", expires_in: 3600 }), { status: 200 });
     sent.push({ url: u, body: JSON.parse(init.body) });
     return fcmStatus === 200 ? new Response("{}", { status: 200 }) : new Response(JSON.stringify({ error: { status: "NOT_FOUND" } }), { status: fcmStatus });
   }) as typeof fetch;
 });
 afterAll(async () => { push.configure(null); await app.close(); await prisma.$disconnect(); });
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe('TRUNCATE "PushDevice","Notification","OtpCode","Document","Vehicle","Driver","AuditLog" CASCADE');
-  sent = []; fcmStatus = 200; push.configure(SA);
+  await prisma.$executeRawUnsafe('TRUNCATE "PushDevice","AppSecret","AdminUser","Notification","OtpCode","Document","Vehicle","Driver","AuditLog" CASCADE');
+  sent = []; fcmStatus = 200; googleRefuses = false; push.configure(SA);
 });
 
 let n = 0;
@@ -152,5 +154,71 @@ describe("notifications push du chauffeur", () => {
     expect(r.json.enabled).toBe(false);
     expect(await push.toDriver(d.id, { title: "t", body: "b" })).toBe(0);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("coffre des secrets", () => {
+  it("se relit avec le même TOKEN_SECRET, pas avec un autre, et refuse un texte abîmé", () => {
+    const box = seal(FILE, "secret-de-test-secret-de-test-123");
+    expect(box).not.toContain("BEGIN PRIVATE KEY");
+    expect(open(box, "secret-de-test-secret-de-test-123")).toBe(FILE);
+    expect(open(box, "un-autre-secret-un-autre-secret-12")).toBeNull();
+    expect(open(box.slice(0, -4) + "AAAA", "secret-de-test-secret-de-test-123")).toBeNull();
+    expect(open("n'importe quoi", "x")).toBeNull();
+  });
+});
+
+describe("clé Firebase collée dans la tour", () => {
+  const PW = "une-phrase-de-passe-solide";
+  async function session(email: string, role: "ADMIN" | "DISPATCHER") {
+    expect((await call("/admin/users", { admin: true, body: { email, name: email.split("@")[0], role, password: PW } })).status).toBe(201);
+    return (await call("/auth/login", { body: { email, password: PW } })).json.token as string;
+  }
+
+  it("un administrateur la colle une fois ; elle sert aux envois, n'est jamais réaffichée, et peut être retirée", async () => {
+    push.configure(null); push.reloadStore();
+    const admin = await session("ines.morel@exemple.fr", "ADMIN");
+    expect((await call("/admin/push-config", { token: admin })).json).toMatchObject({ enabled: false, source: null, tower: null });
+
+    const r = await call("/admin/push-config", { token: admin, body: { serviceAccount: FILE } });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ enabled: true, source: "tower", projectId: "clicab-essai", clientEmail: SA.client_email, tower: { updatedBy: "admin:ines.morel@exemple.fr" } });
+    expect(JSON.stringify(r.json)).not.toMatch(/PRIVATE KEY/);
+    const row = await prisma.appSecret.findUniqueOrThrow({ where: { name: "FCM_SERVICE_ACCOUNT" } });
+    expect(row.ciphertext).not.toMatch(/PRIVATE KEY|clicab-essai/);
+    expect(await prisma.auditLog.count({ where: { action: "push.key_saved" } })).toBe(1);
+
+    // Après un redémarrage du serveur, la clé est relue depuis la base.
+    push.reloadStore();
+    const d = await mkDriver();
+    await call("/driver/push", { token: d.token, body: { token: TOKEN, platform: "android" } });
+    expect(await push.toDriver(d.id, { title: "t", body: "b" })).toBe(1);
+    expect(sent.at(-1)!.url).toContain("/projects/clicab-essai/");
+
+    expect((await call("/admin/push-config", { token: admin, method: "DELETE" })).json).toMatchObject({ enabled: false, tower: null });
+    expect(await push.toDriver(d.id, { title: "t", body: "b" })).toBe(0);
+  });
+
+  it("refuse un texte qui n'est pas une clé, et une clé que Google refuse ; rien n'est enregistré", async () => {
+    push.configure(null); push.reloadStore();
+    const admin = await session("noah.petit@exemple.fr", "ADMIN");
+    expect((await call("/admin/push-config", { token: admin, body: { serviceAccount: "bonjour" } })).status).toBe(422);
+    googleRefuses = true;
+    const r = await call("/admin/push-config", { token: admin, body: { serviceAccount: Buffer.from(FILE).toString("base64") } });
+    expect(r.status).toBe(422);
+    expect(r.json.message).toMatch(/Google refuse cette clé/);
+    expect(await prisma.appSecret.count()).toBe(0);
+  });
+
+  it("réservé aux administrateurs nominatifs ; refusé si hPanel fournit déjà la clé", async () => {
+    push.configure(null); push.reloadStore();
+    const dispatcher = await session("leo.garnier@exemple.fr", "DISPATCHER");
+    expect((await call("/admin/push-config", { token: dispatcher, body: { serviceAccount: FILE } })).status).toBe(403);
+    expect((await call("/admin/push-config", { token: dispatcher })).status).toBe(403);
+    expect((await call("/admin/push-config", { admin: true, body: { serviceAccount: FILE } })).status).toBe(403);
+    push.configure(SA);
+    const admin = await session("yuki.tanaka@exemple.fr", "ADMIN");
+    expect((await call("/admin/push-config", { token: admin, body: { serviceAccount: FILE } })).status).toBe(409);
+    expect((await call("/admin/push-config", { token: admin })).json).toMatchObject({ enabled: true, source: "env" });
   });
 });

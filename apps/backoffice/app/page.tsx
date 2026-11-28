@@ -18,6 +18,7 @@ import "./regulator-theme.css";
 import { docLabel } from "../lib/documents";
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
+import { PushConfigCard } from "./push-config";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
 type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "crm" | "support" | "team" | "account";
@@ -613,6 +614,7 @@ function Team() {
           </div>
         ))}
       </div>
+      <PushConfigCard />
     </>
   );
 }

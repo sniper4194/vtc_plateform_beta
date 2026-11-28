@@ -1233,3 +1233,13 @@ model PushDevice {
 
   @@index([driverId])
 }
+
+/// Secrets de configuration saisis dans la tour par un administrateur nominatif (ex. clé Firebase, trop longue
+/// pour une variable hPanel limitée à 256 caractères). Chiffrés (AES-256-GCM, clé dérivée de TOKEN_SECRET),
+/// jamais renvoyés au navigateur. Changer TOKEN_SECRET les rend illisibles : il faut alors les recoller.
+model AppSecret {
+  name       String   @id
+  ciphertext String
+  updatedBy  String
+  updatedAt  DateTime @updatedAt
+}

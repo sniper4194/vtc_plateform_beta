@@ -218,7 +218,7 @@ export class DriverController {
   async pushRegister(@Req() req: any, @Body() body: unknown) {
     const { token, platform } = parse(PushTokenSchema, body);
     await this.push.register(req.driverId, token, platform);
-    return { ok: true, enabled: this.push.enabled };
+    return { ok: true, enabled: await this.push.isEnabled() };
   }
 
   /** À la déconnexion : ce téléphone ne reçoit plus rien. */
