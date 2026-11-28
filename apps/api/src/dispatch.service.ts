@@ -38,6 +38,14 @@ export const DISPATCH = {
 };
 const ACTIVE: RideStatus[] = ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"];
 
+/** Course « immédiate » : sans chauffeur à moins de N minutes du rendez-vous (choix de l'utilisateur : 30 ; 0 = rubrique et alerte désactivées). */
+export const immediateWindowMin = () => {
+  const v = Number(process.env.IMMEDIATE_WINDOW_MIN ?? 30);
+  return Number.isFinite(v) && v >= 0 ? v : 30;
+};
+/** Nombre maximum de courses examinées pour la liste « À attribuer » d'un chauffeur (les plus proches dans le temps). */
+const OPEN_RIDES_SCAN = 60;
+
 export const ON_BOARD_ISSUES = ["DECLINED", "REFUSED", "TERMINAL", "OTHER"] as const;
 export const OnBoardPaymentSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("PAID") }).strict(),
@@ -132,12 +140,14 @@ export class DispatchService {
     return this.prisma.rideEvent.count({ where: { rideId, type: "dispatch.round", ...(reset ? { createdAt: { gt: reset.createdAt } } : {}) } });
   }
 
-  async round(rideId: string): Promise<number> {
-    const ride = await this.prisma.ride.findUnique({ where: { id: rideId } });
-    if (!ride || ride.status !== "DISPATCHING") return 0;
-    const done = await this.roundsDone(rideId);
-    if (done >= DISPATCH.maxRounds) return 0;
-
+  /**
+   * Chauffeurs qui peuvent faire cette course : compte actif, véhicule de la catégorie conforme et équipé, badge aéroport,
+   * terminal si paiement à bord, pas de chevauchement ni de dépassement du temps de mission, et pas un chauffeur qui l'a
+   * refusée ou rendue. Même règle pour le dispatch, la liste « À attribuer » du Radar et l'alerte « course immédiate ».
+   * onlyDriverId : limite le calcul à un chauffeur (liste de son Radar).
+   */
+  async eligibleDrivers(ride: Ride, opts: { requireAvailable: boolean; onlyDriverId?: string }) {
+    const rideId = ride.id;
     // Exclus : ceux qui ont refusé, et ceux qui ont rendu cette mission après l'avoir acceptée.
     const refused = (await this.prisma.dispatchOffer.findMany({ where: { rideId, status: "DECLINED" }, select: { driverId: true } })).map((o) => o.driverId);
     const gaveBack = (await this.prisma.rideEvent.findMany({ where: { rideId, type: "driver.cancelled" }, select: { actor: true } }))
@@ -145,7 +155,8 @@ export class DispatchService {
     const declined = [...refused, ...gaveBack];
     const candidates = await this.prisma.driver.findMany({
       where: {
-        status: "ACTIVE", availability: "AVAILABLE", id: { notIn: declined },
+        status: "ACTIVE", ...(opts.requireAvailable ? { availability: "AVAILABLE" as const } : {}),
+        id: opts.onlyDriverId ? { equals: opts.onlyDriverId, notIn: declined } : { notIn: declined },
         vehicles: { some: { active: true, category: ride.category } },
       },
       include: { vehicles: true },
@@ -159,12 +170,23 @@ export class DispatchService {
     const compliant = equipped ? withBadge.filter((d) => equipped.has(d.id)) : withBadge;
     const overlapping = await this.overlappingDrivers(this.prisma, compliant.map((driver) => driver.id), ride);
     const eligible = compliant.filter((driver) => !overlapping.has(driver.id));
-    const dist = (d: (typeof eligible)[number]) =>
-      d.lastLat != null && d.lastLng != null ? haversineKm({ lat: d.lastLat, lng: d.lastLng }, { lat: ride.pickupLat, lng: ride.pickupLng }) : Infinity;
     // Garde-fou fatigue (personne au-delà du maximum d'heures sur 24 h), puis priorité aux chauffeurs pour qui c'est une mission de retour.
     const around = await this.ridesAround(this.prisma, eligible.map((d) => d.id), ride);
-    const newSlot = this.slotOf(ride), start = newSlot.start;
+    const newSlot = this.slotOf(ride);
     const rested = eligible.filter((d) => !fatigueBlocks((around.get(d.id) ?? []).map((r) => this.slotOf(r)), newSlot));
+    return { rested, eligible, around };
+  }
+
+  async round(rideId: string): Promise<number> {
+    const ride = await this.prisma.ride.findUnique({ where: { id: rideId } });
+    if (!ride || ride.status !== "DISPATCHING") return 0;
+    const done = await this.roundsDone(rideId);
+    if (done >= DISPATCH.maxRounds) return 0;
+
+    const { rested, eligible, around } = await this.eligibleDrivers(ride, { requireAvailable: true });
+    const start = this.slotOf(ride).start;
+    const dist = (d: (typeof rested)[number]) =>
+      d.lastLat != null && d.lastLng != null ? haversineKm({ lat: d.lastLat, lng: d.lastLng }, { lat: ride.pickupLat, lng: ride.pickupLng }) : Infinity;
     const gap = new Map(rested.map((d) => [d.id, returnMatch(this.planned(around.get(d.id) ?? []), { pickupLat: ride.pickupLat, pickupLng: ride.pickupLng, startAt: start })?.gapMin ?? Infinity]));
     const chosen = rested.sort((a, b) => (gap.get(a.id)! - gap.get(b.id)!) || dist(a) - dist(b)).slice(0, DISPATCH.maxOffersPerRound);
 
@@ -205,6 +227,7 @@ export class DispatchService {
       await this.round(ride.id);
     }
     await this.guarantee(now);
+    await this.broadcastImmediate(now);
   }
 
   /**
@@ -222,6 +245,68 @@ export class DispatchService {
         await this.webhooks.enqueue(tx, ride.id, "booking.at_risk");
       });
     }
+  }
+
+  /**
+   * Radar « À attribuer » : courses encore sans chauffeur que CE chauffeur peut faire (même règle que le dispatch, sauf
+   * qu'il n'a pas besoin d'être en ligne pour les voir). Les plus proches dans le temps d'abord.
+   */
+  async openRidesFor(driverId: string, now = new Date()) {
+    const rides = await this.prisma.ride.findMany({
+      where: { status: "DISPATCHING", driverId: null, pickupAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
+      include: { booking: { include: { partner: true } }, offers: { where: { driverId, status: "PENDING", expiresAt: { gt: now } }, select: { id: true, expiresAt: true } } },
+      orderBy: { pickupAt: "asc" },
+      take: OPEN_RIDES_SCAN,
+    });
+    const out: typeof rides = [];
+    for (const ride of rides) {
+      const { rested } = await this.eligibleDrivers(ride, { requireAvailable: false, onlyDriverId: driverId });
+      if (rested.length) out.push(ride);
+    }
+    return out;
+  }
+
+  /** « Je prends » depuis la liste À attribuer : mêmes contrôles que l'acceptation d'une offre (claim). */
+  async take(driverId: string, rideId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const ride = await tx.ride.findUnique({ where: { id: rideId } });
+      if (!ride) throw new HttpException("Course introuvable", 404);
+      const driver = await tx.driver.findUnique({ where: { id: driverId }, select: { status: true } });
+      if (driver?.status !== "ACTIVE") throw new HttpException("Compte non actif", 403);
+      const declined = await tx.dispatchOffer.findFirst({ where: { rideId, driverId, status: "DECLINED" }, select: { id: true } });
+      const gaveBack = await tx.rideEvent.findFirst({ where: { rideId, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
+      if (declined || gaveBack) throw new HttpException("Vous avez déjà refusé ou rendu cette course", 409);
+      if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException("Course déjà attribuée", 409);
+      await this.claim(tx, ride, driverId, `driver:${driverId}`);
+    });
+    await this.confirmToDriver(driverId, rideId, false);
+  }
+
+  /**
+   * Course immédiate : sans chauffeur à moins de IMMEDIATE_WINDOW_MIN du rendez-vous, elle sonne une fois chez tous les
+   * chauffeurs en ligne qui peuvent la faire (choix de l'utilisateur), sans limite de nombre. Le premier qui la prend l'a.
+   */
+  async broadcastImmediate(now = new Date()) {
+    const win = immediateWindowMin();
+    if (!win) return 0;
+    const rides = await this.prisma.ride.findMany({
+      where: {
+        status: "DISPATCHING", driverId: null,
+        pickupAt: { lte: new Date(now.getTime() + win * 60_000), gt: new Date(now.getTime() - 15 * 60_000) },
+        events: { none: { type: "dispatch.immediate" } },
+      },
+    });
+    let rang = 0;
+    for (const ride of rides) {
+      const { rested } = await this.eligibleDrivers(ride, { requireAvailable: true });
+      await this.event(this.prisma, ride.id, "dispatch.immediate", "system", { notified: rested.length, windowMin: win });
+      const mins = Math.max(0, Math.round((ride.pickupAt.getTime() - now.getTime()) / 60_000));
+      for (const d of rested) {
+        this.notif.notifyDriver(d.id, `Prise en charge dans ${mins} min · ${ride.pickupAddress} → ${ride.dropoffAddress}`, { rideId: ride.id, kind: "immediate" }, "Course immédiate");
+        rang++;
+      }
+    }
+    return rang;
   }
 
   // ---------- attribution ----------

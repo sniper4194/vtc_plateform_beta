@@ -272,55 +272,79 @@ function FilterChips<T extends string>({ options, value, onChange }: { options: 
 
 /* ------------------------------ RADAR (offres en liste) ------------------------------ */
 export function Radar({ notify }: { notify: Notify }) {
-  const offers = useFetch<any[]>("/driver/offers", 4000);
+  // Courses encore sans chauffeur que ce chauffeur peut faire : « Immédiat » (rendez-vous proche) puis « À attribuer ».
+  const open = useFetch<{ windowMin: number; rides: any[] }>("/driver/open-rides", 5000);
   const [, setTick] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const seen = useRef<Record<string, { at: number; total: number }>>({});
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
-  // La barre-mèche part de 100 % à l'arrivée de l'offre.
-  for (const o of offers.data ?? []) if (!seen.current[o.offerId]) seen.current[o.offerId] = { at: Date.now(), total: o.secondsLeft };
-  const leftOf = (o: any) => Math.max(0, o.secondsLeft - Math.floor((Date.now() - (seen.current[o.offerId]?.at ?? Date.now())) / 1000));
+  const all = open.data?.rides ?? [];
+  const windowMin = open.data?.windowMin ?? 30;
+  // Offre du dispatch adressée à ce chauffeur : la barre-mèche part de 100 % à son arrivée.
+  for (const o of all) if (o.offerId && !seen.current[o.offerId]) seen.current[o.offerId] = { at: Date.now(), total: o.secondsLeft };
+  const leftOf = (o: any) => o.offerId ? Math.max(0, o.secondsLeft - Math.floor((Date.now() - (seen.current[o.offerId]?.at ?? Date.now())) / 1000)) : 0;
 
-  async function act(id: string, what: "accept" | "decline") {
-    try { await api(`/driver/offers/${id}/${what}`, {}); if (what === "accept") notify("Mission à vous ! Direction l'Agenda", "ok"); setOpen(null); }
+  async function take(o: any) {
+    try {
+      // Offre encore valide : on l'accepte ; sinon on prend la course dans la liste (mêmes contrôles côté serveur).
+      if (o.offerId && leftOf(o) > 0) await api(`/driver/offers/${o.offerId}/accept`, {});
+      else await api(`/driver/open-rides/${o.rideId}/take`, {});
+      notify("Mission à vous ! Direction l'Agenda", "ok"); setExpandedId(null);
+    } catch (e: any) { notify(e instanceof ApiError ? e.message : "Réseau indisponible"); }
+    open.reload();
+  }
+  async function pass(o: any) {
+    try { await api(`/driver/offers/${o.offerId}/decline`, {}); setExpandedId(null); }
     catch (e: any) { notify(e instanceof ApiError ? e.message : "Réseau indisponible"); }
-    offers.reload();
+    open.reload();
   }
 
-  const all = offers.data ?? [];
   const cats = Array.from(new Set(all.map((o) => o.category as string)));
   const options = [{ key: "all", label: "Tout" }, ...(all.some((o) => o.flightNumber) ? [{ key: "flight", label: "Avec vol" }] : []), ...cats.map((k) => ({ key: k, label: k }))];
   const shown = all.filter((o) => filter === "all" || (filter === "flight" ? Boolean(o.flightNumber) : o.category === filter));
-  const sections = groupByDay(shown, (o) => o.pickupAt);
+  const immediate = shown.filter((o) => o.immediate);
+  const sections: { title: string; data: any[]; immediate?: boolean }[] = [
+    ...(immediate.length ? [{ title: `Immédiat · rendez-vous dans moins de ${windowMin} min`, data: immediate, immediate: true }] : []),
+    ...groupByDay(shown.filter((o) => !o.immediate), (o) => o.pickupAt).map((sec) => ({ ...sec, title: `À attribuer · ${sec.title}` })),
+  ];
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Radar" right={<Sticker size={54} color={c.yel} rot={8}><Display size={24} color={c.ink} shadow={null}>{all.length}</Display></Sticker>} />
+      <Header title="Radar" right={<Sticker size={54} color={immediate.length ? c.red : c.yel} rot={8}><Display size={24} color={immediate.length ? c.cream : c.ink} shadow={null}>{all.length}</Display></Sticker>} />
       <FilterChips options={options} value={options.some((o) => o.key === filter) ? filter : "all"} onChange={setFilter} />
       <SectionList
         sections={sections}
-        keyExtractor={(o) => o.offerId}
+        keyExtractor={(o) => o.rideId}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={offers.reload} tintColor={c.cream} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={open.reload} tintColor={c.cream} />}
         ListHeaderComponent={<SwapBoard notify={notify} />}
-        renderSectionHeader={({ section }) => <DayHeader title={section.title} count={section.data.length} unit="mission" />}
+        renderSectionHeader={({ section }) => section.immediate
+          ? <View style={{ backgroundColor: c.red, borderWidth: 3, borderColor: c.ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, marginTop: 14, marginBottom: 6 }}>
+              <Slab size={15} color={c.cream} shadow={null}>⚡ {section.title}</Slab>
+              <Cond size={12} color={c.cream}>Personne ne l'a encore prise : le premier qui la prend l'a.</Cond>
+            </View>
+          : <DayHeader title={section.title} count={section.data.length} unit="mission" />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", marginTop: 50, gap: 12 }}>
             <Sticker size={150} color={c.cream} rot={-5}><Script size={30} color={c.blue}>Calme plat</Script><Cond size={12}>Rien à l'horizon</Cond></Sticker>
-            <Cond size={13} color={c.onSky}>{offers.error || "Les nouvelles missions apparaissent ici."}</Cond>
+            <Cond size={13} color={c.onSky}>{open.error || "Les courses en attente d'un chauffeur apparaissent ici."}</Cond>
           </View>
         }
         renderItem={({ item: o }) => {
-          const left = leftOf(o), total = seen.current[o.offerId]?.total ?? o.secondsLeft;
-          const expanded = open === o.offerId;
+          const hasOffer = Boolean(o.offerId);
+          const left = leftOf(o), total = (o.offerId && seen.current[o.offerId]?.total) || o.secondsLeft || 0;
+          const expanded = expandedId === o.rideId;
+          const badge = o.immediate
+            ? <Chip label={`dans ${Math.max(0, o.minutesToPickup)} min`} color={c.red} text={c.cream} />
+            : hasOffer && left > 0 ? <Chip label={countdown(left)} color={left < 60 ? c.red : c.cream} text={left < 60 ? c.cream : c.ink} /> : null;
           return (
             <Row
               time={timeOf(o.pickupAt)} dist={o.pickupDistanceKm} category={o.category}
               from={o.pickup} to={o.dropoff} price={eurShort(o.netCents)} rising={o.priceRising} flight={Boolean(o.flightNumber)}
-              badge={!expanded ? <Chip label={countdown(left)} color={left < 60 ? c.red : c.cream} text={left < 60 ? c.cream : c.ink} /> : null}
-              expanded={expanded} onPress={() => setOpen(expanded ? null : o.offerId)}
+              badge={!expanded ? badge : null}
+              expanded={expanded} onPress={() => setExpandedId(expanded ? null : o.rideId)}
             >
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                 <Chip label={`≈ ${eurShort(o.netPerHourCents)}/h`} color={c.yel} />
@@ -336,10 +360,10 @@ export function Radar({ notify }: { notify: Notify }) {
                 {o.flightNumber ? <Chip label={`Vol ${o.flightNumber}`} color={c.red} text={c.cream} /> : null}
               </View>
               {o.priceRising ? <Cond size={12} color={c.muted} style={{ marginBottom: 8 }}>Le prix augmente à l'approche de la mission. Il est fixé au moment où vous acceptez.</Cond> : null}
-              <Fuse fraction={fuseFraction(left, total)} label={left > 0 ? `Sursis ${countdown(left)} · ensuite la mission part ailleurs` : "Sursis écoulé"} />
+              {hasOffer && left > 0 ? <Fuse fraction={fuseFraction(left, total)} label={`Proposée à vous · sursis ${countdown(left)}`} /> : null}
               <View style={{ flexDirection: "row", gap: 10, marginTop: 12, alignItems: "flex-start" }}>
-                <View style={{ flex: 1 }}><Btn label="Passer" onPress={() => act(o.offerId, "decline")} /></View>
-                <View style={{ flex: 2 }}><HoldButton label="Je prends" hint="Maintenir pour valider" onComplete={() => act(o.offerId, "accept")} disabled={left <= 0} /></View>
+                {hasOffer ? <View style={{ flex: 1 }}><Btn label="Passer" onPress={() => pass(o)} /></View> : null}
+                <View style={{ flex: 2 }}><HoldButton label="Je prends" hint="Maintenir pour valider" onComplete={() => take(o)} /></View>
               </View>
             </Row>
           );

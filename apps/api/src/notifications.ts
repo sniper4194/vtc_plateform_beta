@@ -24,9 +24,9 @@ export class NotificationsService {
   ) {}
 
   /** Nouvelle offre : notification push qui sonne (canal « offres »), même application fermée. N'attend pas l'envoi. */
-  notifyDriver(driverId: string, message: string, data: Record<string, string> = {}) {
+  notifyDriver(driverId: string, message: string, data: Record<string, string> = {}, title = "Nouvelle course à prendre") {
     this.log.log(`→ chauffeur ${driverId} : ${message}`);
-    void this.push.toDriver(driverId, { title: "Nouvelle course à prendre", body: message, channel: "driver-offers", data: { type: "offer", ...data } });
+    void this.push.toDriver(driverId, { title, body: message, channel: "driver-offers", data: { type: "offer", ...data } });
   }
 
   /**

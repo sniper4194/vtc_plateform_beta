@@ -22,6 +22,7 @@ import { DriverGuard } from "./security";
 import { DriverAuthService } from "./driver-auth.service";
 import { LIVE_STATUSES } from "./live-position";
 import { PushService } from "./push";
+import { immediateWindowMin } from "./dispatch.service";
 
 const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
 
@@ -260,8 +261,6 @@ export class DriverController {
   async offers(@Req() req: any) {
     const now = new Date();
     const me = await this.prisma.driver.findUnique({ where: { id: req.driverId }, select: { lastLat: true, lastLng: true, womanVerifiedAt: true, vehicles: { where: { active: true } } } });
-    const distTo = (lat: number, lng: number) =>
-      me?.lastLat != null && me.lastLng != null ? Math.round(haversineKm({ lat: me.lastLat, lng: me.lastLng }, { lat, lng }) * 10) / 10 : null;
     const offers = await this.prisma.dispatchOffer.findMany({
       where: { driverId: req.driverId, status: "PENDING", expiresAt: { gt: now }, ride: { status: "DISPATCHING" } },
       include: { ride: { include: { booking: { include: { partner: true } } } } },
@@ -270,34 +269,76 @@ export class DriverController {
     // Missions de retour : offres qui partent près de la fin d'une mission déjà prévue, peu après.
     const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
     const planned = this.dispatch.planned(mine);
-    const list = offers.map((o) => {
-      // Prime écologique : annoncée avant l'acceptation, avec le véhicule qui servirait à la mission.
-      const price = this.currentPrice(o.ride, now);
-      const fuel = firstCompliant(me?.vehicles ?? [], o.ride.category, o.ride.needs, me)?.fuel;
-      const eco = ecoBonusCents(fuel, o.ride.priceCents, o.ride.priceCents - price);
-      return {
+    const list = offers.map((o) => ({
       offerId: o.id,
       expiresAt: o.expiresAt,
       secondsLeft: Math.max(0, Math.round((o.expiresAt.getTime() - now.getTime()) / 1000)),
-      pickupAt: o.ride.pickupAt, category: o.ride.category,
-      partner: o.ride.booking.partner?.name ?? null,
-      range: rangeOf(o.ride.booking.partner?.range) ? RANGE_INFO[rangeOf(o.ride.booking.partner?.range)!].label : null,
-      instructions: driverInstructions(rangeOf(o.ride.booking.partner?.range), o.ride.booking.details as Details | null),
-      pickup: o.ride.pickupAddress, dropoff: o.ride.dropoffAddress,
-      pickupDistanceKm: distTo(o.ride.pickupLat, o.ride.pickupLng),
-      distanceKm: Math.round(o.ride.distanceKm * 10) / 10, durationMin: Math.round(o.ride.durationMin),
+      ...this.rideCard(o.ride, me, planned, now),
+    }));
+    return [...list.filter((o) => o.returnTrip), ...list.filter((o) => !o.returnTrip)];
+  }
+
+  /** Carte d'une course à prendre (offre ou liste « À attribuer ») : le passager n'est PAS divulgué avant l'acceptation. */
+  private rideCard(ride: any, me: any, planned: ReturnType<DispatchService["planned"]>, now: Date) {
+    const distTo = (lat: number, lng: number) =>
+      me?.lastLat != null && me.lastLng != null ? Math.round(haversineKm({ lat: me.lastLat, lng: me.lastLng }, { lat, lng }) * 10) / 10 : null;
+    // Prime écologique : annoncée avant l'acceptation, avec le véhicule qui servirait à la mission.
+    const price = this.currentPrice(ride, now);
+    const fuel = firstCompliant(me?.vehicles ?? [], ride.category, ride.needs, me)?.fuel;
+    const eco = ecoBonusCents(fuel, ride.priceCents, ride.priceCents - price);
+    return {
+      pickupAt: ride.pickupAt, category: ride.category,
+      partner: ride.booking.partner?.name ?? null,
+      range: rangeOf(ride.booking.partner?.range) ? RANGE_INFO[rangeOf(ride.booking.partner?.range)!].label : null,
+      instructions: driverInstructions(rangeOf(ride.booking.partner?.range), ride.booking.details as Details | null),
+      pickup: ride.pickupAddress, dropoff: ride.dropoffAddress,
+      pickupDistanceKm: distTo(ride.pickupLat, ride.pickupLng),
+      distanceKm: Math.round(ride.distanceKm * 10) / 10, durationMin: Math.round(ride.durationMin),
       // Prix du moment : il peut monter d'ici l'acceptation, jamais baisser. Le prix accepté est celui de l'instant de l'acceptation.
       netCents: price + eco,
       ecoBonusCents: eco,
-      priceRising: price < (o.ride.driverCapCents > 0 ? o.ride.driverCapCents : o.ride.driverNetCents),
-      netPerHourCents: Math.round((price + eco) / Math.max(o.ride.durationMin / 60, 0.25)),
-      flightNumber: o.ride.booking.flightNumber,
-      needs: o.ride.needs,
-      payOnBoard: o.ride.payOnBoard ? { collectCents: o.ride.priceCents } : null,
-      returnTrip: returnMatch(planned, { pickupLat: o.ride.pickupLat, pickupLng: o.ride.pickupLng, startAt: this.dispatch.slotOf(o.ride).start }),
+      priceRising: price < (ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents),
+      netPerHourCents: Math.round((price + eco) / Math.max(ride.durationMin / 60, 0.25)),
+      flightNumber: ride.booking.flightNumber,
+      needs: ride.needs,
+      payOnBoard: ride.payOnBoard ? { collectCents: ride.priceCents } : null,
+      returnTrip: returnMatch(planned, { pickupLat: ride.pickupLat, pickupLng: ride.pickupLng, startAt: this.dispatch.slotOf(ride).start }),
     };
-    });
-    return [...list.filter((o) => o.returnTrip), ...list.filter((o) => !o.returnTrip)];
+  }
+
+  /**
+   * Radar : « Immédiat » (sans chauffeur à moins de IMMEDIATE_WINDOW_MIN du rendez-vous) et « À attribuer » (les autres),
+   * seulement les courses que ce chauffeur peut faire. offerId : une offre du dispatch lui est aussi adressée.
+   */
+  @Get("open-rides")
+  @UseGuards(DriverGuard)
+  async openRides(@Req() req: any) {
+    const now = new Date();
+    const me = await this.prisma.driver.findUnique({ where: { id: req.driverId }, select: { lastLat: true, lastLng: true, womanVerifiedAt: true, vehicles: { where: { active: true } } } });
+    const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
+    const planned = this.dispatch.planned(mine);
+    const win = immediateWindowMin();
+    const rides = await this.dispatch.openRidesFor(req.driverId, now);
+    return {
+      windowMin: win,
+      rides: rides.map((r) => {
+        const minutesToPickup = Math.round((r.pickupAt.getTime() - now.getTime()) / 60_000);
+        const offer = r.offers[0];
+        return {
+          rideId: r.id, offerId: offer?.id ?? null,
+          secondsLeft: offer ? Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)) : null,
+          minutesToPickup, immediate: win > 0 && minutesToPickup <= win,
+          ...this.rideCard(r, me, planned, now),
+        };
+      }),
+    };
+  }
+
+  @Post("open-rides/:id/take")
+  @UseGuards(DriverGuard)
+  async take(@Req() req: any, @Param("id") id: string) {
+    await this.dispatch.take(req.driverId, id);
+    return { status: "ASSIGNED" };
   }
 
   @Post("offers/:id/accept")
