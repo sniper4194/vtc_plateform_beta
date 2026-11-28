@@ -17,6 +17,7 @@ import { DriverAuthCosts, DriverAuthPanel } from "./driver-auth";
 import "./regulator-theme.css";
 import { docLabel } from "../lib/documents";
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
+import { DemoDataCard } from "./demo-data";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
 type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "crm" | "support" | "team" | "account";
@@ -314,6 +315,7 @@ function Board() {
   const alerted = new Set((alerts.data ?? []).map((a) => a.rideId));
   return (
     <>
+      <DemoDataCard />
       <div className="kpis">
         <div className="sticker s1"><span className="cond">À attribuer</span><b>{n("DISPATCHING")}</b></div>
         <div className={`sticker s2 ${alerts.data?.length ? "alert" : ""}`}><span className="cond">Alertes</span><b>{alerts.data?.length ?? 0}</b></div>
