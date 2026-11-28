@@ -326,7 +326,8 @@ export class DispatchService {
     if (await this.fatigueBlocked(tx, driverId, ride)) throw new HttpException(`Repos nécessaire : avec cette mission, vous dépasseriez ${planningConfig().maxMissionHours} h de mission sur 24 h`, 409);
     // Prix accepté = prix proposé AU MOMENT de l'acceptation, calculé ici (jamais fourni par le client).
     const cap = this.capOf(ride);
-    const price = priceOverride ?? driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), new Date());
+    // B2C : commission fixe annoncée, donc pas d'échelle (le chauffeur touche toujours le plafond, prix client − commission).
+    const price = priceOverride ?? (ride.channel === "B2C" ? cap : driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), new Date()));
     // Prime écologique : véhicule électrique, prélevée sur la commission restante (jamais sur le prix client).
     const eco = ecoBonusCents(vehicle.fuel, ride.priceCents, ride.priceCents - price);
     const res = await tx.ride.updateMany({

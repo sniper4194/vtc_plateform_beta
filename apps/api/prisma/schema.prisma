@@ -87,6 +87,10 @@ model Partner {
   name             String
   /// Gamme CliCab (Hôtel, Dépannage, Association, Care) : étiquette et couleur au tableau du dispatcheur ; null = autre donneur d'ordre.
   range            PartnerRange?
+  /// Canal (doc 02/03 du porteur de projet) : B2C = commission fixe (B2C_COMMISSION_PERCENT, 20 %), sans échelle de prix ;
+  /// B2B = conditions du contrat en vigueur (PartnerContract), sinon commission et multiplicateur du partenaire.
+  channel          SalesChannel      @default(B2B)
+  contracts        PartnerContract[]
   paymentMode      PaymentMode       @default(INVOICE)
   priceMultiplier  Decimal           @default(1) @db.Decimal(5, 4)
   commissionRate   Decimal           @default(0.2) @db.Decimal(5, 4)
@@ -324,6 +328,10 @@ model Ride {
   commissionCents          Int
   driverNetCents           Int
   flatRateId               String?
+  /// Canal et conditions appliqués au devis, conservés pour la course (trace des montants acceptés et du contrat).
+  channel                  SalesChannel       @default(B2B)
+  contractId               String?
+  commissionBps            Int?
   /// Suivi de vol : retard (min) à ajouter à pickupAt, heure d'arrivée estimée, statut
   /// Référence courte lisible (support, chauffeurs, partenaires) : R-100234
   ref                      Int                @unique @default(autoincrement())
@@ -451,6 +459,9 @@ model Quote {
   commissionCents Int
   driverNetCents  Int
   flatRateId      String?
+  channel         SalesChannel    @default(B2B)
+  contractId      String?
+  commissionBps   Int?
   expiresAt       DateTime
   usedAt          DateTime?
   createdAt       DateTime        @default(now())
@@ -1242,4 +1253,28 @@ model AppSecret {
   ciphertext String
   updatedBy  String
   updatedAt  DateTime @updatedAt
+}
+
+enum SalesChannel {
+  B2C
+  B2B
+}
+
+/// Contrat B2B daté et versionné : une nouvelle version ne modifie jamais les courses déjà chiffrées.
+/// grid : trajets au forfait avec prix client et prix chauffeur distincts ; hors grille, commission et multiplicateur.
+model PartnerContract {
+  id              String   @id @default(uuid())
+  partnerId       String
+  partner         Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  version         Int
+  validFrom       DateTime
+  commissionRate  Decimal? @db.Decimal(5, 4)
+  priceMultiplier Decimal? @db.Decimal(5, 4)
+  grid            Json     @default("[]")
+  notes           String?
+  createdBy       String
+  createdAt       DateTime @default(now())
+
+  @@unique([partnerId, version])
+  @@index([partnerId, validFrom])
 }

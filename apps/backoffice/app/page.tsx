@@ -19,6 +19,7 @@ import { docLabel } from "../lib/documents";
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
+import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
 type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "crm" | "support" | "team" | "account";
@@ -645,6 +646,7 @@ function Account({ user }: { user: AdminSession | null }) {
 }
 
 function Partners() {
+  const [contractFor, setContractFor] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [newRange, setNewRange] = useState("");
@@ -652,7 +654,7 @@ function Partners() {
   const [err, setErr] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [statementError, setStatementError] = useState("");
-  const partners = useLoad<{ id: string; name: string; range?: string | null; active?: boolean }[]>("/admin/partners", 15000);
+  const partners = useLoad<{ id: string; name: string; range?: string | null; active?: boolean; channel?: string }[]>("/admin/partners", 15000);
   async function remove(pt: { id: string; name: string }) {
     if (!confirm(`Supprimer « ${pt.name} » ?\n\nSans aucune course : il est effacé avec ses clés.\nAvec des courses : il est désactivé (ses clés ne marchent plus), l'historique et les relevés sont gardés, et vous pourrez le réactiver.`)) return;
     try {
@@ -713,7 +715,7 @@ function Partners() {
         <h3>Partenaires et gammes CliCab</h3>
         <p className="muted" style={{ fontSize: 13 }}>La gamme donne une couleur aux courses du partenaire dans le tableau, et permet de les filtrer. Elle ne change ni le prix ni la commission.</p>
         <table>
-          <thead><tr><th>Partenaire</th><th>Gamme</th><th>État</th><th></th></tr></thead>
+          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th>État</th><th></th></tr></thead>
           <tbody>{partners.data?.map((pt) => (
             <tr key={pt.id}>
               <td><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 3, marginRight: 8, background: rangeOf(pt.range)?.color ?? "transparent", border: "1px solid var(--line, #999)" }} />{pt.name}</td>
@@ -721,6 +723,7 @@ function Partners() {
                 <option value="">Sans gamme</option>
                 {RANGE_KEYS.map((k) => <option key={k} value={k}>{RANGES[k].label}</option>)}
               </select></td>
+              <td><ChannelSelect partner={pt} onChanged={partners.reload} />{(pt.channel ?? "B2B") === "B2B" && <> <button className="btn" onClick={() => setContractFor(pt)}>Contrat</button></>}</td>
               <td>{pt.active === false ? <span className="chip bad">désactivé</span> : <span className="chip ok">actif</span>}</td>
               <td>{pt.active === false
                 ? <button className="btn" onClick={() => reactivate(pt.id)}>Réactiver</button>
@@ -729,6 +732,8 @@ function Partners() {
           ))}</tbody>
         </table>
       </div>
+      {contractFor && <ContractEditor partner={contractFor} onClose={() => setContractFor(null)} />}
+      <ChannelReport />
       <div className="card">
         <h3>Relevé partenaire des 30 derniers jours</h3>
         <div className="row">
@@ -842,13 +847,14 @@ function AlertsTab() {
         ) : <p className="muted">Aucun incident.</p>}
       </div>
       <UnpaidOnBoard alerts={alerts.data?.filter((a) => a.reason === "UNPAID_ON_BOARD") ?? []} reload={alerts.reload} />
+      <DeficitAlerts alerts={alerts.data?.filter((a) => a.reason === "DEFICIT") ?? []} reload={alerts.reload} />
       <div className="card" style={{ marginTop: 16 }}>
         <h3>Missions sans chauffeur après tous les tours de recherche, et vols annulés</h3>
         {alerts.error && <div className="err">{alerts.error}</div>}
-        {alerts.data?.some((a) => a.reason !== "UNPAID_ON_BOARD") ? (
+        {alerts.data?.some((a) => a.reason !== "UNPAID_ON_BOARD" && a.reason !== "DEFICIT") ? (
           <table>
             <thead><tr><th>Motif</th><th>Prise en charge</th><th>Départ</th><th>Partenaire</th></tr></thead>
-            <tbody>{alerts.data.filter((a) => a.reason !== "UNPAID_ON_BOARD").map((a) => <tr key={`${a.reason}-${a.rideId}`}><td><span className="chip bad">{a.reason === "FLIGHT_CANCELLED" ? `Vol ${a.flight ?? ""} annulé` : a.reason === "AT_RISK" ? "À risque : sans chauffeur, prise en charge proche" : "Sans chauffeur"}</span></td><td>{dt(a.pickupAt)}</td><td>{a.pickup}</td><td>{a.partner}</td></tr>)}</tbody>
+            <tbody>{alerts.data.filter((a) => a.reason !== "UNPAID_ON_BOARD" && a.reason !== "DEFICIT").map((a) => <tr key={`${a.reason}-${a.rideId}`}><td><span className="chip bad">{a.reason === "FLIGHT_CANCELLED" ? `Vol ${a.flight ?? ""} annulé` : a.reason === "AT_RISK" ? "À risque : sans chauffeur, prise en charge proche" : "Sans chauffeur"}</span></td><td>{dt(a.pickupAt)}</td><td>{a.pickup}</td><td>{a.partner}</td></tr>)}</tbody>
           </table>
         ) : <p className="muted">Aucune alerte. Vous pouvez attribuer à la main depuis le tableau.</p>}
       </div>

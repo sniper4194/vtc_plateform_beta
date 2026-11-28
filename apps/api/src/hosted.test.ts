@@ -301,6 +301,8 @@ describe("suppression d'un partenaire", () => {
     const r = await call(`/admin/partners/${used.partnerId}`, { admin: true, method: "DELETE" });
     expect(r.json).toEqual({ result: "DEACTIVATED", bookings: 1 });
     expect(await prisma.booking.count({ where: { partnerId: used.partnerId } })).toBe(1);
+    // La tour voit l'état et le canal du partenaire.
+    expect((await call("/admin/partners", { admin: true })).json.find((x: any) => x.id === used.partnerId)).toMatchObject({ active: false, channel: "B2B" });
     expect((await call("/v1/hotel/session", { token: used.apiKey })).status).toBe(401);
     expect((await call(`/admin/partners/${used.partnerId}/reactivate`, { admin: true, body: {} })).status).toBe(201);
     expect((await call("/v1/hotel/session", { token: used.apiKey })).status).toBe(200);

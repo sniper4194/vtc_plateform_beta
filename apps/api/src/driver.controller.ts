@@ -250,8 +250,10 @@ export class DriverController {
   }
 
   /** Prix actuellement proposé pour une mission non attribuée (échelle de prix : il monte à l'approche de la prise en charge). */
-  private currentPrice(ride: { driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number }, now: Date) {
+  private currentPrice(ride: { driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number; channel?: string }, now: Date) {
     const cap = ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents;
+    // B2C : commission fixe, pas d'échelle (même règle que l'attribution).
+    if (ride.channel === "B2C") return cap;
     return driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), now);
   }
 

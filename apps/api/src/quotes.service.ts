@@ -1,12 +1,13 @@
 import { minDriverPayCents } from "./ladder";
 import { HttpException, Inject, Injectable } from "@nestjs/common";
 import { Partner } from "@prisma/client";
-import { computeQuote, findFlatRate, FlatRate, PricingConfig, VehicleCategory } from "@vtc/pricing";
+import { commissionRateFor, computeQuote, findFlatRate, FlatRate, PricingConfig, VehicleCategory } from "@vtc/pricing";
 import { QuoteRequest } from "@vtc/shared";
 import { cents, euros } from "./http";
 import { PrismaService } from "./prisma";
 import { RoutingService } from "./routing";
 import { zonesOf } from "./zones";
+import { activeContract, b2cCommissionRate, gridPrice, type GridRow } from "./channels";
 
 /** Config par défaut, utilisée tant qu'aucun PricingRuleSet actif n'existe en base. */
 export const DEFAULT_PRICING: PricingConfig = {
@@ -58,24 +59,44 @@ export class QuotesService {
 
     const { cfg, flat } = await this.loadConfig();
     const { distanceKm, durationMin, source } = await this.routing.estimate(req.pickup, req.dropoff);
-    const q = computeQuote(
-      {
-        distanceKm, durationMin, category: req.category, pickupAt, luggage: req.luggage,
-        ...matchZones(zonesOf(req.pickup), zonesOf(req.dropoff), flat, req.category),
-      },
-      { ...cfg, partnerMultiplier: Number(partner.priceMultiplier), commissionRate: Number(partner.commissionRate) },
-      flat,
-    );
-    const priceCents = cents(q.total);
+    const fromZones = zonesOf(req.pickup), toZones = zonesOf(req.dropoff);
+    const channel = partner.channel;
+    // B2B : contrat en vigueur à la date du devis (versions datées, jamais modifiées après coup).
+    const contract = channel === "B2B"
+      ? activeContract(await this.prisma.partnerContract.findMany({ where: { partnerId: partner.id } }), new Date())
+      : null;
+    const row = contract ? gridPrice(contract.grid as unknown as GridRow[], fromZones, toZones, req.category) : null;
+    let priceCents: number, baseDriverCents: number, flatRateId: string | null = null, rate: number;
+    if (row) {
+      // Trajet au forfait du contrat : prix client et prix chauffeur négociés séparément.
+      priceCents = row.clientCents; baseDriverCents = row.driverCents;
+      rate = priceCents > 0 ? (priceCents - baseDriverCents) / priceCents : 0;
+    } else {
+      // B2C : taux fixe, identique pour toutes les catégories (décision du fondateur, le van compris).
+      // B2B hors grille : commission et multiplicateur du contrat, sinon ceux du partenaire.
+      rate = channel === "B2C" ? b2cCommissionRate() : Number(contract?.commissionRate ?? partner.commissionRate);
+      const config: PricingConfig = {
+        ...cfg, partnerMultiplier: Number(contract?.priceMultiplier ?? partner.priceMultiplier), commissionRate: rate,
+        categoryCommissionAdjust: channel === "B2C" ? {} : cfg.categoryCommissionAdjust,
+      };
+      const q = computeQuote(
+        { distanceKm, durationMin, category: req.category, pickupAt, luggage: req.luggage, ...matchZones(fromZones, toZones, flat, req.category) },
+        config,
+        flat,
+      );
+      rate = commissionRateFor(config, req.category); // taux réellement appliqué (ex. réduction Van en B2B)
+      priceCents = cents(q.total); baseDriverCents = priceCents - cents(q.commission); flatRateId = q.flatRateId ?? null;
+    }
     // Revenu minimal du chauffeur par course (net de commission) : si le prix client est trop bas, la plateforme complète (commission réduite, voire négative).
-    const driverNetCents = Math.max(priceCents - cents(q.commission), minDriverPayCents());
+    const driverNetCents = Math.max(baseDriverCents, minDriverPayCents());
     const commissionCents = priceCents - driverNetCents;
+    const commissionBps = Math.round(rate * 10_000);
     const expiresAt = new Date(Date.now() + QUOTE_TTL_MIN * 60_000);
     const saved = await this.prisma.quote.create({
       data: {
         partnerId: partner.id, request: req as any, category: req.category, pickupAt,
         distanceKm, durationMin, priceCents, commissionCents,
-        driverNetCents, flatRateId: q.flatRateId, expiresAt,
+        driverNetCents, flatRateId, expiresAt, channel, contractId: contract?.id ?? null, commissionBps,
       },
     });
     return {
@@ -84,7 +105,7 @@ export class QuotesService {
       currency: "EUR",
       distanceKm: Math.round(distanceKm * 10) / 10,
       durationMin: Math.round(durationMin),
-      flatRate: Boolean(q.flatRateId),
+      flatRate: Boolean(flatRateId || row),
       routing: source,
       expiresAt: expiresAt.toISOString(),
     };

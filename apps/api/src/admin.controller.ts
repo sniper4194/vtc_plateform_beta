@@ -14,6 +14,7 @@ import { z } from "zod";
 import { PrismaService } from "./prisma";
 import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PARTNER_RANGES, PartnerCreateSchema, ReviewSchema } from "./schemas";
 import { AdminGuard, AdminIdentity, AdminOnly, generateApiKey, generateCompanyKey } from "./security";
+import { deficitRides } from "./channels.controller";
 import { AuthService, publicUser } from "./auth.service";
 import { WebhooksService } from "./webhooks.service";
 
@@ -67,7 +68,7 @@ export class AdminController {
   @Get("partners")
   @AdminOnly()
   partners() {
-    return this.prisma.partner.findMany({ select: { id: true, name: true, range: true }, orderBy: { name: "asc" } });
+    return this.prisma.partner.findMany({ select: { id: true, name: true, range: true, channel: true }, orderBy: { name: "asc" } });
   }
 
   /** Crée un partenaire ; la clé API et le secret webhook ne sont affichés QU'UNE FOIS. */
@@ -385,11 +386,14 @@ export class AdminController {
       include: { booking: { include: { partner: true } }, driver: true },
       orderBy: { onBoardPaymentAt: "desc" },
     });
+    const deficit = await deficitRides(this.prisma);
     return [
       ...unpaid.map((r) => ({ reason: "UNPAID_ON_BOARD", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, amountCents: r.priceCents, issue: r.onBoardPaymentReason, note: r.onBoardPaymentNote, driver: r.driver ? `${r.driver.firstName} ${r.driver.lastName}` : null })),
       ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...rides.map((r) => ({ reason: "NO_DRIVER", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...cancelledFlights.map((r) => ({ reason: "FLIGHT_CANCELLED", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, flight: r.booking.flightNumber })),
+      // Courses à contribution négative (document 03 : alerter sur les missions déficitaires).
+      ...deficit,
     ];
   }
 
