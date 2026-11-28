@@ -39,7 +39,9 @@ services:
       VEHICLE_RULES: "0"
       AIRPORT_BADGE_ENABLED: ${AIRPORT_BADGE_ENABLED:-1}
       AIRPORT_BADGE_ZONES: ${AIRPORT_BADGE_ZONES-CDG,ORLY,BEAUVAIS}
-    networks: [private]
+    # « edge » donne à l'API l'accès sortant à Internet (Firebase, Google, adresses BAN) ; aucun port n'est publié,
+    # l'API reste joignable seulement par Caddy. La base reste sur « private », coupé d'Internet.
+    networks: [private,edge]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     logging:

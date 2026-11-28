@@ -208,6 +208,15 @@ describe("clé Firebase collée dans la tour", () => {
     expect(r.status).toBe(422);
     expect(r.json.message).toMatch(/Google refuse cette clé/);
     expect(await prisma.appSecret.count()).toBe(0);
+    // Google injoignable : la clé n'est pas accusée.
+    const real = push.fetcher;
+    push.fetcher = (async () => { throw new TypeError("fetch failed"); }) as typeof fetch;
+    try {
+      const n = await call("/admin/push-config", { token: admin, body: { serviceAccount: FILE } });
+      expect(n.status).toBe(502);
+      expect(n.json.message).toMatch(/n'arrive pas à joindre Google/);
+    } finally { push.fetcher = real; }
+    expect(await prisma.appSecret.count()).toBe(0);
   });
 
   it("réservé aux administrateurs nominatifs ; refusé si hPanel fournit déjà la clé", async () => {

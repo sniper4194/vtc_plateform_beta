@@ -142,7 +142,12 @@ export class PushService {
     if (!sa) throw new HttpException("Ce n'est pas une clé de compte de service Firebase : collez tout le contenu du fichier .json téléchargé dans Firebase.", 422);
     let access;
     try { access = await this.exchange(sa); }
-    catch (e: any) { throw new HttpException(`Google refuse cette clé (${e?.message ?? e}). Vérifiez que c'est la dernière clé générée et qu'elle n'a pas été supprimée dans Firebase.`, 422); }
+    catch (e: any) {
+      const msg = String(e?.message ?? e);
+      // Sans réponse de Google (réseau, pare-feu), la clé n'est pas en cause : le dire pour ne pas envoyer chercher au mauvais endroit.
+      if (!msg.startsWith("accès Google refusé")) throw new HttpException(`Le serveur n'arrive pas à joindre Google (${msg}) : vérifiez son accès à Internet. La clé n'a pas pu être essayée.`, 502);
+      throw new HttpException(`Google refuse cette clé (${msg}). Vérifiez que c'est la dernière clé générée et qu'elle n'a pas été supprimée dans Firebase.`, 422);
+    }
     await this.prisma.$transaction([
       this.prisma.appSecret.upsert({ where: { name: STORE_NAME }, create: { name: STORE_NAME, ciphertext: seal(JSON.stringify(sa), config.tokenSecret), updatedBy: admin.actor }, update: { ciphertext: seal(JSON.stringify(sa), config.tokenSecret), updatedBy: admin.actor } }),
       this.prisma.auditLog.create({ data: { actor: admin.actor, action: "push.key_saved", entity: "AppSecret", entityId: STORE_NAME, data: { projectId: sa.project_id } } }),
