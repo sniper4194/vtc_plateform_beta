@@ -14,6 +14,7 @@ import { c } from "./theme";
 import { Btn, Card, Chip, Cond, Display, Fuse, HoldButton, Script, Slab, Sticker, ThemePickerButton, ThemeToggle } from "./ui";
 import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoardPayment";
 import { useFetch } from "./useFetch";
+import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -81,6 +82,8 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       </View>
 
       <ThemePickerButton onPress={onChooseTheme} />
+
+      <PushCard />
 
       {/* Équipements : simple déclaration du chauffeur ; seuls les chauffeurs équipés reçoivent les courses qui en ont besoin. */}
       <Card>
@@ -514,5 +517,31 @@ function EquipRow({ label, hint, value, disabled, onChange }: { label: string; h
       </View>
       <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={onChange} />
     </View>
+  );
+}
+
+/** État des notifications push du téléphone : le chauffeur voit s'il sonnera pour les courses, et quoi faire sinon. */
+function PushCard() {
+  const [state, setState] = useState<PushState>(getPushState());
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onPushState(setState), []);
+  const t = pushStateText(state);
+  const blocked = state.status === "denied" && !state.canAskAgain;
+  async function retry() {
+    setBusy(true);
+    try { await registerPushToken((path, body) => api(path, body), true); } finally { setBusy(false); }
+  }
+  return (
+    <Card>
+      <Slab size={15} color={c.ink} shadow={null}>Notifications</Slab>
+      <Text style={{ color: t.ok ? c.ink : c.red, fontSize: 13, marginTop: 4 }}>{t.text}</Text>
+      {!t.ok && state.status !== "unsupported" && (
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          {blocked
+            ? <Btn label="Ouvrir les réglages" onPress={() => { void Linking.openSettings(); }} />
+            : <Btn label={busy ? "…" : "Réessayer"} disabled={busy} onPress={retry} />}
+        </View>
+      )}
+    </Card>
   );
 }

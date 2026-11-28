@@ -65,24 +65,62 @@ export async function postDriverNotification(kind: DriverAlertKind, title: strin
 const pushTokenKey = "driver_push_token";
 type Send = (path: string, body: unknown) => Promise<unknown>;
 
+/** État affiché dans « Cap » : le chauffeur voit si son téléphone sonnera, et pourquoi pas sinon. */
+export type PushState =
+  | { status: "ok" }
+  | { status: "unsupported" }
+  | { status: "denied"; canAskAgain: boolean }
+  | { status: "no-firebase"; detail: string }
+  | { status: "server"; detail: string }
+  | { status: "pending" };
+
+let lastPushState: PushState = { status: "pending" };
+const listeners = new Set<(s: PushState) => void>();
+const setPushState = (s: PushState) => { lastPushState = s; listeners.forEach((l) => l(s)); return s; };
+export const getPushState = () => lastPushState;
+export function onPushState(l: (s: PushState) => void) { listeners.add(l); return () => { listeners.delete(l); }; }
+
+/** Texte du chauffeur pour chaque état (en français simple). */
+export function pushStateText(s: PushState): { ok: boolean; text: string } {
+  switch (s.status) {
+    case "ok": return { ok: true, text: "Actives : ce téléphone sonne pour les nouvelles courses, même application fermée." };
+    case "pending": return { ok: false, text: "Vérification en cours…" };
+    case "unsupported": return { ok: false, text: "Pas de notifications dans la version web : utilisez l'application Android." };
+    case "denied": return { ok: false, text: s.canAskAgain ? "Notifications refusées : appuyez sur « Réessayer » et acceptez." : "Notifications bloquées : ouvrez les réglages du téléphone et autorisez les notifications de l'application." };
+    case "no-firebase": return { ok: false, text: `Cette version de l'application ne peut pas recevoir de notifications (${s.detail}). Installez la dernière version.` };
+    case "server": return { ok: false, text: `Le serveur n'a pas enregistré ce téléphone (${s.detail}). Réessayez dans un moment.` };
+  }
+}
+
 /**
  * Donne au serveur le jeton Firebase du téléphone : les offres et messages arrivent alors même application fermée.
- * Sans autorisation, ou dans un APK fabriqué sans fichier Firebase, rien ne se passe : l'application continue
- * de vérifier les offres toutes les 10 secondes quand elle est ouverte. Ne lève jamais.
+ * askPermission : sur appui de « Réessayer », redemande l'autorisation si Android le permet encore.
+ * Ne lève jamais ; le résultat est aussi affiché dans « Cap ».
  */
-export async function registerPushToken(send: Send): Promise<boolean> {
-  if (!supportsNotifications()) return false;
+export async function registerPushToken(send: Send, askPermission = false): Promise<PushState> {
+  if (!supportsNotifications()) return setPushState({ status: "unsupported" });
+  let settings;
   try {
-    const settings = await Notifications.getPermissionsAsync();
-    if (!settings.granted && settings.ios?.status !== Notifications.IosAuthorizationStatus.PROVISIONAL) return false;
+    settings = await Notifications.getPermissionsAsync();
+    if (!settings.granted && askPermission && settings.canAskAgain) settings = await Notifications.requestPermissionsAsync();
+  } catch (e: any) {
+    return setPushState({ status: "no-firebase", detail: String(e?.message ?? e).slice(0, 120) });
+  }
+  if (!settings.granted && settings.ios?.status !== Notifications.IosAuthorizationStatus.PROVISIONAL) return setPushState({ status: "denied", canAskAgain: settings.canAskAgain !== false });
+  let token = "";
+  try {
     const device = await Notifications.getDevicePushTokenAsync();
-    const token = typeof device?.data === "string" ? device.data : "";
-    if (!token) return false;
+    token = typeof device?.data === "string" ? device.data : "";
+    if (!token) return setPushState({ status: "no-firebase", detail: "jeton vide" });
+  } catch (e: any) {
+    return setPushState({ status: "no-firebase", detail: String(e?.message ?? e).slice(0, 120) });
+  }
+  try {
     await send("/driver/push", { token, platform: Platform.OS === "ios" ? "ios" : "android" });
-    await SecureStore.setItemAsync(pushTokenKey, token);
-    return true;
-  } catch {
-    return false;
+    await SecureStore.setItemAsync(pushTokenKey, token).catch(() => {});
+    return setPushState({ status: "ok" });
+  } catch (e: any) {
+    return setPushState({ status: "server", detail: String(e?.status ?? e?.message ?? e).slice(0, 120) });
   }
 }
 

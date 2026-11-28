@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { postDriverNotification, registerPushToken, requestDriverNotifications, unregisterPushToken } from "./driverNotifications";
+import { getPushState, postDriverNotification, pushStateText, registerPushToken, requestDriverNotifications, unregisterPushToken } from "./driverNotifications";
 
 const native = vi.hoisted(() => ({
   platform: { OS: "android", Version: 34 },
@@ -96,22 +96,46 @@ describe("notifications push", () => {
   it("donne le jeton du téléphone au serveur une fois l'autorisation accordée", async () => {
     native.getPermissions.mockResolvedValue({ status: "granted", granted: true });
     native.pushToken.mockResolvedValue({ type: "android", data: TOKEN });
+    native.setSaved.mockResolvedValue(undefined);
     const send = vi.fn().mockResolvedValue({ ok: true });
-    expect(await registerPushToken(send)).toBe(true);
+    expect(await registerPushToken(send)).toEqual({ status: "ok" });
     expect(send).toHaveBeenCalledWith("/driver/push", { token: TOKEN, platform: "android" });
     expect(native.setSaved).toHaveBeenCalledWith("driver_push_token", TOKEN);
+    expect(getPushState()).toEqual({ status: "ok" });
+    expect(pushStateText(getPushState()).ok).toBe(true);
   });
 
-  it("sans autorisation, ou APK sans fichier Firebase : rien n'est envoyé et rien ne casse", async () => {
+  it("dit pourquoi le téléphone ne sonnera pas : refus, APK sans Firebase, serveur, web", async () => {
     const send = vi.fn();
-    native.getPermissions.mockResolvedValue({ status: "denied", granted: false });
-    expect(await registerPushToken(send)).toBe(false);
+    native.getPermissions.mockResolvedValue({ status: "denied", granted: false, canAskAgain: false });
+    expect(await registerPushToken(send)).toEqual({ status: "denied", canAskAgain: false });
+    expect(pushStateText(getPushState()).text).toMatch(/réglages du téléphone/);
+
     native.getPermissions.mockResolvedValue({ status: "granted", granted: true });
     native.pushToken.mockRejectedValue(new Error("Default FirebaseApp is not initialized"));
-    expect(await registerPushToken(send)).toBe(false);
+    const r = await registerPushToken(send);
+    expect(r).toMatchObject({ status: "no-firebase", detail: "Default FirebaseApp is not initialized" });
+    expect(pushStateText(r).text).toMatch(/Installez la dernière version/);
     expect(send).not.toHaveBeenCalled();
+
+    native.pushToken.mockResolvedValue({ type: "android", data: TOKEN });
+    const failing = vi.fn().mockRejectedValue(Object.assign(new Error("Introuvable"), { status: 404 }));
+    expect(await registerPushToken(failing)).toEqual({ status: "server", detail: "404" });
+
     native.platform.OS = "web";
-    expect(await registerPushToken(send)).toBe(false);
+    expect(await registerPushToken(send)).toEqual({ status: "unsupported" });
+  });
+
+  it("« Réessayer » redemande l'autorisation si Android le permet encore", async () => {
+    native.getPermissions.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
+    native.requestPermissions.mockResolvedValue({ status: "granted", granted: true });
+    native.pushToken.mockResolvedValue({ type: "android", data: TOKEN });
+    native.setSaved.mockResolvedValue(undefined);
+    const send = vi.fn().mockResolvedValue({});
+    expect(await registerPushToken(send)).toEqual({ status: "denied", canAskAgain: true });
+    expect(native.requestPermissions).not.toHaveBeenCalled();
+    expect(await registerPushToken(send, true)).toEqual({ status: "ok" });
+    expect(native.requestPermissions).toHaveBeenCalledOnce();
   });
 
   it("à la déconnexion, le serveur oublie ce téléphone", async () => {
