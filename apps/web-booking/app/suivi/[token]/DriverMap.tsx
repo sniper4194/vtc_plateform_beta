@@ -3,6 +3,9 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 
 type P = { lat: number; lng: number };
+// OpenStreetMap refuse les tuiles sans en-tête Referer (403 « Access blocked »). Nos pages imposent
+// « no-referrer » (préproduction, lien de suivi) : on envoie donc, pour les tuiles seulement, l'origine
+// du site (jamais le chemin, qui contient le jeton de suivi).
 // Fond de carte OpenStreetMap (attribution obligatoire). Remplaçable par NEXT_PUBLIC_MAP_TILES.
 const TILES = process.env.NEXT_PUBLIC_MAP_TILES ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
@@ -18,7 +21,7 @@ export function DriverMap({ driver, target, label, targetLabel }: { driver: P; t
       if (gone || !box.current) return;
       if (!map.current) {
         map.current = L.map(box.current, { zoomControl: true, attributionControl: true }).setView([driver.lat, driver.lng], 14);
-        L.tileLayer(TILES, { maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap" }).addTo(map.current);
+        L.tileLayer(TILES, { maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap", referrerPolicy: "strict-origin" }).addTo(map.current);
       }
       const m = marks.current;
       if (!m.car) m.car = L.circleMarker([driver.lat, driver.lng], { radius: 10, color: "#14172b", weight: 3, fillColor: "#1a66c2", fillOpacity: 1 }).bindTooltip(label).addTo(map.current);

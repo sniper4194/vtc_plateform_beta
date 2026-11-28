@@ -7,6 +7,9 @@ type Live = { id: string; name: string; availability: string; lat: number; lng: 
   ride: { id: string; ref: number; status: string; pickupAddress: string; dropoffAddress: string; pickupAt: string } | null };
 
 const STEP: Record<string, string> = { ASSIGNED: "Attribuée", EN_ROUTE: "En route", ARRIVED: "Sur place", IN_PROGRESS: "À bord" };
+// OpenStreetMap refuse les tuiles sans en-tête Referer (403 « Access blocked »). Nos pages imposent
+// « no-referrer » (préproduction, lien de suivi) : on envoie donc, pour les tuiles seulement, l'origine
+// du site (jamais le chemin, qui contient le jeton de suivi).
 // Fond de carte OpenStreetMap (gratuit, attribution obligatoire ; usage modéré). Remplaçable par NEXT_PUBLIC_MAP_TILES.
 const TILES = process.env.NEXT_PUBLIC_MAP_TILES ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const color = (d: Live) => (d.ageSec > 180 ? "#8a8f9c" : d.ride && d.ride.status !== "ASSIGNED" ? "#1552a0" : d.availability === "AVAILABLE" ? "#15734a" : "#f9ae00");
@@ -26,7 +29,7 @@ export function LiveMap() {
       const L = (await import("leaflet")).default;
       if (stop || !box.current) return;
       map.current = L.map(box.current).setView([48.8566, 2.3522], 10);
-      L.tileLayer(TILES, { maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap" }).addTo(map.current);
+      L.tileLayer(TILES, { maxZoom: 19, attribution: "© les contributeurs d'OpenStreetMap", referrerPolicy: "strict-origin" }).addTo(map.current);
       layer.current = L.layerGroup().addTo(map.current);
       const load = async () => {
         try {
