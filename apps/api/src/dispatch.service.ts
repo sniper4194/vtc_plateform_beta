@@ -5,7 +5,7 @@ import { canTransition } from "@vtc/shared";
 import { driverOfferCents } from "./ladder";
 import { ecoBonusCents } from "./eco";
 import { acceptanceMessage } from "./messages";
-import { NotificationsService } from "./notifications";
+import { fmtDateTime, NotificationsService } from "./notifications";
 import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
 import { effectivePickup, NO_SHOW_WAIT_MIN } from "./metrics";
@@ -182,7 +182,7 @@ export class DispatchService {
       }
       await this.event(tx, rideId, "dispatch.round", "system", { round: done + 1, offered: chosen.length, rested: eligible.length - rested.length, returnTrips: chosen.filter((d) => gap.get(d.id)! < Infinity).length });
     });
-    for (const d of chosen) this.notif.notifyDriver(d.id, `Nouvelle course à prendre (${ride.pickupAddress})`);
+    for (const d of chosen) this.notif.notifyDriver(d.id, `${fmtDateTime(ride.pickupAt)} · ${ride.pickupAddress} → ${ride.dropoffAddress}`, { rideId });
     return chosen.length;
   }
 

@@ -3,6 +3,7 @@ import { Booking, Partner, Prisma, TrackingChannel } from "@prisma/client";
 import { EmailService } from "./email";
 import { passengerAlertSms, trackingMessage } from "./messages";
 import { SmsService } from "./sms";
+import { PushService } from "./push";
 import { PrismaService } from "./prisma";
 import { backoffSeconds, MAX_DELIVERY_ATTEMPTS } from "./webhooks.service";
 
@@ -19,11 +20,13 @@ export class NotificationsService {
     @Inject(PrismaService) private prisma: PrismaService,
     @Inject(EmailService) private email: EmailService,
     @Inject(SmsService) private sms: SmsService,
+    @Inject(PushService) private push: PushService,
   ) {}
 
-  /** Alerte légère (futur push) : journalisée seulement. */
-  notifyDriver(driverId: string, message: string) {
+  /** Nouvelle offre : notification push qui sonne (canal « offres »), même application fermée. N'attend pas l'envoi. */
+  notifyDriver(driverId: string, message: string, data: Record<string, string> = {}) {
     this.log.log(`→ chauffeur ${driverId} : ${message}`);
+    void this.push.toDriver(driverId, { title: "Nouvelle course à prendre", body: message, channel: "driver-offers", data: { type: "offer", ...data } });
   }
 
   /**
@@ -34,6 +37,7 @@ export class NotificationsService {
     try {
       const driver = await this.prisma.driver.findUnique({ where: { id: driverId }, select: { email: true } });
       await this.prisma.notification.create({ data: { driverId, type: m.type, title: m.title, body: m.body, data: m.data as any } });
+      void this.push.toDriver(driverId, { title: m.title, body: m.body, channel: "driver-messages", data: { type: m.type } });
       if (opts.email && driver?.email && this.email.provider) {
         await this.email.provider.send({ to: driver.email, subject: m.title, text: `${m.body}\n\n— ${process.env.BRAND_NAME ?? "CliCab"}` });
       }

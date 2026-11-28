@@ -12,7 +12,7 @@ import { reportCrash } from "./src/crashReport";
 // Doit être chargé au démarrage : Android relance la tâche de position en arrière-plan sans ouvrir les écrans.
 import "./src/liveLocation";
 import { ErrorBoundary } from "./src/ErrorBoundary";
-import { requestDriverNotifications } from "./src/driverNotifications";
+import { registerPushToken, requestDriverNotifications, unregisterPushToken } from "./src/driverNotifications";
 import { useLandingAlert } from "./src/useLandingAlert";
 import { SpotPrompt } from "./src/identity";
 import { MissionScreen } from "./src/mission";
@@ -268,6 +268,10 @@ function Root() {
   const [showMessages, setShowMessages] = useState(false);
   const toast = useToast();
   useLandingAlert(authed && notificationsReady, toast.show);
+  // Notifications push : le téléphone donne son jeton au serveur une fois connecté (offres même application fermée).
+  useEffect(() => {
+    if (authed && notificationsReady) void registerPushToken((path, body) => api(path, body));
+  }, [authed, notificationsReady]);
 
   useEffect(() => {
     Promise.all([loadThemeMode(), loadThemeStyle(), loadApiUrl().then(() => loadToken())]).then(async ([m, st, saved]) => {
@@ -397,7 +401,7 @@ function Root() {
       <StatusBar style={barStyle} />
       <View style={{ flex: 1 }}>
         {tab === "radar" && <Radar notify={toast.show} />}
-        {tab === "cap" && <Cap dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
+        {tab === "cap" && <Cap dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { await unregisterPushToken((path, body) => api(path, body)); try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
         {tab === "revenus" && <Earnings notify={toast.show} />}
         {tab === "agenda" && <Agenda notify={toast.show} openMission={setMissionId} />}
         {toast.node}

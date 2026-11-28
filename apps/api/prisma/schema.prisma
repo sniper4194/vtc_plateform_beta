@@ -13,6 +13,7 @@ enum VehicleCategory {
   VAN
   GREEN
 }
+
 enum RideStatus {
   CREATED
   QUOTED
@@ -29,6 +30,7 @@ enum RideStatus {
   DISPUTED
   REFUNDED
 }
+
 enum DriverStatus {
   PENDING_DOCUMENTS
   PENDING_REVIEW
@@ -36,11 +38,13 @@ enum DriverStatus {
   SUSPENDED
   REJECTED
 }
+
 enum DriverAvailability {
   AVAILABLE
   SUSPENDED
   BUSY
 }
+
 enum DocumentType {
   VTC_CARD
   DRIVING_LICENSE
@@ -51,12 +55,14 @@ enum DocumentType {
   AIRPORT_BADGE // badge d'accès aéroport, justifié par la facture de parking ADP
   ID
 }
+
 enum DocumentStatus {
   PENDING
   APPROVED
   REJECTED
   EXPIRED
 }
+
 enum OfferStatus {
   PENDING
   ACCEPTED
@@ -64,38 +70,40 @@ enum OfferStatus {
   EXPIRED
   CANCELLED
 }
+
 enum PayoutStatus {
   PENDING
   PAID
   FAILED
 }
+
 enum PaymentMode {
   PREPAID
   INVOICE
 }
 
 model Partner {
-  id               String        @id @default(uuid())
+  id               String            @id @default(uuid())
   name             String
   /// Gamme CliCab (Hôtel, Dépannage, Association, Care) : étiquette et couleur au tableau du dispatcheur ; null = autre donneur d'ordre.
   range            PartnerRange?
-  paymentMode      PaymentMode   @default(INVOICE)
-  priceMultiplier  Decimal       @default(1) @db.Decimal(5, 4)
-  commissionRate   Decimal       @default(0.2) @db.Decimal(5, 4)
+  paymentMode      PaymentMode       @default(INVOICE)
+  priceMultiplier  Decimal           @default(1) @db.Decimal(5, 4)
+  commissionRate   Decimal           @default(0.2) @db.Decimal(5, 4)
   webhookUrl       String?
   webhookSecret    String?
-  notifyPassenger  Boolean       @default(true) // envoyer au voyageur le lien de suivi par SMS et e-mail (désactiver si le partenaire s'en charge)
+  notifyPassenger  Boolean           @default(true) // envoyer au voyageur le lien de suivi par SMS et e-mail (désactiver si le partenaire s'en charge)
   /// Page de réservation clé en main hébergée par CliCab (pour les partenaires sans développeur) : /reserver/{hostedSlug}
-  hostedEnabled    Boolean       @default(false)
-  hostedSlug       String?       @unique
+  hostedEnabled    Boolean           @default(false)
+  hostedSlug       String?           @unique
   hostedPlaceLabel String?
   hostedAddress    String?
   hostedLat        Float?
   hostedLng        Float?
   /// Code d'accès facultatif (hash SHA-256) : sans lui, n'importe qui connaissant l'adresse pourrait réserver au compte du partenaire
   hostedCodeHash   String?
-  active           Boolean       @default(true)
-  createdAt        DateTime      @default(now())
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
   apiKeys          ApiKey[]
   bookings         Booking[]
   quotes           Quote[]
@@ -105,131 +113,130 @@ model Partner {
   csvMapping       Json?
   deliveries       WebhookDelivery[]
   crmAccount       CrmAccount?
-  supportTickets SupportTicket[]
-
+  supportTickets   SupportTicket[]
 }
 
 model ApiKey {
-  id         String    @id @default(uuid())
-  partnerId  String
-  partner    Partner   @relation(fields: [partnerId], references: [id])
+  id        String    @id @default(uuid())
+  partnerId String
+  partner   Partner   @relation(fields: [partnerId], references: [id])
   /// Hash SHA-256 de la clé ; la clé en clair n'est jamais stockée
-  keyHash    String    @unique
-  prefix     String
-  sandbox    Boolean   @default(true)
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  keyHash   String    @unique
+  prefix    String
+  sandbox   Boolean   @default(true)
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
 }
 
 model Company {
-  id         String   @id @default(uuid())
-  name       String
-  siret      String?  @unique
-  vtcRegistry String?
-  iban       String?
-  active     Boolean  @default(true)
+  id              String     @id @default(uuid())
+  name            String
+  siret           String?    @unique
+  vtcRegistry     String?
+  iban            String?
+  active          Boolean    @default(true)
   /// Clé d'accès de l'espace société (hash SHA-256 ; la clé en clair n'est jamais stockée)
-  accessKeyHash   String? @unique
+  accessKeyHash   String?    @unique
   accessKeyPrefix String?
   /// Mise en commun : la société accepte de confier et de recevoir des missions d'autres sociétés partenaires
-  poolOptIn  Boolean  @default(false)
-  poolsGiven RidePool[] @relation("PoolFrom")
-  poolsTaken RidePool[] @relation("PoolTo")
-  drivers    Driver[]
-  vehicles   Vehicle[]
-  createdAt  DateTime @default(now())
+  poolOptIn       Boolean    @default(false)
+  poolsGiven      RidePool[] @relation("PoolFrom")
+  poolsTaken      RidePool[] @relation("PoolTo")
+  drivers         Driver[]
+  vehicles        Vehicle[]
+  createdAt       DateTime   @default(now())
 }
 
 model Driver {
   /// CliCab Women : la conductrice se déclare dans l'application ; courses « conductrice demandée » seulement après validation par la tour.
-  womanDeclaredAt DateTime?
-  womanVerifiedAt DateTime?
-  womanVerifiedBy String?
-  id            String             @id @default(uuid())
+  womanDeclaredAt    DateTime?
+  womanVerifiedAt    DateTime?
+  womanVerifiedBy    String?
+  id                 String             @id @default(uuid())
   /// Terminal de paiement par carte (déclaration du chauffeur, facultatif) : requis pour les courses « paiement à bord ».
-  cardTerminal  Boolean            @default(false)
-  companyId     String?
-  company       Company?           @relation(fields: [companyId], references: [id])
-  firstName     String
-  lastName      String
-  phone         String             @unique
-  email         String             @unique
-  language      String             @default("fr")
-  status        DriverStatus       @default(PENDING_DOCUMENTS)
-  availability  DriverAvailability @default(SUSPENDED)
-  rating        Float              @default(5)
-  reliability   Float              @default(1)
-  contractSignedAt DateTime?
-  stripeAccountId String?
-  suspendedBy   String? // "admin" | "company" : une société ne peut lever que sa propre suspension
-  businessName  String? // exploitant indépendant : raison sociale (sinon celle de la société de rattachement)
-  siret         String? // Siren/Siret de l'exploitant (sinon celui de la société)
-  revtcNumber   String? // numéro d'inscription au registre des exploitants de VTC (sinon celui de la société)
-  proCardNumber String? // numéro de la carte professionnelle VTC
-  photoConsentAt DateTime? // consentement du chauffeur à montrer sa photo au voyageur pendant la course (révocable : remis à nul)
+  cardTerminal       Boolean            @default(false)
+  companyId          String?
+  company            Company?           @relation(fields: [companyId], references: [id])
+  firstName          String
+  lastName           String
+  phone              String             @unique
+  email              String             @unique
+  language           String             @default("fr")
+  status             DriverStatus       @default(PENDING_DOCUMENTS)
+  availability       DriverAvailability @default(SUSPENDED)
+  rating             Float              @default(5)
+  reliability        Float              @default(1)
+  contractSignedAt   DateTime?
+  stripeAccountId    String?
+  suspendedBy        String? // "admin" | "company" : une société ne peut lever que sa propre suspension
+  businessName       String? // exploitant indépendant : raison sociale (sinon celle de la société de rattachement)
+  siret              String? // Siren/Siret de l'exploitant (sinon celui de la société)
+  revtcNumber        String? // numéro d'inscription au registre des exploitants de VTC (sinon celui de la société)
+  proCardNumber      String? // numéro de la carte professionnelle VTC
+  photoConsentAt     DateTime? // consentement du chauffeur à montrer sa photo au voyageur pendant la course (révocable : remis à nul)
   identityVerifiedAt DateTime? // dernière vérification d'identité par selfie valide (prise de service)
-  sponsorId     String? // chauffeur parrain (nul : cohorte fondatrice, entrée par un code délivré par l'équipe)
-  sponsor       Driver?  @relation("Sponsorship", fields: [sponsorId], references: [id])
-  sponsored     Driver[] @relation("Sponsorship")
-  referralCodes ReferralCode[]
-  rewardsAsSponsor ReferralReward[] @relation("RewardSponsor")
-  rewardsAsFilleul ReferralReward[] @relation("RewardFilleul")
-  application   Application?
-  identityChecks IdentityCheck[]
-  proofs        RideProof[]
-  incidents     Incident[]
-  rescueOptIn   Boolean            @default(false) // accepte de figurer dans la liste des sauveteurs (s'il remplit les critères)
-  rescueRevokedAt DateTime? // retrait du statut par l'administration
-  suspendedUntil DateTime? // suspension automatique à durée limitée (récidive) ; nul + suspendedBy=auto : à examiner par l'équipe
-  penalties     DriverPenalty[]
-  rescueAsked   RescueRequest[]    @relation("RescueRequester")
-  rescueTargeted RescueRequest[]   @relation("RescueTarget")
-  rescueDone    RescueRequest[]    @relation("RescueRescuer")
-  notifications Notification[]
-  lastLat       Float?
-  lastLng       Float?
-  lastSeenAt    DateTime?
-  documents     Document[]
-  vehicles      Vehicle[]
-  rides         Ride[]
-  offers        DispatchOffer[]
-  payouts       Payout[]
-  createdAt     DateTime           @default(now())
-  supportTickets SupportTicket[]
+  sponsorId          String? // chauffeur parrain (nul : cohorte fondatrice, entrée par un code délivré par l'équipe)
+  sponsor            Driver?            @relation("Sponsorship", fields: [sponsorId], references: [id])
+  sponsored          Driver[]           @relation("Sponsorship")
+  referralCodes      ReferralCode[]
+  rewardsAsSponsor   ReferralReward[]   @relation("RewardSponsor")
+  rewardsAsFilleul   ReferralReward[]   @relation("RewardFilleul")
+  application        Application?
+  identityChecks     IdentityCheck[]
+  proofs             RideProof[]
+  incidents          Incident[]
+  rescueOptIn        Boolean            @default(false) // accepte de figurer dans la liste des sauveteurs (s'il remplit les critères)
+  rescueRevokedAt    DateTime? // retrait du statut par l'administration
+  suspendedUntil     DateTime? // suspension automatique à durée limitée (récidive) ; nul + suspendedBy=auto : à examiner par l'équipe
+  penalties          DriverPenalty[]
+  rescueAsked        RescueRequest[]    @relation("RescueRequester")
+  rescueTargeted     RescueRequest[]    @relation("RescueTarget")
+  rescueDone         RescueRequest[]    @relation("RescueRescuer")
+  notifications      Notification[]
+  lastLat            Float?
+  lastLng            Float?
+  lastSeenAt         DateTime?
+  documents          Document[]
+  vehicles           Vehicle[]
+  rides              Ride[]
+  offers             DispatchOffer[]
+  payouts            Payout[]
+  createdAt          DateTime           @default(now())
+  supportTickets     SupportTicket[]
 
   authCredential DriverCredential?
-  authDevices DriverDevice[]
-  authSessions DriverSession[]
-
+  authDevices    DriverDevice[]
+  authSessions   DriverSession[]
+  pushDevices    PushDevice[]
 }
 
 model Vehicle {
-  id        String          @id @default(uuid())
-  companyId String?
-  company   Company?        @relation(fields: [companyId], references: [id])
-  driverId  String?
-  driver    Driver?         @relation(fields: [driverId], references: [id])
-  plate     String          @unique
-  make      String
-  model     String
-  color     String?
-  category  VehicleCategory
-  seats     Int             @default(4)
-  electric  Boolean         @default(false)
-  collector Boolean         @default(false) // voiture de collection : exemptée de la limite d'âge
+  id                  String          @id @default(uuid())
+  companyId           String?
+  company             Company?        @relation(fields: [companyId], references: [id])
+  driverId            String?
+  driver              Driver?         @relation(fields: [driverId], references: [id])
+  plate               String          @unique
+  make                String
+  model               String
+  color               String?
+  category            VehicleCategory
+  seats               Int             @default(4)
+  electric            Boolean         @default(false)
+  collector           Boolean         @default(false) // voiture de collection : exemptée de la limite d'âge
   firstRegistrationAt DateTime? // date de première mise en circulation (champ B de la carte grise) : sert à calculer l'âge
-  fuel      VehicleFuel? // thermique, hybride ou électrique : les deux derniers sont exemptés d'âge, de puissance et de dimensions
-  doors     Int?
-  lengthMm  Int?
-  widthMm   Int?
-  powerKw   Float?
+  fuel                VehicleFuel? // thermique, hybride ou électrique : les deux derniers sont exemptés d'âge, de puissance et de dimensions
+  doors               Int?
+  lengthMm            Int?
+  widthMm             Int?
+  powerKw             Float?
   /// Équipements pour les besoins particuliers : CHILD_SEAT, BOOSTER, WHEELCHAIR, PET
-  features  String[]        @default([])
+  features            String[]        @default([])
   /// Véhicule adapté TPMR déclaré par le chauffeur (TPMR dans features) : courses TPMR seulement après validation par la tour.
-  tpmrVerifiedAt DateTime?
-  tpmrVerifiedBy String?
-  active    Boolean         @default(true)
-  rides     Ride[]
+  tpmrVerifiedAt      DateTime?
+  tpmrVerifiedBy      String?
+  active              Boolean         @default(true)
+  rides               Ride[]
 }
 
 model Document {
@@ -244,40 +251,40 @@ model Document {
   reviewedAt DateTime?
   createdAt  DateTime       @default(now())
 
-  reminders  DocumentReminder[]
+  reminders DocumentReminder[]
 
   @@index([driverId, type])
 }
 
 model Booking {
-  id                String   @id @default(uuid())
-  partnerId         String?
-  partner           Partner? @relation(fields: [partnerId], references: [id])
-  externalReference String?
-  idempotencyKey    String?
+  id                 String    @id @default(uuid())
+  partnerId          String?
+  partner            Partner?  @relation(fields: [partnerId], references: [id])
+  externalReference  String?
+  idempotencyKey     String?
   passengerFirstName String
   passengerLastName  String
   passengerPhone     String
   passengerEmail     String?
-  passengerLanguage  String  @default("fr")
-  flightNumber      String?
-  signText          String? // texte de la pancarte (par défaut : nom du passager)
-  notes             String? // consignes de rendez-vous (terminal, porte…)
+  passengerLanguage  String    @default("fr")
+  flightNumber       String?
+  signText           String? // texte de la pancarte (par défaut : nom du passager)
+  notes              String? // consignes de rendez-vous (terminal, porte…)
   /// Champs propres à la gamme du partenaire (dossier, immatriculation, service…) et sens d'un aller-retour ; jamais de donnée médicale.
-  details           Json?
-  trackingSentAt    DateTime? // lien de suivi envoyé au voyageur (SMS et/ou e-mail)
-  trackingToken     String?  @unique // jeton secret du lien de suivi envoyé au voyageur (non devinable)
-  createdAt         DateTime @default(now())
-  rides             Ride[]
+  details            Json?
+  trackingSentAt     DateTime? // lien de suivi envoyé au voyageur (SMS et/ou e-mail)
+  trackingToken      String?   @unique // jeton secret du lien de suivi envoyé au voyageur (non devinable)
+  createdAt          DateTime  @default(now())
+  rides              Ride[]
 
   @@unique([partnerId, idempotencyKey])
 }
 
 model Ride {
   /// Besoins particuliers du voyageur (voir NEEDS) : seuls les véhicules équipés reçoivent la mission
-  needs         String[]        @default([])
+  needs                    String[]           @default([])
   /// Paiement à bord par carte : le voyageur règle le chauffeur (terminal de paiement) ; CliCab retient sa commission sur le chiffre d'affaires du chauffeur.
-  payOnBoard    Boolean         @default(false)
+  payOnBoard               Boolean            @default(false)
   /// Fin d'une course payée à bord : le chauffeur confirme l'encaissement (PAID) ou signale un problème (ISSUE, alerte à la tour).
   onBoardPayment           OnBoardPayment?
   onBoardPaymentReason     String?
@@ -287,63 +294,63 @@ model Ride {
   onBoardPaymentResolvedAt DateTime?
   onBoardPaymentResolvedBy String?
   onBoardPaymentResolution String?
-  lostItems     LostItem[]
-  pools         RidePool[]
-  importedFrom  ImportedRide?
-  referralReward ReferralReward?
+  lostItems                LostItem[]
+  pools                    RidePool[]
+  importedFrom             ImportedRide?
+  referralReward           ReferralReward?
   /// Bourse d'échange : le chauffeur affecté propose la mission à un collègue (sans pénalité, assez tôt). Null = pas à l'échange.
-  swapOfferedAt DateTime?
-  proofs        RideProof[]
+  swapOfferedAt            DateTime?
+  proofs                   RideProof[]
   /// Prime écologique incluse dans driverNetCents (véhicule électrique), prélevée sur la commission
-  ecoBonusCents Int @default(0)
-  id             String          @id @default(uuid())
-  bookingId      String
-  booking        Booking         @relation(fields: [bookingId], references: [id])
-  status         RideStatus      @default(CREATED)
-  category       VehicleCategory
-  pickupAddress  String
-  pickupLat      Float
-  pickupLng      Float
-  dropoffAddress String
-  dropoffLat     Float
-  dropoffLng     Float
-  pickupAt       DateTime
-  distanceKm     Float
-  durationMin    Float
-  passengers     Int             @default(1)
-  luggage        Int             @default(0)
+  ecoBonusCents            Int                @default(0)
+  id                       String             @id @default(uuid())
+  bookingId                String
+  booking                  Booking            @relation(fields: [bookingId], references: [id])
+  status                   RideStatus         @default(CREATED)
+  category                 VehicleCategory
+  pickupAddress            String
+  pickupLat                Float
+  pickupLng                Float
+  dropoffAddress           String
+  dropoffLat               Float
+  dropoffLng               Float
+  pickupAt                 DateTime
+  distanceKm               Float
+  durationMin              Float
+  passengers               Int                @default(1)
+  luggage                  Int                @default(0)
   /// Montants en centimes (évite les erreurs d'arrondi)
-  priceCents     Int
-  commissionCents Int
-  driverNetCents Int
-  flatRateId     String?
+  priceCents               Int
+  commissionCents          Int
+  driverNetCents           Int
+  flatRateId               String?
   /// Suivi de vol : retard (min) à ajouter à pickupAt, heure d'arrivée estimée, statut
   /// Référence courte lisible (support, chauffeurs, partenaires) : R-100234
-  ref            Int             @unique @default(autoincrement())
+  ref                      Int                @unique @default(autoincrement())
   /// Délai entre l'atterrissage prévu et la prise en charge (le retard de vol se mesure sur l'atterrissage)
-  flightBufferMin Int            @default(0)
+  flightBufferMin          Int                @default(0)
   /// Annulation par le partenaire : frais facturés et part reversée au chauffeur affecté
   /// Plafond de la rémunération chauffeur (prix client − commission de base) : « prix partenaire prévisionnel ».
   /// Le prix proposé monte jusqu'à ce plafond à l'approche de la mission ; `driverNetCents` devient le prix accepté.
-  driverCapCents          Int    @default(0)
-  cancelledAt             DateTime?
-  cancellationFeeCents    Int    @default(0)
-  driverCompensationCents Int    @default(0)
-  flightDelayMin   Int       @default(0)
-  flightEarlyMin   Int       @default(0) // vol en avance (affichage et notification ; l'heure de prise en charge contractuelle ne bouge pas)
-  flightEstimatedAt DateTime?
-  flightStatus     String?
-  driverId       String?
-  driver         Driver?         @relation(fields: [driverId], references: [id])
-  vehicleId      String?
-  vehicle        Vehicle?        @relation(fields: [vehicleId], references: [id])
-  version        Int             @default(0) // verrou optimiste
-  events         RideEvent[]
-  trackingDeliveries TrackingDelivery[]
-  offers         DispatchOffer[]
-  rescues        RescueRequest[]
-  ratings        Rating[]
-  createdAt      DateTime        @default(now())
+  driverCapCents           Int                @default(0)
+  cancelledAt              DateTime?
+  cancellationFeeCents     Int                @default(0)
+  driverCompensationCents  Int                @default(0)
+  flightDelayMin           Int                @default(0)
+  flightEarlyMin           Int                @default(0) // vol en avance (affichage et notification ; l'heure de prise en charge contractuelle ne bouge pas)
+  flightEstimatedAt        DateTime?
+  flightStatus             String?
+  driverId                 String?
+  driver                   Driver?            @relation(fields: [driverId], references: [id])
+  vehicleId                String?
+  vehicle                  Vehicle?           @relation(fields: [vehicleId], references: [id])
+  version                  Int                @default(0) // verrou optimiste
+  events                   RideEvent[]
+  trackingDeliveries       TrackingDelivery[]
+  offers                   DispatchOffer[]
+  rescues                  RescueRequest[]
+  ratings                  Rating[]
+  createdAt                DateTime           @default(now())
 
   supportTickets SupportTicket[]
 
@@ -406,11 +413,11 @@ model PricingRuleSet {
 }
 
 model FlatRate {
-  id        String @id @default(uuid())
-  fromZone  String
-  toZone    String
+  id            String  @id @default(uuid())
+  fromZone      String
+  toZone        String
   bidirectional Boolean @default(true)
-  prices    Json
+  prices        Json
 }
 
 model AuditLog {
@@ -473,11 +480,11 @@ enum TrackingChannel {
 
 model TrackingDelivery {
   rideId        String
-  ride          Ride           @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  ride          Ride            @relation(fields: [rideId], references: [id], onDelete: Cascade)
   channel       TrackingChannel
-  status        DeliveryStatus @default(PENDING)
-  attempts      Int            @default(0)
-  nextAttemptAt DateTime       @default(now())
+  status        DeliveryStatus  @default(PENDING)
+  attempts      Int             @default(0)
+  nextAttemptAt DateTime        @default(now())
   sandbox       Boolean
 
   @@id([rideId, channel])
@@ -491,20 +498,19 @@ enum AdminRole {
 
 /// Comptes du back-office (tour de contrôle). Mot de passe haché (scrypt), jamais stocké en clair.
 model AdminUser {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  name         String
-  role         AdminRole @default(DISPATCHER)
-  passwordHash String
-  active       Boolean   @default(true)
+  id             String          @id @default(uuid())
+  email          String          @unique
+  name           String
+  role           AdminRole       @default(DISPATCHER)
+  passwordHash   String
+  active         Boolean         @default(true)
   /// Incrémenté à chaque changement de mot de passe ou désactivation : invalide les sessions en cours.
-  tokenVersion Int       @default(0)
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
+  tokenVersion   Int             @default(0)
+  failedLogins   Int             @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime        @default(now())
   supportTickets SupportTicket[]
-
 }
 
 /// Codes à usage unique envoyés par SMS aux chauffeurs. Seule l'empreinte (HMAC) est stockée.
@@ -545,27 +551,27 @@ enum RescueStatus {
 
 /// Appel à l'aide : un chauffeur en difficulté demande à un sauveteur (ciblé) ou à tous (targetId nul) de reprendre sa mission.
 model RescueRequest {
-  id          String       @id @default(uuid())
-  rideId      String
-  ride        Ride         @relation(fields: [rideId], references: [id])
-  requesterId String
-  requester   Driver       @relation("RescueRequester", fields: [requesterId], references: [id])
-  targetId    String?
-  target      Driver?      @relation("RescueTarget", fields: [targetId], references: [id])
-  rescuerId   String?
-  rescuer     Driver?      @relation("RescueRescuer", fields: [rescuerId], references: [id])
-  reason      String
-  bonusCents  Int          @default(0)
-  status      RescueStatus @default(OPEN)
-  expiresAt   DateTime
-  createdAt   DateTime     @default(now())
-  resolvedAt  DateTime?
+  id           String       @id @default(uuid())
+  rideId       String
+  ride         Ride         @relation(fields: [rideId], references: [id])
+  requesterId  String
+  requester    Driver       @relation("RescueRequester", fields: [requesterId], references: [id])
+  targetId     String?
+  target       Driver?      @relation("RescueTarget", fields: [targetId], references: [id])
+  rescuerId    String?
+  rescuer      Driver?      @relation("RescueRescuer", fields: [rescuerId], references: [id])
+  reason       String
+  bonusCents   Int          @default(0)
+  status       RescueStatus @default(OPEN)
+  expiresAt    DateTime
+  createdAt    DateTime     @default(now())
+  resolvedAt   DateTime?
   // Diffusion par vagues (appel à tous) : sauveteurs classés du plus proche au plus éloigné du lieu de prise en charge au moment de l'appel,
   // la mission s'ouvre à `waveSize` d'entre eux toutes les `waveSeconds` secondes. waveSeconds = 0 : tous en même temps.
-  queue        String[]    @default([])
-  waveSize     Int         @default(1)
-  waveSeconds  Int         @default(0)
-  notifiedWave Int         @default(0)
+  queue        String[]     @default([])
+  waveSize     Int          @default(1)
+  waveSeconds  Int          @default(0)
+  notifiedWave Int          @default(0)
 
   @@index([status, expiresAt])
   @@index([requesterId, createdAt])
@@ -618,20 +624,20 @@ enum IdentityStatus {
 /// Selfie du chauffeur : le premier (REFERENCE) est validé par un humain en le comparant à la pièce d'identité ; les suivants (SHIFT) sont conservés 30 jours
 /// pour dissuader le prêt de compte et permettre un contrôle a posteriori. Aucune reconnaissance faciale automatique (donnée biométrique : RGPD art. 9).
 model IdentityCheck {
-  id         String         @id @default(uuid())
-  driverId   String
-  driver     Driver         @relation(fields: [driverId], references: [id])
-  kind       IdentityKind
-  status     IdentityStatus @default(PENDING)
-  mime       String?
-  image      Bytes?
-  dueAt      DateTime? // échéance d'une vérification demandée
-  answeredAt DateTime?
+  id          String         @id @default(uuid())
+  driverId    String
+  driver      Driver         @relation(fields: [driverId], references: [id])
+  kind        IdentityKind
+  status      IdentityStatus @default(PENDING)
+  mime        String?
+  image       Bytes?
+  dueAt       DateTime? // échéance d'une vérification demandée
+  answeredAt  DateTime?
   requestedBy String? // « system » (tirage aléatoire) ou l'administrateur
-  reason     String?
-  reviewedBy String?
-  reviewedAt DateTime?
-  createdAt  DateTime       @default(now())
+  reason      String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime       @default(now())
 
   @@index([driverId, createdAt])
   @@index([status, createdAt])
@@ -691,15 +697,15 @@ model Incident {
 
 /// Code de parrainage : obligatoire pour déposer une candidature. Délivré par l'équipe (cohorte fondatrice, sans propriétaire) ou par un chauffeur actif.
 model ReferralCode {
-  id            String   @id @default(uuid())
-  code          String   @unique
+  id            String        @id @default(uuid())
+  code          String        @unique
   ownerDriverId String?
-  owner         Driver?  @relation(fields: [ownerDriverId], references: [id])
+  owner         Driver?       @relation(fields: [ownerDriverId], references: [id])
   label         String? // code fondateur : à qui il est destiné
-  maxUses       Int      @default(1)
+  maxUses       Int           @default(1)
   issuedBy      String
   revokedAt     DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime      @default(now())
   applications  Application[]
 }
 
@@ -714,40 +720,40 @@ enum ApplicationStatus {
 /// Candidature de chauffeur. Aucune pièce n'est stockée : le relevé de permis (RII) est consulté puis seul le résultat est noté
 /// (seuil atteint oui/non, pas de suspension oui/non, date et auteur de la vérification).
 model Application {
-  id               String            @id @default(uuid())
-  firstName        String
-  lastName         String
-  phone            String
-  email            String
-  yearsExperience  Int
+  id                  String            @id @default(uuid())
+  firstName           String
+  lastName            String
+  phone               String
+  email               String
+  yearsExperience     Int
   /// Déclaratif, à titre indicatif : [{ name, rating? }]. Jamais un critère éliminatoire à lui seul.
-  otherPlatforms   Json?
-  referralCodeId   String
-  referralCode     ReferralCode      @relation(fields: [referralCodeId], references: [id])
-  status           ApplicationStatus @default(SUBMITTED)
-  consentAt        DateTime
-  cardProValidUntil DateTime?
-  licenceCheckedAt DateTime?
-  licenceCheckedBy String?
-  licencePointsOk  Boolean?
+  otherPlatforms      Json?
+  referralCodeId      String
+  referralCode        ReferralCode      @relation(fields: [referralCodeId], references: [id])
+  status              ApplicationStatus @default(SUBMITTED)
+  consentAt           DateTime
+  cardProValidUntil   DateTime?
+  licenceCheckedAt    DateTime?
+  licenceCheckedBy    String?
+  licencePointsOk     Boolean?
   licenceNoSuspension Boolean?
-  honorStatementAt DateTime?
-  frenchScore      Int?
-  englishLevel     String?
-  ethicsScore      Int?
-  testsBy          String?
-  testsAt          DateTime?
-  interviewNotes   String?
-  interviewAt      DateTime?
-  interviewBy      String?
-  decisionReason   String?
-  decidedBy        String?
-  decidedAt        DateTime?
-  driverId         String?           @unique
-  driver           Driver?           @relation(fields: [driverId], references: [id])
-  anonymizedAt     DateTime?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  honorStatementAt    DateTime?
+  frenchScore         Int?
+  englishLevel        String?
+  ethicsScore         Int?
+  testsBy             String?
+  testsAt             DateTime?
+  interviewNotes      String?
+  interviewAt         DateTime?
+  interviewBy         String?
+  decisionReason      String?
+  decidedBy           String?
+  decidedAt           DateTime?
+  driverId            String?           @unique
+  driver              Driver?           @relation(fields: [driverId], references: [id])
+  anonymizedAt        DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@index([status])
   @@index([phone])
@@ -763,25 +769,25 @@ enum ProofKind {
 /// Photo-preuve prise sur place par le chauffeur (client absent, bagages en excès…). L'heure `receivedAt` est celle du serveur
 /// (le téléphone ne peut pas la modifier) ; la date incrustée dans l'image vient du téléphone et n'est qu'indicative.
 model RideProof {
-  id             String    @id @default(uuid())
-  rideId         String
-  ride           Ride      @relation(fields: [rideId], references: [id])
-  driverId       String
-  driver         Driver    @relation(fields: [driverId], references: [id])
-  kind           ProofKind
-  note           String?
-  mime           String
-  image          Bytes
-  imageSha256    String
-  receivedAt     DateTime  @default(now())
-  deviceTakenAt  DateTime?
-  lat            Float
-  lng            Float
-  accuracyM      Float?
-  address        String? // adresse lue par le téléphone au moment de la prise de vue
+  id                String    @id @default(uuid())
+  rideId            String
+  ride              Ride      @relation(fields: [rideId], references: [id])
+  driverId          String
+  driver            Driver    @relation(fields: [driverId], references: [id])
+  kind              ProofKind
+  note              String?
+  mime              String
+  image             Bytes
+  imageSha256       String
+  receivedAt        DateTime  @default(now())
+  deviceTakenAt     DateTime?
+  lat               Float
+  lng               Float
+  accuracyM         Float?
+  address           String? // adresse lue par le téléphone au moment de la prise de vue
   distanceToPickupM Int
-  flags          String[]
-  createdAt      DateTime  @default(now())
+  flags             String[]
+  createdAt         DateTime  @default(now())
 
   @@index([rideId, receivedAt])
 }
@@ -813,11 +819,11 @@ model MeetingPoint {
 }
 
 enum LostItemStatus {
-  OPEN      // signalé par le voyageur, en attente de la réponse du chauffeur
-  FOUND     // le chauffeur l'a retrouvé : l'équipe organise la restitution
+  OPEN // signalé par le voyageur, en attente de la réponse du chauffeur
+  FOUND // le chauffeur l'a retrouvé : l'équipe organise la restitution
   NOT_FOUND // le chauffeur ne l'a pas trouvé
-  RETURNED  // rendu au voyageur (clôture par l'équipe)
-  CLOSED    // clos sans restitution (clôture par l'équipe)
+  RETURNED // rendu au voyageur (clôture par l'équipe)
+  CLOSED // clos sans restitution (clôture par l'équipe)
 }
 
 /// Objet oublié signalé par le voyageur depuis sa page de suivi. Ni téléphone ni adresse ne sont échangés directement :
@@ -865,20 +871,20 @@ enum PoolStatus {
 /// Mise en commun entre sociétés : une société confie une mission de l'un de ses chauffeurs à une autre société partenaire.
 /// La part reversée à la société d'origine est figée au moment où la mission est confiée (POOL_SHARE_PERCENT, à confirmer).
 model RidePool {
-  id              String     @id @default(uuid())
-  rideId          String
-  ride            Ride       @relation(fields: [rideId], references: [id])
-  fromCompanyId   String
-  fromCompany     Company    @relation("PoolFrom", fields: [fromCompanyId], references: [id])
-  fromDriverId    String
-  sharePercent    Int        @default(0)
-  status          PoolStatus @default(OPEN)
-  toCompanyId     String?
-  toCompany       Company?   @relation("PoolTo", fields: [toCompanyId], references: [id])
-  toDriverId      String?
-  shareCents      Int        @default(0)
-  createdAt       DateTime   @default(now())
-  takenAt         DateTime?
+  id            String     @id @default(uuid())
+  rideId        String
+  ride          Ride       @relation(fields: [rideId], references: [id])
+  fromCompanyId String
+  fromCompany   Company    @relation("PoolFrom", fields: [fromCompanyId], references: [id])
+  fromDriverId  String
+  sharePercent  Int        @default(0)
+  status        PoolStatus @default(OPEN)
+  toCompanyId   String?
+  toCompany     Company?   @relation("PoolTo", fields: [toCompanyId], references: [id])
+  toDriverId    String?
+  shareCents    Int        @default(0)
+  createdAt     DateTime   @default(now())
+  takenAt       DateTime?
 
   @@index([status, createdAt])
   @@index([rideId])
@@ -909,19 +915,19 @@ enum CrmInteractionKind {
 }
 
 model CrmAccount {
-  id             String   @id @default(uuid())
+  id             String           @id @default(uuid())
   name           String
-  kind           CrmKind  @default(OTHER)
-  stage          CrmStage @default(PROSPECT)
+  kind           CrmKind          @default(OTHER)
+  stage          CrmStage         @default(PROSPECT)
   contactName    String?
   email          String?
   phone          String?
   nextAction     String?
   nextActionAt   DateTime?
-  partnerId      String?  @unique
-  partner        Partner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  partnerId      String?          @unique
+  partner        Partner?         @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
   interactions   CrmInteraction[]
   deals          CrmDeal[]
   mails          CrmMail[]
@@ -932,13 +938,14 @@ model CrmAccount {
 }
 
 model CrmInteraction {
-  id        String @id @default(uuid())
+  id        String             @id @default(uuid())
   accountId String
-  account   CrmAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account   CrmAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
   kind      CrmInteractionKind
   note      String
   actor     String
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now())
+
   @@index([accountId, createdAt])
 }
 
@@ -951,32 +958,33 @@ enum CrmDealStatus {
 }
 
 model CrmDeal {
-  id             String @id @default(uuid())
-  ref            Int @unique @default(autoincrement())
-  accountId      String
-  account        CrmAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  status         CrmDealStatus @default(DRAFT)
-  issuerName     String
-  issuerAddress  String
-  issuerSiret    String
-  recipientName  String
+  id               String        @id @default(uuid())
+  ref              Int           @unique @default(autoincrement())
+  accountId        String
+  account          CrmAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  status           CrmDealStatus @default(DRAFT)
+  issuerName       String
+  issuerAddress    String
+  issuerSiret      String
+  recipientName    String
   recipientAddress String
-  description    String
-  quantity       Int
-  unitCents      Int
-  vatBps         Int
-  priceMultiplier Decimal @db.Decimal(5,4)
-  terms          String
-  validUntil     DateTime @db.Date
-  sentAt         DateTime?
-  acceptedAt     DateTime?
-  signedAt       DateTime?
-  contractRef    String?
-  startsOn       DateTime? @db.Date
-  endsOn         DateTime? @db.Date
-  renewalOn      DateTime? @db.Date
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  description      String
+  quantity         Int
+  unitCents        Int
+  vatBps           Int
+  priceMultiplier  Decimal       @db.Decimal(5, 4)
+  terms            String
+  validUntil       DateTime      @db.Date
+  sentAt           DateTime?
+  acceptedAt       DateTime?
+  signedAt         DateTime?
+  contractRef      String?
+  startsOn         DateTime?     @db.Date
+  endsOn           DateTime?     @db.Date
+  renewalOn        DateTime?     @db.Date
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
   @@index([accountId, createdAt])
   @@index([status, renewalOn])
 }
@@ -987,44 +995,50 @@ enum CrmMailStatus {
   ACCEPTED
   UNKNOWN
 }
+
 model CrmEmailPermission {
-  email String @id
-  allowed Boolean @default(false)
-  reason String
+  email     String   @id
+  allowed   Boolean  @default(false)
+  reason    String
   updatedAt DateTime @updatedAt
 }
+
 model CrmMail {
-  id String @id @default(uuid())
-  accountId String
-  account CrmAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  dealId String?
-  kind String
-  status CrmMailStatus @default(DRAFT)
-  recipient String
-  subject String
-  body String
-  actor String
-  createdAt DateTime @default(now())
+  id         String        @id @default(uuid())
+  accountId  String
+  account    CrmAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  dealId     String?
+  kind       String
+  status     CrmMailStatus @default(DRAFT)
+  recipient  String
+  subject    String
+  body       String
+  actor      String
+  createdAt  DateTime      @default(now())
   acceptedAt DateTime?
+
   @@index([accountId, createdAt])
 }
+
 model CrmEmailTemplate {
-  id String @id @default(uuid())
-  name String
-  subject String
-  body String
+  id        String   @id @default(uuid())
+  name      String
+  subject   String
+  body      String
   createdAt DateTime @default(now())
 }
+
 model CrmAppointment {
-  id String @id @default(uuid())
+  id        String     @id @default(uuid())
   accountId String
-  account CrmAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  title String
-  startsAt DateTime
-  endsAt DateTime
-  location String?
-  doneAt DateTime?
-  createdAt DateTime @default(now())
+  account   CrmAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  title     String
+  startsAt  DateTime
+  endsAt    DateTime
+  location  String?
+  doneAt    DateTime?
+  createdAt DateTime   @default(now())
+
   @@index([startsAt, doneAt])
   @@index([accountId, startsAt])
 }
@@ -1036,109 +1050,121 @@ enum SupportStatus {
   RESOLVED
   CLOSED
 }
+
 enum SupportPriority {
   LOW
   NORMAL
   HIGH
   URGENT
 }
+
 model SupportTicket {
-  id String @id @default(uuid())
-  ref Int @unique @default(autoincrement())
-  title String
-  description String
-  source String
-  category String
-  priority SupportPriority
-  status SupportStatus @default(OPEN)
-  rideId String?
-  ride Ride? @relation(fields:[rideId],references:[id],onDelete:SetNull)
-  driverId String?
-  driver Driver? @relation(fields:[driverId],references:[id],onDelete:SetNull)
-  partnerId String?
-  partner Partner? @relation(fields:[partnerId],references:[id],onDelete:SetNull)
-  incidentId String?
-  incident Incident? @relation(fields:[incidentId],references:[id],onDelete:SetNull)
-  accountId String?
-  account CrmAccount? @relation(fields:[accountId],references:[id],onDelete:SetNull)
-  assigneeId String?
-  assignee AdminUser? @relation(fields:[assigneeId],references:[id],onDelete:SetNull)
+  id                 String          @id @default(uuid())
+  ref                Int             @unique @default(autoincrement())
+  title              String
+  description        String
+  source             String
+  category           String
+  priority           SupportPriority
+  status             SupportStatus   @default(OPEN)
+  rideId             String?
+  ride               Ride?           @relation(fields: [rideId], references: [id], onDelete: SetNull)
+  driverId           String?
+  driver             Driver?         @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  partnerId          String?
+  partner            Partner?        @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  incidentId         String?
+  incident           Incident?       @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  accountId          String?
+  account            CrmAccount?     @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  assigneeId         String?
+  assignee           AdminUser?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
   firstResponseDueAt DateTime
-  resolutionDueAt DateTime
-  firstResponseAt DateTime?
-  resolvedAt DateTime?
-  closedAt DateTime?
-  resolution String?
-  satisfaction Int?
-  version Int @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  events SupportEvent[]
-  money SupportMoney?
-  @@index([status,resolutionDueAt])
+  resolutionDueAt    DateTime
+  firstResponseAt    DateTime?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  resolution         String?
+  satisfaction       Int?
+  version            Int             @default(0)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  events             SupportEvent[]
+  money              SupportMoney?
+
+  @@index([status, resolutionDueAt])
   @@index([rideId])
 }
+
 model SupportEvent {
-  id String @id @default(uuid())
-  ticketId String
-  ticket SupportTicket @relation(fields:[ticketId],references:[id],onDelete:Cascade)
-  kind String
-  note String
-  actor String
-  createdAt DateTime @default(now())
-  @@index([ticketId,createdAt])
+  id        String        @id @default(uuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  kind      String
+  note      String
+  actor     String
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
 }
+
 model SupportMoney {
-  id String @id @default(uuid())
-  ticketId String @unique
-  ticket SupportTicket @relation(fields:[ticketId],references:[id],onDelete:Cascade)
-  kind String
-  amountCents Int
-  reason String
-  status String @default("PENDING")
-  requestedBy String
-  requestedAt DateTime @default(now())
-  decidedBy String?
-  decidedAt DateTime?
+  id             String        @id @default(uuid())
+  ticketId       String        @unique
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  kind           String
+  amountCents    Int
+  reason         String
+  status         String        @default("PENDING")
+  requestedBy    String
+  requestedAt    DateTime      @default(now())
+  decidedBy      String?
+  decidedAt      DateTime?
   decisionReason String?
 }
 
 model DriverCredential {
-  driverId String @id
-  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  driverId     String    @id
+  driver       Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
   passwordHash String?
-  version Int @default(1)
-  failed Int @default(0)
-  lockedUntil DateTime?
-  updatedAt DateTime @updatedAt
+  version      Int       @default(1)
+  failed       Int       @default(0)
+  lockedUntil  DateTime?
+  updatedAt    DateTime  @updatedAt
 }
+
 model DriverDevice {
-  id String @id @default(uuid())
-  driverId String
-  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  secretHash String @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime @default(now())
+  id         String    @id @default(uuid())
+  driverId   String
+  driver     Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  secretHash String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
   @@index([driverId, expiresAt])
 }
+
 model DriverSession {
-  id String @id @default(uuid())
-  driverId String
-  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid())
+  driverId          String
+  driver            Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
   credentialVersion Int
-  deviceId String?
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime @default(now())
+  deviceId          String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
   @@index([driverId, expiresAt])
 }
+
 model DriverOtpUsage {
-  id String @id @default(uuid())
-  provider String
-  segments Int
-  status String @default("UNKNOWN")
+  id        String   @id @default(uuid())
+  provider  String
+  segments  Int
+  status    String   @default("UNKNOWN")
   createdAt DateTime @default(now())
+
   @@index([createdAt])
 }
 
@@ -1154,7 +1180,7 @@ model RideImport {
 }
 
 enum ImportedRideStatus {
-  PENDING   // en attente : le dispatcheur la met au Radar quand il veut
+  PENDING // en attente : le dispatcheur la met au Radar quand il veut
   PUBLISHED // course créée et proposée aux chauffeurs
   DISCARDED // écartée : données du voyageur effacées
 }
@@ -1192,4 +1218,18 @@ enum PartnerRange {
   DEPANNAGE
   ASSOCIATION
   CARE
+}
+
+/// Téléphone du chauffeur joignable par notification push (jeton Firebase). Effacé à la déconnexion,
+/// quand Firebase le déclare invalide, ou avec le chauffeur.
+model PushDevice {
+  id        String   @id @default(uuid())
+  driverId  String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([driverId])
 }

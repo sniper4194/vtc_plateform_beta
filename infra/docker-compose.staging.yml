@@ -28,6 +28,7 @@ services:
       TOKEN_SECRET: ${STAGING_TOKEN_SECRET:?secret staging requis}
       SMS_PROVIDER: console
       EMAIL_PROVIDER: console
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
       CRM_EMAIL_ENABLED: "0"
       TRUST_PROXY: "1"
       BRAND_NAME: CliCab TEST

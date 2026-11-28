@@ -53,6 +53,7 @@ export class DriverAuthService {
    }
    await tx.driverSession.updateMany({where:{driverId:id,revokedAt:null},data:{revokedAt:new Date()}});
    await tx.driverDevice.updateMany({where:{driverId:id,revokedAt:null},data:{revokedAt:new Date()}});
+   await tx.pushDevice.deleteMany({where:{driverId:id}}); // plus d'offres sur un téléphone déconnecté
    await tx.auditLog.create({data:{actor:"driver:"+id,entity:"Driver",entityId:id,action:"driver.auth_activated"}});
    return this.registerDevice(tx,id,version);
   });
@@ -97,6 +98,7 @@ export class DriverAuthService {
    await tx.driverCredential.upsert({where:{driverId:id},create:{driverId:id},update:{version:{increment:1},...(resetPassword?{passwordHash:null}:{}),failed:0,lockedUntil:null}});
    await tx.driverSession.updateMany({where:{driverId:id,revokedAt:null},data:{revokedAt:new Date()}});
    await tx.driverDevice.updateMany({where:{driverId:id,revokedAt:null},data:{revokedAt:new Date()}});
+   await tx.pushDevice.deleteMany({where:{driverId:id}}); // plus d'offres sur un téléphone déconnecté
    await tx.otpCode.updateMany({where:{phone:d.phone,consumedAt:null},data:{consumedAt:new Date()}});
    await tx.auditLog.create({data:{actor,entity:"Driver",entityId:id,action:resetPassword?"driver.auth_reset":"driver.auth_revoke",data:{reason}}});
    return {ok:true};

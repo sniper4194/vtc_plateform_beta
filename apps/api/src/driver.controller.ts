@@ -21,6 +21,9 @@ import { driverInstructions, RANGE_INFO, rangeOf, type Details } from "./partner
 import { DriverGuard } from "./security";
 import { DriverAuthService } from "./driver-auth.service";
 import { LIVE_STATUSES } from "./live-position";
+import { PushService } from "./push";
+
+const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
 
 const ACTION_SET = new Set<DriverAction>(["en-route", "arrived", "start", "complete", "no-show"]);
 
@@ -37,6 +40,7 @@ export class DriverController {
     @Inject(DriverAuthService) private auth: DriverAuthService,
     @Inject(IdentityService) private identityChecks: IdentityService,
     @Inject(DeadlinesService) private deadlines: DeadlinesService,
+    @Inject(PushService) private push: PushService,
   ) {}
 
   /** Envoie un code à usage unique par SMS (réponse identique que le numéro soit connu ou non). */
@@ -206,6 +210,24 @@ export class DriverController {
     }
     await this.prisma.driver.update({ where: { id: d.id }, data: { availability } });
     return { availability };
+  }
+
+  /** Le téléphone donne son jeton Firebase pour recevoir les offres même application fermée. */
+  @Post("push")
+  @UseGuards(DriverGuard)
+  async pushRegister(@Req() req: any, @Body() body: unknown) {
+    const { token, platform } = parse(PushTokenSchema, body);
+    await this.push.register(req.driverId, token, platform);
+    return { ok: true, enabled: this.push.enabled };
+  }
+
+  /** À la déconnexion : ce téléphone ne reçoit plus rien. */
+  @Post("push/remove")
+  @UseGuards(DriverGuard)
+  async pushRemove(@Req() req: any, @Body() body: unknown) {
+    const { token } = parse(PushTokenSchema.pick({ token: true }), body);
+    await this.push.unregister(req.driverId, token);
+    return { ok: true };
   }
 
   @Post("location")

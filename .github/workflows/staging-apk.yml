@@ -22,6 +22,19 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
       - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Fichier Firebase (notifications push)
+        working-directory: apps/driver-app
+        env:
+          PKG: com.clicab.driver.test
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        # Secret absent : APK sans notifications push (l'application vérifie les offres quand elle est ouverte).
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            node -e "const j=require('./google-services.json');const p=(j.client||[]).map(c=>c.client_info.android_client_info.package_name);console.log('Firebase : applications', p.join(', '));if(!p.includes(process.argv[1])){console.log('::warning::google-services.json ne contient pas '+process.argv[1]+' : pas de notifications push dans cet APK');require('fs').unlinkSync('google-services.json')}" "$PKG"
+          else
+            echo "::notice::Secret GOOGLE_SERVICES_JSON absent : APK sans notifications push"
+          fi
       - name: Vérifier et générer le projet Android distinct
         working-directory: apps/driver-app
         run: |
