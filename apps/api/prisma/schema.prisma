@@ -397,9 +397,32 @@ model Ride {
   createdAt                DateTime           @default(now())
 
   supportTickets SupportTicket[]
+  externalCover  ExternalCover?
 
   @@index([status, pickupAt])
   @@index([driverId, pickupAt])
+}
+
+/// Course honorée par un transport extérieur (Uber, Bolt, taxi…) commandé par la tour : coût réel, surcoût, part imputée au
+/// chauffeur fautif (surcoût réel plafonné par le barème, choix de l'utilisateur). Sans réserve dans les prix (choix de l'utilisateur).
+model ExternalCover {
+  id               String   @id @default(uuid())
+  rideId           String   @unique
+  ride             Ride     @relation(fields: [rideId], references: [id])
+  provider         String
+  costCents        Int
+  /// Ce que la course aurait payé au chauffeur CliCab : base du surcoût.
+  originalNetCents Int
+  surchargeCents   Int
+  faultDriverId    String?
+  penaltyId        String?
+  /// Montant du barème avant plafonnement (trace).
+  scaleCents       Int?
+  note             String?
+  createdBy        String
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model RideEvent {
@@ -629,6 +652,8 @@ model RescueRequest {
 enum PenaltyKind {
   GIVE_BACK
   RESCUE
+  /// Mission attribuée abandonnée sans la rendre (chauffeur absent) : imputée par la tour lors d'un secours externe.
+  ABANDONED
 }
 
 /// Pénalité financière d'un chauffeur qui rend une mission ou fait appel à un sauveteur (barème progressif selon le délai avant la prise en charge).

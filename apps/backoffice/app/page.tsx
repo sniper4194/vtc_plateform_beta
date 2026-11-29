@@ -20,6 +20,7 @@ import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
 import { ClassChip, VehicleClassQueue } from "./vehicle-class";
+import { ExternalCoverButton, ExternalCoverReport } from "./external-cover";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
@@ -402,6 +403,9 @@ function Board() {
                           onDone={() => { setErr(""); rides.reload(); alerts.reload(); }} onError={setErr} />
                       </>
                     )}
+                    {["DISPATCHING", "ASSIGNED", "EN_ROUTE", "ARRIVED"].includes(r.status) && (
+                      <ExternalCoverButton rideId={r.id} onDone={() => { setErr(""); rides.reload(); alerts.reload(); }} onError={setErr} />
+                    )}
                   </article>
                 );
               })}
@@ -753,6 +757,7 @@ function Partners() {
       </div>
       {contractFor && <ContractEditor partner={contractFor} onClose={() => setContractFor(null)} />}
       <ChannelReport />
+      <ExternalCoverReport />
       <div className="card">
         <h3>Relevé partenaire des 30 derniers jours</h3>
         <div className="row">
@@ -922,7 +927,7 @@ function AlertsTab() {
             <thead><tr><th>Date</th><th>Chauffeur</th><th>Mission</th><th>Motif</th><th>Délai</th><th>Montant</th><th>Sanction</th><th></th></tr></thead>
             <tbody>{pens.data.map((p) => (
               <tr key={p.id}>
-                <td>{dt(p.createdAt)}</td><td>{p.driver}</td><td>R-{p.ref}</td><td>{p.kind === "RESCUE" ? "Sauveteur" : "Rendue"}</td>
+                <td>{dt(p.createdAt)}</td><td>{p.driver}</td><td>R-{p.ref}</td><td>{p.kind === "RESCUE" ? "Sauveteur" : p.kind === "ABANDONED" ? "Abandonnée (secours)" : "Rendue"}</td>
                 <td>{p.minutesBefore >= 120 ? `${Math.round(p.minutesBefore / 60)} h` : `${p.minutesBefore} min`}</td>
                 <td>{p.waived ? <span className="muted">annulée ({p.waiveReason})</span> : (p.amountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</td>
                 <td>{p.sanction ? <span className="chip bad">{p.sanction}</span> : "—"}</td>
