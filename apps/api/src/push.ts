@@ -50,7 +50,7 @@ export function signedAssertion(sa: ServiceAccount, nowSec = Math.floor(Date.now
   return `${header}.${claims}.${b64url(signer.sign(sa.private_key))}`;
 }
 
-export interface PushMessage { title: string; body: string; data?: Record<string, string>; channel?: "driver-offers" | "driver-messages" }
+export interface PushMessage { title: string; body: string; data?: Record<string, string>; channel?: "driver-offers-2" | "driver-messages" | "driver-landings-2" }
 
 /** Message FCM : priorité haute et canal Android dédié (sonnerie), corps raccourci. */
 export function fcmMessage(token: string, m: PushMessage) {

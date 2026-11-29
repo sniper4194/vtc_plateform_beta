@@ -38,8 +38,8 @@ describe("clé du compte de service", () => {
 
 describe("message envoyé à Firebase", () => {
   it("priorité haute, canal Android, texte raccourci", () => {
-    const m = fcmMessage("tok", { title: "Nouvelle course à prendre", body: "x".repeat(300), channel: "driver-offers", data: { rideId: "r1" } }).message;
-    expect(m.android).toMatchObject({ priority: "HIGH", notification: { channel_id: "driver-offers", sound: "default" } });
+    const m = fcmMessage("tok", { title: "Nouvelle course à prendre", body: "x".repeat(300), channel: "driver-offers-2", data: { rideId: "r1" } }).message;
+    expect(m.android).toMatchObject({ priority: "HIGH", notification: { channel_id: "driver-offers-2", sound: "default" } });
     expect(m.notification.body.length).toBe(238);
     expect(m.data).toEqual({ rideId: "r1" });
   });
@@ -115,7 +115,7 @@ describe("notifications push du chauffeur", () => {
     await flush();
     expect(sent).toHaveLength(2);
     expect(sent[0].url).toBe("https://fcm.googleapis.com/v1/projects/clicab-essai/messages:send");
-    expect(sent[0].body.message).toMatchObject({ token: TOKEN, notification: { title: "Nouvelle course à prendre" }, data: { type: "offer", rideId: "r-1" }, android: { notification: { channel_id: "driver-offers" } } });
+    expect(sent[0].body.message).toMatchObject({ token: TOKEN, notification: { title: "Nouvelle course à prendre" }, data: { type: "offer", rideId: "r-1" }, android: { notification: { channel_id: "driver-offers-2" } } });
     expect(sent[1].body.message).toMatchObject({ notification: { title: "Message de la tour" }, android: { notification: { channel_id: "driver-messages" } } });
 
     expect((await call("/driver/push/remove", { token: d.token, body: { token: TOKEN } })).status).toBe(201);

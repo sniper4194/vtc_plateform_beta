@@ -26,6 +26,7 @@ vi.mock("expo-notifications", () => ({
   requestPermissionsAsync: native.requestPermissions,
   scheduleNotificationAsync: native.schedule,
   getDevicePushTokenAsync: native.pushToken,
+  deleteNotificationChannelAsync: vi.fn().mockResolvedValue(undefined),
 }));
 
 beforeEach(() => {
@@ -39,8 +40,8 @@ describe("notifications du chauffeur", () => {
     native.getPermissions.mockResolvedValue({ status: "denied", granted: false, canAskAgain: true });
     await requestDriverNotifications();
     expect(native.createChannel.mock.calls.map(([id, channel]) => [id, channel.sound])).toEqual([
-      ["driver-offers", "notification_course.wav"],
-      ["driver-landings", "notification_atterrissage.wav"],
+      ["driver-offers-2", "notification_course.wav"],
+      ["driver-landings-2", "notification_atterrissage.wav"],
       ["driver-messages", undefined],
     ]);
     expect("sound" in native.createChannel.mock.calls[2][1]).toBe(false);
@@ -63,7 +64,7 @@ describe("notifications du chauffeur", () => {
     expect(await postDriverNotification("landing", "Vol arrivé", "Le vol est posé")).toBe(true);
     expect(native.schedule).toHaveBeenCalledWith({
       content: { title: "Vol arrivé", body: "Le vol est posé", sound: "notification_atterrissage.wav" },
-      trigger: { channelId: "driver-landings" },
+      trigger: { channelId: "driver-landings-2" },
     });
   });
 

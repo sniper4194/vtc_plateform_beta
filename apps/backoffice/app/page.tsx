@@ -19,6 +19,7 @@ import { docLabel } from "../lib/documents";
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
+import { FlightAwareCard } from "./flightaware";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
@@ -620,6 +621,7 @@ function Team() {
         ))}
       </div>
       <PushConfigCard />
+      <FlightAwareCard />
     </>
   );
 }

@@ -6,8 +6,10 @@ export type DriverAlertKind = "offer" | "landing";
 
 // Les identifiants des canaux sont aussi ceux qu'envoie le serveur dans les notifications push (apps/api/src/push.ts).
 const channels = {
-  offer: { id: "driver-offers", name: "Nouvelles courses", sound: "notification_course.wav" },
-  landing: { id: "driver-landings", name: "Atterrissages", sound: "notification_atterrissage.wav" },
+  // « -2 » : nouveau son de course fourni par l'utilisateur (Android garde le son d'un canal déjà créé).
+  offer: { id: "driver-offers-2", name: "Nouvelles courses", sound: "notification_course.wav" },
+  // « -2 » : Android garde le son d'un canal déjà créé ; un nouvel identifiant impose le nouveau son d'atterrissage (nov. 2026).
+  landing: { id: "driver-landings-2", name: "Atterrissages", sound: "notification_atterrissage.wav" },
   // Sans « sound » : Android prend le son de notification du téléphone (un nom inconnu serait pris pour un fichier).
   message: { id: "driver-messages", name: "Messages de la tour", sound: undefined as string | undefined },
 };
@@ -21,6 +23,11 @@ export async function requestDriverNotifications() {
       handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }),
     });
     if (Platform.OS === "android") {
+      // Ancien canal d'atterrissage (ancien son) : retiré pour ne pas laisser deux réglages « Atterrissages ».
+      // Anciens canaux (anciens sons) : retirés pour ne pas laisser deux réglages du même nom.
+      for (const old of ["driver-landings", "driver-offers"]) {
+        try { await Notifications.deleteNotificationChannelAsync(old); } catch { /* absent ou déjà retiré */ }
+      }
       // Android 13+ peut afficher la demande après la création d'un premier canal.
       for (const channel of Object.values(channels)) {
         await Notifications.setNotificationChannelAsync(channel.id, {
