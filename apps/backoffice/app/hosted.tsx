@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { QrTool } from "./hosted-qr";
 
 /**
  * Pages de réservation clé en main : pour un hôtel ou une agence sans développeur. L'équipe saisit l'adresse du partenaire
@@ -50,6 +51,7 @@ function Editor({ p, onDone }: { p: any; onDone: () => void }) {
 export function HostedPages() {
   const [list, setList] = useState<any[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const load = useCallback(() => api<any[]>("/admin/partners").then((l) => { setList(l); setErr(""); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); }, [load]);
@@ -68,8 +70,12 @@ export function HostedPages() {
               <td>
                 {p.hosted.enabled ? <><span className="chip ok">Active</span> <a href={p.hosted.url} target="_blank" rel="noreferrer">{p.hosted.url}</a>{p.hosted.needsCode ? " · avec code" : " · sans code"}</> : <span className="muted">Pas de page</span>}
                 {open === p.id && <Editor p={p} onDone={load} />}
+                {qr === p.id && p.hosted.enabled && p.hosted.url && <QrTool url={p.hosted.url} name={p.hosted.placeLabel ?? p.name} needsCode={!!p.hosted.needsCode} />}
               </td>
-              <td style={{ verticalAlign: "top" }}><button className="btn" onClick={() => setOpen(open === p.id ? null : p.id)}>{open === p.id ? "Fermer" : "Configurer"}</button></td>
+              <td style={{ verticalAlign: "top", whiteSpace: "nowrap" }}>
+                <button className="btn" onClick={() => setOpen(open === p.id ? null : p.id)}>{open === p.id ? "Fermer" : "Configurer"}</button>
+                {p.hosted.enabled && <button className="btn" style={{ marginLeft: 6 }} onClick={() => setQr(qr === p.id ? null : p.id)}>{qr === p.id ? "Masquer le QR" : "QR code"}</button>}
+              </td>
             </tr>
           ))}
         </tbody>

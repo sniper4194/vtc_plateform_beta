@@ -36,6 +36,12 @@ export default function Reserver({ params }: { params: Promise<{ slug: string }>
 
   useEffect(() => {
     if (typeof navigator !== "undefined" && !navigator.language.toLowerCase().startsWith("fr")) setLang("en");
+    // QR code affiché à l'hôtel : il peut porter le code d'accès (?code=…) et la langue (?lang=en), pour que le client n'ait rien à taper.
+    const q = new URLSearchParams(window.location.search);
+    const qc = q.get("code");
+    if (qc) setTrip((tr) => ({ ...tr, code: qc.slice(0, 64) }));
+    const ql = q.get("lang");
+    if (ql === "fr" || ql === "en") setLang(ql);
     fetch(`${API_URL}/public/book/${encodeURIComponent(slug)}`).then(async (r) => { if (r.status === 404) setGone(true); else if (r.ok) setInfo(await r.json()); else setErr(`Erreur ${r.status}`); }).catch(() => setErr(T.fr.offline));
   }, [slug]);
 
