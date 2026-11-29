@@ -66,7 +66,7 @@ async function book(key: string, category: string) {
   return { quote: q.json, ride: await prisma.ride.findFirstOrThrow({ where: { bookingId: b.json.id } }) };
 }
 
-describe("CliCab Trip (courses Booking.com)", () => {
+describe("CliCab Trip (Booking.com et autres plateformes de voyage)", () => {
   it("Green demandée → Berline au prix Berline ; le chauffeur voit « CliCab Trip », jamais « Booking.com »", async () => {
     const booking = await partner("Booking.com", true);
     const berline = await mkDriver("BERLINE"), green = await mkDriver("GREEN");
@@ -81,6 +81,16 @@ describe("CliCab Trip (courses Booking.com)", () => {
     await call(`/driver/open-rides/${ride.id}/take`, { token: berline.token, body: {} });
     const agenda = (await call("/driver/rides", { token: berline.token })).json;
     expect(agenda[0].partner).toBe("CliCab Trip");
+  });
+
+  it("toute autre plateforme de voyage, cochée dès sa création (ex. Transferz)", async () => {
+    const created = (await call("/admin/partners", { admin: true, body: { name: "Transferz", trip: true } })).json;
+    const berline = await mkDriver("BERLINE");
+    const { ride } = await book(created.apiKey, "GREEN");
+    expect(ride).toMatchObject({ category: "BERLINE", trip: true });
+    const seen = (await call("/driver/open-rides", { token: berline.token })).json.rides[0];
+    expect(seen.partner).toBe("CliCab Trip");
+    expect(JSON.stringify(seen)).not.toContain("Transferz");
   });
 
   it("les autres donneurs d'ordre restent ouverts à toutes les voitures, Green comprise", async () => {

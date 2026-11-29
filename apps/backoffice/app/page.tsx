@@ -655,7 +655,7 @@ function Account({ user }: { user: AdminSession | null }) {
 }
 
 function Partners() {
-  /** CliCab Trip (courses Booking.com) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
+  /** CliCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
   async function changeTrip(id: string, trip: boolean) {
     try { await api(`/admin/channels/partners/${id}/trip`, { trip }); } catch (e: any) { alert(e.message); }
     partners.reload();
@@ -664,6 +664,7 @@ function Partners() {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [newRange, setNewRange] = useState("");
+  const [newTrip, setNewTrip] = useState(false);
   const [created, setCreated] = useState<any>(null);
   const [err, setErr] = useState("");
   const [partnerId, setPartnerId] = useState("");
@@ -688,7 +689,7 @@ function Partners() {
   const hooks = useLoad<any[]>("/admin/webhooks", 8000);
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    try { setCreated(await api("/admin/partners", { name, webhookUrl: url || undefined, range: newRange || null })); setErr(""); setName(""); setUrl(""); setNewRange(""); void partners.reload(); }
+    try { setCreated(await api("/admin/partners", { name, webhookUrl: url || undefined, range: newRange || null, trip: newTrip })); setErr(""); setName(""); setUrl(""); setNewRange(""); setNewTrip(false); void partners.reload(); }
     catch (e: any) { setErr(e.message); }
   }
   async function downloadStatement() {
@@ -714,6 +715,7 @@ function Partners() {
             <option value="">Sans gamme (plateforme, agence…)</option>
             {RANGE_KEYS.map((k) => <option key={k} value={k}>{RANGES[k].label} ({RANGES[k].who})</option>)}
           </select>
+          <label title="Booking.com, Transferz, Mozio, Talixo… : voitures haut de gamme seulement, « CliCab Trip » côté chauffeur"><input type="checkbox" checked={newTrip} onChange={(e) => setNewTrip(e.target.checked)} /> Plateforme de voyage (CliCab Trip)</label>
           <button className="btn" disabled={!name}>Créer</button>
         </div>
         {err && <div className="err">{err}</div>}
@@ -729,7 +731,7 @@ function Partners() {
         <h3>Partenaires et gammes CliCab</h3>
         <p className="muted" style={{ fontSize: 13 }}>La gamme donne une couleur aux courses du partenaire dans le tableau, et permet de les filtrer. Elle ne change ni le prix ni la commission.</p>
         <table>
-          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th title="Courses Booking.com : voitures haut de gamme seulement (Berline, Business, Van, Prestige), « CliCab Trip » côté chauffeur">CliCab Trip</th><th>État</th><th></th></tr></thead>
+          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th title="Plateformes de voyage (Booking.com, Transferz, Mozio, Talixo…) : voitures haut de gamme seulement (Berline, Business, Van, Prestige), « CliCab Trip » côté chauffeur">CliCab Trip</th><th>État</th><th></th></tr></thead>
           <tbody>{partners.data?.map((pt) => (
             <tr key={pt.id}>
               <td><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 3, marginRight: 8, background: rangeOf(pt.range)?.color ?? "transparent", border: "1px solid var(--line, #999)" }} />{pt.name}</td>

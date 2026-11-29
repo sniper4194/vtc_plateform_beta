@@ -23,6 +23,8 @@ export const PartnerCreateSchema = z.object({
   paymentMode: z.enum(["PREPAID", "INVOICE"]).default("INVOICE"),
   notifyPassenger: z.boolean().default(true),
   range: z.enum(PARTNER_RANGES).nullable().optional(),
+  /** CliCab Trip : plateforme de voyage (Booking.com, Transferz, Mozio…), voitures haut de gamme seulement. */
+  trip: z.boolean().optional(),
 });
 /** Caractéristiques contrôlées à l'admission du véhicule (voir vehicle-rules.ts). */
 const vehicleFacts = {

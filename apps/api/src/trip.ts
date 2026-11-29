@@ -1,5 +1,6 @@
 /**
- * CliCab Trip (choix de l'utilisateur, nov. 2026) : les courses des donneurs d'ordre marqués « Trip » (Booking.com) sont
+ * CliCab Trip (choix de l'utilisateur, nov. 2026) : les courses des donneurs d'ordre marqués « Trip » (Booking.com et toute
+ * autre plateforme de voyage : Transferz, Mozio, Talixo, Welcome Pickups…) sont
  * réservées aux voitures haut de gamme. Catégories admises : TRIP_CATEGORIES (Berline, Business, Van, Prestige) ; une
  * demande dans une autre catégorie (Green) est surclassée en Berline, au prix Berline. Le chauffeur voit « CliCab Trip »
  * au lieu du nom du donneur d'ordre. Le reste des courses reste ouvert à toutes les voitures.

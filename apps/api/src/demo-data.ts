@@ -91,7 +91,7 @@ export class DemoDataService {
     const keys: { name: string; range: PartnerRange | null; key: string }[] = [];
     const partners: Record<string, Partner> = {};
     const mkPartner = async (id: string, name: string, range: PartnerRange | null, hosted?: { hostedEnabled: boolean; hostedSlug: string; hostedPlaceLabel: string; hostedAddress: string; hostedLat: number; hostedLng: number }) => {
-      const p = await this.prisma.partner.create({ data: { name: `${name} ${MARK}`, range, ...(hosted ?? {}) } });
+      const p = await this.prisma.partner.create({ data: { name: `${name} ${MARK}`, range, ...(hosted ?? {}), ...(id === "platform" ? { trip: true } : {}) } });
       const k = generateApiKey(true);
       await this.prisma.apiKey.create({ data: { partnerId: p.id, keyHash: k.hash, prefix: k.prefix, sandbox: true } });
       keys.push({ name: p.name, range, key: k.key }); partners[id] = p;
