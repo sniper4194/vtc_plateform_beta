@@ -5,7 +5,7 @@ import { b2cCommissionRate, CHANNELS, ContractSchema, contributionCents, variabl
 import { monthBounds } from "./hotel-portal";
 import { parse } from "./http";
 import { PrismaService } from "./prisma";
-import { AdminGuard, AdminOnly, type AdminIdentity } from "./security";
+import { AdminGuard, AdminOnly, FinanceAccess, type AdminIdentity } from "./security";
 
 /** Statuts facturables : course faite, ou client absent (facturé selon le barème). */
 const BILLED = ["COMPLETED", "NO_SHOW"] as const;
@@ -38,7 +38,7 @@ export class AdminChannelsController {
 
   /** Réglages en vigueur, pour l'affichage de la tour (aucun secret). */
   @Get("settings")
-  @AdminOnly()
+  @FinanceAccess()
   settings() {
     return {
       b2cCommissionPercent: Math.round(b2cCommissionRate() * 1000) / 10,
@@ -52,7 +52,7 @@ export class AdminChannelsController {
    * coûts variables, contribution (formules du document 02). Montants sans traitement de TVA.
    */
   @Get("report")
-  @AdminOnly()
+  @FinanceAccess()
   async report(@Query("month") month?: string, @Query("test") test?: string) {
     const m = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7);
     const { from, to } = monthBounds(m);

@@ -1,6 +1,8 @@
 "use client";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, dt, eur } from "../lib/api";
+import { ChannelReport } from "./channels";
+import { ExternalCoverReport } from "./external-cover";
 
 /**
  * Paiements (administrateurs) : versements hebdomadaires des chauffeurs (préparer → vérifier → valider → envoyer) et factures
@@ -125,13 +127,15 @@ export function Payments() {
   useEffect(() => { api("/admin/payments/settings").then(setS).catch(() => {}); }, []);
   return (
     <>
-      <h1 className="title">Paiements</h1>
+      <h1 className="title">Comptabilité</h1>
       <div className="card" style={{ marginBottom: 16 }}>
         Prestataire actif : <b>{PROVIDER[s?.provider ?? "none"]}</b>
         <span className="muted" style={{ fontSize: 13 }}> · Stripe Connect et Mangopay sont branchés tous les deux ; le choix se fait par le réglage PAYMENT_PROVIDER (hPanel), avec les clés de test du prestataire.</span>
       </div>
       <Payouts settings={s} />
       <Invoices />
+      <div style={{ marginTop: 16 }}><ChannelReport /></div>
+      <ExternalCoverReport />
     </>
   );
 }

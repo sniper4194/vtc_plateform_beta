@@ -7,7 +7,7 @@ import { NotificationsService } from "./notifications";
 import { giveBackPenaltyCents } from "./penalties";
 import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
-import { AdminGuard, AdminOnly, type AdminIdentity } from "./security";
+import { AdminGuard, AdminOnly, FinanceAccess, type AdminIdentity } from "./security";
 import { WebhooksService } from "./webhooks.service";
 import { sosSteps } from "./sos";
 
@@ -179,6 +179,6 @@ export class AdminExternalCoverController {
   record(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) { return this.covers.record(id, req.admin, body); }
 
   @Get("covers")
-  @AdminOnly()
+  @FinanceAccess()
   report(@Query("month") month?: string) { return this.covers.report(month); }
 }

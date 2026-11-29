@@ -20,12 +20,12 @@ import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
 import { ClassChip, VehicleClassQueue } from "./vehicle-class";
-import { ExternalCoverButton, ExternalCoverReport } from "./external-cover";
+import { ExternalCoverButton } from "./external-cover";
 import { QualityRanking } from "./evaluations";
 import { Payments } from "./payments";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
-import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
+import { ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
 type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "payments" | "crm" | "support" | "team" | "account";
@@ -609,7 +609,7 @@ function Team() {
         <h3>Nouveau compte</h3>
         <div className="row">
           <input placeholder="Nom" value={f.name} onChange={set("name")} /><input type="email" placeholder="E-mail" value={f.email} onChange={set("email")} />
-          <select value={f.role} onChange={set("role")}><option value="DISPATCHER">Régulateur</option><option value="ADMIN">Administrateur</option></select>
+          <select value={f.role} onChange={set("role")}><option value="DISPATCHER">Régulateur</option><option value="FINANCE">Financier (comptabilité seulement)</option><option value="ADMIN">Administrateur</option></select>
           <input type="password" autoComplete="new-password" placeholder="Mot de passe (12 car. min.)" value={f.password} onChange={set("password")} style={{ minWidth: 240 }} />
           <button className="btn" disabled={!f.name || !f.email || !f.password}>Créer</button>
         </div>
@@ -621,7 +621,7 @@ function Team() {
           <div className="card" key={u.id}>
             <div className="row" style={{ justifyContent: "space-between" }}>
               <b style={{ fontFamily: "var(--slab)", fontWeight: 400, fontSize: 18 }}>{u.name}</b>
-              <span className={`chip ${u.active ? "ok" : "bad"}`}>{u.active ? (u.role === "ADMIN" ? "Admin" : "Régulateur") : "Désactivé"}</span>
+              <span className={`chip ${u.active ? "ok" : "bad"}`}>{u.active ? (u.role === "ADMIN" ? "Admin" : u.role === "FINANCE" ? "Financier" : "Régulateur") : "Désactivé"}</span>
             </div>
             <div className="muted">{u.email}</div>
             <div className="muted">{u.lastLoginAt ? `Dernière connexion : ${dt(u.lastLoginAt)}` : "Jamais connecté"}</div>
@@ -651,7 +651,7 @@ function Account({ user }: { user: AdminSession | null }) {
     <>
       <h1 className="title">Mon compte</h1>
       <form className="card" onSubmit={submit} style={{ maxWidth: 480 }}>
-        <p><b>{user?.name}</b><br /><span className="muted">{user?.email} · {user?.role === "ADMIN" ? "Administrateur" : "Régulateur"}</span></p>
+        <p><b>{user?.name}</b><br /><span className="muted">{user?.email} · {user?.role === "ADMIN" ? "Administrateur" : user?.role === "FINANCE" ? "Financier" : "Régulateur"}</span></p>
         <div className="cond muted">Mot de passe actuel</div>
         <input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} style={{ width: "100%", margin: "6px 0 12px" }} />
         <div className="cond muted">Nouveau mot de passe (12 caractères minimum)</div>
@@ -759,8 +759,7 @@ function Partners() {
         </table>
       </div>
       {contractFor && <ContractEditor partner={contractFor} onClose={() => setContractFor(null)} />}
-      <ChannelReport />
-      <ExternalCoverReport />
+      <p className="muted" style={{ fontSize: 13 }}>Contribution par canal et secours externes : onglet Comptabilité.</p>
       <div className="card">
         <h3>Relevé partenaire des 30 derniers jours</h3>
         <div className="row">
@@ -971,9 +970,13 @@ export default function Home() {
     return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={sync} theme={theme} onTheme={changeTheme} /></div>;
   }
   const isAdmin = user?.role === "ADMIN";
-  const tabs: [Tab, string][] = [
+  // Financier : la comptabilité seulement (le serveur refuse tout le reste de toute façon).
+  const isFinance = user?.role === "FINANCE";
+  // Le financier arrive directement sur la comptabilité (les autres onglets lui sont refusés par le serveur).
+  const view: Tab = isFinance && tab !== "payments" && tab !== "account" ? "payments" : tab;
+  const tabs: [Tab, string][] = isFinance ? [["payments", "Comptabilité"]] : [
     ["rides", "Tableau"], ["live", "Carte"], ["imports", "Import"], ["alerts", "Alertes"], ["perf", "Performance"], ["drivers", "Chauffeurs"], ["lost", "Objets oubliés"],
-    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Paiements"], ["crm", "CRM"], ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
+    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Comptabilité"], ["crm", "CRM"], ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
   ];
   const nAlerts = (alerts.data?.length ?? 0) + (rescues.data?.length ?? 0) + (pendingIds.data?.length ?? 0) + (openInc.data?.length ?? 0);
   return (
@@ -989,26 +992,26 @@ export default function Home() {
         </nav>
         <span style={{ marginLeft: "auto" }}><AlarmButton alarm={alarm} /></span>
         <ThemePicker theme={theme} onTheme={changeTheme} />
-        <button className={`btn ${tab === "account" ? "primary" : ""}`} style={{ whiteSpace: "nowrap" }} onClick={() => setTab("account")} title="Mon compte">{user?.name}</button>
+        <button className={`btn ${view === "account" ? "primary" : ""}`} style={{ whiteSpace: "nowrap" }} onClick={() => setTab("account")} title="Mon compte">{user?.name}</button>
         <button className="btn" onClick={() => { clearToken(); sync(); }}>Quitter</button>
       </header>
       <main>
-        {tab === "rides" && <Board />}
-        {tab === "alerts" && <AlertsTab />}
-        {tab === "perf" && <AdminPerformance />}
-        {tab === "drivers" && <Drivers isAdmin={isAdmin}/>}
-        {tab === "lost" && <LostItems />}
-        {tab === "imports" && <RideImports />}
-        {tab === "live" && <LiveMap />}
-        {isAdmin && tab === "recruitment" && <Recruitment />}
-        {isAdmin && tab === "meeting" && <MeetingPoints />}
-        {isAdmin && tab === "companies" && <Companies />}
-        {isAdmin && tab === "partners" && <Partners />}
-        {isAdmin && tab === "payments" && <Payments />}
-        {isAdmin && tab === "crm" && <Crm />}
-        {isAdmin && tab === "support" && <Support />}
-        {isAdmin && tab === "team" && <Team />}
-        {tab === "account" && <Account user={user} />}
+        {view === "rides" && <Board />}
+        {view === "alerts" && <AlertsTab />}
+        {view === "perf" && <AdminPerformance />}
+        {view === "drivers" && <Drivers isAdmin={isAdmin}/>}
+        {view === "lost" && <LostItems />}
+        {view === "imports" && <RideImports />}
+        {view === "live" && <LiveMap />}
+        {isAdmin && view === "recruitment" && <Recruitment />}
+        {isAdmin && view === "meeting" && <MeetingPoints />}
+        {isAdmin && view === "companies" && <Companies />}
+        {isAdmin && view === "partners" && <Partners />}
+        {(isAdmin || isFinance) && view === "payments" && <Payments />}
+        {isAdmin && view === "crm" && <Crm />}
+        {isAdmin && view === "support" && <Support />}
+        {isAdmin && view === "team" && <Team />}
+        {view === "account" && <Account user={user} />}
       </main>
     </div>
   );

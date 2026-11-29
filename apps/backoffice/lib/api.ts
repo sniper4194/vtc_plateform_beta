@@ -8,7 +8,7 @@ const read = (k: string) => (typeof window === "undefined" ? "" : sessionStorage
 export const getToken = () => read(ADMIN);
 export const setToken = (t: string) => sessionStorage.setItem(ADMIN, t);
 export const clearToken = () => { sessionStorage.removeItem(ADMIN); sessionStorage.removeItem(USER); };
-export interface AdminSession { email: string; name: string; role: "ADMIN" | "DISPATCHER" }
+export interface AdminSession { email: string; name: string; role: "ADMIN" | "DISPATCHER" | "FINANCE" }
 export const getUser = (): AdminSession | null => { try { return JSON.parse(read(USER) || "null"); } catch { return null; } };
 export const setUser = (u: AdminSession) => sessionStorage.setItem(USER, JSON.stringify(u));
 export const getCompanyKey = () => read(COMPANY);

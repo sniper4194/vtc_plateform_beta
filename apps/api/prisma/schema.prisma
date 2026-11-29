@@ -665,6 +665,8 @@ model TrackingDelivery {
 enum AdminRole {
   ADMIN
   DISPATCHER
+  /// Financier (choix de l'utilisateur) : comptabilité seulement (versements, factures, contribution, secours, impayés).
+  FINANCE
 }
 
 /// Comptes du back-office (tour de contrôle). Mot de passe haché (scrypt), jamais stocké en clair.

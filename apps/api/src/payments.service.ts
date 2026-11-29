@@ -9,7 +9,7 @@ import { ManualProvider, type PaymentProvider } from "./payment-providers";
 import { StripeProvider } from "./stripe";
 import { invoiceNumber, lastFullWeek, paymentsConfig, statement, weekOf } from "./payments";
 import { PrismaService } from "./prisma";
-import { AdminGuard, AdminOnly, type AdminIdentity } from "./security";
+import { AdminGuard, FinanceAccess, type AdminIdentity } from "./security";
 
 const BILLED = ["COMPLETED", "NO_SHOW"] as const;
 
@@ -222,33 +222,33 @@ const weekParam = z.object({ from: z.string().datetime().optional() }).strict();
 export class AdminPaymentsController {
   constructor(@Inject(PaymentsService) private svc: PaymentsService) {}
 
-  @Get("settings") @AdminOnly()
+  @Get("settings") @FinanceAccess()
   settings() { const c = paymentsConfig(); return { provider: c.provider, invoicesEnabled: c.invoicesEnabled, minPayoutCents: c.minPayoutCents, lastWeek: lastFullWeek() }; }
 
-  @Get("batches") @AdminOnly() batches() { return this.svc.batches(); }
-  @Get("batches/:id") @AdminOnly() batch(@Param("id") id: string) { return this.svc.batchView(id); }
+  @Get("batches") @FinanceAccess() batches() { return this.svc.batches(); }
+  @Get("batches/:id") @FinanceAccess() batch(@Param("id") id: string) { return this.svc.batchView(id); }
 
   /** Prépare le lot de la semaine indiquée (par défaut : la dernière semaine complète). */
-  @Post("batches") @AdminOnly()
+  @Post("batches") @FinanceAccess()
   async prepare(@Req() req: { admin: AdminIdentity }, @Body() body: unknown) {
     const { from } = parse(weekParam, body ?? {});
     const week = from ? weekOf(new Date(from)) : lastFullWeek();
     const b = await this.svc.prepareBatch(week, req.admin.actor);
     return this.svc.batchView(b.id);
   }
-  @Post("batches/:id/approve") @AdminOnly() approve(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.approve(id, req.admin); }
-  @Post("batches/:id/send") @AdminOnly() send(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.send(id, req.admin); }
-  @Post("payouts/:id/paid") @AdminOnly()
+  @Post("batches/:id/approve") @FinanceAccess() approve(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.approve(id, req.admin); }
+  @Post("batches/:id/send") @FinanceAccess() send(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.send(id, req.admin); }
+  @Post("payouts/:id/paid") @FinanceAccess()
   paid(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
     return this.svc.markPaid(id, req.admin, parse(z.object({ reason: z.string().trim().min(3).max(300) }).strict(), body).reason);
   }
 
-  @Get("invoices") @AdminOnly()
+  @Get("invoices") @FinanceAccess()
   invoices(@Query("month") month?: string) { return this.svc.invoices(validMonth(month)); }
-  @Post("invoices") @AdminOnly()
+  @Post("invoices") @FinanceAccess()
   prepareInvoices(@Req() req: { admin: AdminIdentity }, @Body() body: unknown) { return this.svc.prepareInvoices(validMonth(parse(z.object({ month: z.string() }).strict(), body).month), req.admin.actor); }
-  @Post("invoices/:id/validate") @AdminOnly() validate(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.validateInvoice(id, req.admin); }
-  @Post("invoices/:id/link") @AdminOnly()
+  @Post("invoices/:id/validate") @FinanceAccess() validate(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.validateInvoice(id, req.admin); }
+  @Post("invoices/:id/link") @FinanceAccess()
   link(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) { return this.svc.invoiceLink(id, req.admin, `${process.env.PUBLIC_ADMIN_URL ?? process.env.TRACKING_BASE_URL ?? "http://localhost:3001"}/`); }
 }
 
