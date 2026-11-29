@@ -268,6 +268,8 @@ export class DriverController {
       include: { ride: { include: { booking: { include: { partner: true } } } } },
       orderBy: { ride: { pickupAt: "asc" } },
     });
+    // CliCab Shield : l'application ouverte a reçu ces offres (elle sonne à leur arrivée).
+    if (offers.some((o) => !o.seenAt)) await this.prisma.dispatchOffer.updateMany({ where: { id: { in: offers.filter((o) => !o.seenAt).map((o) => o.id) } }, data: { seenAt: now } });
     // Missions de retour : offres qui partent près de la fin d'une mission déjà prévue, peu après.
     const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
     const planned = this.dispatch.planned(mine);
@@ -321,6 +323,8 @@ export class DriverController {
     const planned = this.dispatch.planned(mine);
     const win = immediateWindowMin();
     const rides = await this.dispatch.openRidesFor(req.driverId, now);
+    // CliCab Shield : accusé de réception, les offres qui lui sont adressées viennent de s'afficher.
+    await this.prisma.dispatchOffer.updateMany({ where: { driverId: req.driverId, status: "PENDING", seenAt: null }, data: { seenAt: now } });
     return {
       windowMin: win,
       rides: rides.map((r) => {
@@ -361,6 +365,8 @@ export class DriverController {
   @UseGuards(DriverGuard)
   async rides(@Req() req: any, @Query("scope") scope = "upcoming") {
     const upcoming = scope !== "history";
+    // CliCab Shield : les missions attribuées par la tour ou une société sont « vues » quand elles s'affichent dans l'Agenda.
+    if (upcoming) await this.prisma.ride.updateMany({ where: { driverId: req.driverId, status: "ASSIGNED", driverAckAt: null }, data: { driverAckAt: new Date() } });
     const rides = await this.prisma.ride.findMany({
       where: {
         driverId: req.driverId,

@@ -15,6 +15,7 @@ import { PrismaService } from "./prisma";
 import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PARTNER_RANGES, PartnerCreateSchema, ReviewSchema } from "./schemas";
 import { AdminGuard, AdminIdentity, AdminOnly, generateApiKey, generateCompanyKey } from "./security";
 import { deficitRides } from "./channels.controller";
+import { ShieldService } from "./shield";
 import { AuthService, publicUser } from "./auth.service";
 import { WebhooksService } from "./webhooks.service";
 
@@ -29,6 +30,7 @@ export class AdminController {
     @Inject(PerformanceService) private perf: PerformanceService,
     @Inject(AuthService) private auth: AuthService,
     @Inject(NotificationsService) private notifications: NotificationsService,
+    @Inject(ShieldService) private shield: ShieldService,
   ) {}
 
   // ---- équipe (comptes du back-office) : administrateurs uniquement ----
@@ -387,11 +389,14 @@ export class AdminController {
       orderBy: { onBoardPaymentAt: "desc" },
     });
     const deficit = await deficitRides(this.prisma);
+    const shield = await this.shield.alerts();
     return [
       ...unpaid.map((r) => ({ reason: "UNPAID_ON_BOARD", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, amountCents: r.priceCents, issue: r.onBoardPaymentReason, note: r.onBoardPaymentNote, driver: r.driver ? `${r.driver.firstName} ${r.driver.lastName}` : null })),
       ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...rides.map((r) => ({ reason: "NO_DRIVER", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...cancelledFlights.map((r) => ({ reason: "FLIGHT_CANCELLED", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, flight: r.booking.flightNumber })),
+      // CliCab Shield : mission jamais vue par le chauffeur, ou chauffeur pas en route à l'approche du rendez-vous.
+      ...shield,
       // Courses à contribution négative (document 03 : alerter sur les missions déficitaires).
       ...deficit,
     ];

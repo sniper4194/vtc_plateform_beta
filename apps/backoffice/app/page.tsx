@@ -365,6 +365,10 @@ function Board() {
                       {rangeOf(r.booking.partner?.range) && <span className="chip" style={{ background: rangeOf(r.booking.partner?.range)!.color, color: rangeOf(r.booking.partner?.range)!.text, borderColor: rangeOf(r.booking.partner?.range)!.color }}>{rangeOf(r.booking.partner?.range)!.label}</span>}
                       <span className="chip">{r.booking.partner?.name ?? "—"}</span>
                       <span className="chip">Client {eur(r.priceCents).replace(",00", "")}</span>
+                      {r.channel === "B2C" && <span className="chip blue">B2C</span>}
+                      {/* CliCab Shield : accusés de réception des offres, et mission vue par le chauffeur attribué. */}
+                      {r.status === "DISPATCHING" && r.offers.length > 0 && <span className="chip" title="Chauffeurs dont l'application a affiché l'offre">Offre vue {r.offers.filter((o: any) => o.seenAt).length}/{r.offers.length}</span>}
+                      {r.status === "ASSIGNED" && <span className={`chip ${r.driverAckAt ? "ok" : "bad"}`}>{r.driverAckAt ? "Vue par le chauffeur" : "Pas encore vue par le chauffeur"}</span>}
                     </div>
                     {r.booking.details && Object.keys(r.booking.details).length > 0 && <div className="muted" style={{ fontSize: 13, margin: "4px 0" }}>{rangeDetails(r.booking.details).join(" · ")}</div>}
                     {r.driverCapCents > 0 && (
@@ -849,12 +853,12 @@ function AlertsTab() {
       <UnpaidOnBoard alerts={alerts.data?.filter((a) => a.reason === "UNPAID_ON_BOARD") ?? []} reload={alerts.reload} />
       <DeficitAlerts alerts={alerts.data?.filter((a) => a.reason === "DEFICIT") ?? []} reload={alerts.reload} />
       <div className="card" style={{ marginTop: 16 }}>
-        <h3>Missions sans chauffeur après tous les tours de recherche, et vols annulés</h3>
+        <h3>Missions à surveiller : sans chauffeur, non vues par le chauffeur, chauffeur pas en route, vols annulés</h3>
         {alerts.error && <div className="err">{alerts.error}</div>}
         {alerts.data?.some((a) => a.reason !== "UNPAID_ON_BOARD" && a.reason !== "DEFICIT") ? (
           <table>
             <thead><tr><th>Motif</th><th>Prise en charge</th><th>Départ</th><th>Partenaire</th></tr></thead>
-            <tbody>{alerts.data.filter((a) => a.reason !== "UNPAID_ON_BOARD" && a.reason !== "DEFICIT").map((a) => <tr key={`${a.reason}-${a.rideId}`}><td><span className="chip bad">{a.reason === "FLIGHT_CANCELLED" ? `Vol ${a.flight ?? ""} annulé` : a.reason === "AT_RISK" ? "À risque : sans chauffeur, prise en charge proche" : "Sans chauffeur"}</span></td><td>{dt(a.pickupAt)}</td><td>{a.pickup}</td><td>{a.partner}</td></tr>)}</tbody>
+            <tbody>{alerts.data.filter((a) => a.reason !== "UNPAID_ON_BOARD" && a.reason !== "DEFICIT").map((a) => <tr key={`${a.reason}-${a.rideId}`}><td><span className="chip bad">{a.reason === "FLIGHT_CANCELLED" ? `Vol ${a.flight ?? ""} annulé` : a.reason === "AT_RISK" ? "À risque : sans chauffeur, prise en charge proche" : a.reason === "NO_ACK" ? "Mission pas encore vue par le chauffeur" : a.reason === "NOT_EN_ROUTE" ? "Chauffeur pas encore en route" : "Sans chauffeur"}</span>{a.driver && <div style={{ fontSize: 13, marginTop: 4 }}>{a.driver}{a.phone && <> · <a href={`tel:${a.phone}`}>{a.phone}</a></>}</div>}</td><td>{dt(a.pickupAt)}</td><td>{a.pickup}</td><td>{a.partner}</td></tr>)}</tbody>
           </table>
         ) : <p className="muted">Aucune alerte. Vous pouvez attribuer à la main depuis le tableau.</p>}
       </div>

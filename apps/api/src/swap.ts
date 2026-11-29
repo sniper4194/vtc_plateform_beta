@@ -99,7 +99,7 @@ export class SwapService {
       // Condition sur le chauffeur d'origine et l'offre : deux collègues qui cliquent en même temps, un seul gagne.
       const res = await tx.ride.updateMany({
         where: { id: rideId, status: "ASSIGNED", driverId: ride.driverId, swapOfferedAt: { not: null } },
-        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverNetCents: base + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
+        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: new Date(), driverNetCents: base + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
       });
       if (res.count !== 1) throw new HttpException("Mission plus disponible à l'échange", 409);
       await tx.rideEvent.create({ data: { rideId, type: "swap.taken", actor: `driver:${driverId}`, payload: { from: ride.driverId, to: driverId } } });

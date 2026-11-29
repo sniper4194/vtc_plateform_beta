@@ -330,6 +330,8 @@ model Ride {
   flatRateId               String?
   /// Canal et conditions appliqués au devis, conservés pour la course (trace des montants acceptés et du contrat).
   channel                  SalesChannel       @default(B2B)
+  /// CliCab Shield : le chauffeur attribué a vu sa mission (prise lui-même, ou affichée dans son Agenda). Null = pas encore.
+  driverAckAt              DateTime?
   contractId               String?
   commissionBps            Int?
   /// Suivi de vol : retard (min) à ajouter à pickupAt, heure d'arrivée estimée, statut
@@ -386,6 +388,8 @@ model DispatchOffer {
   driver    Driver      @relation(fields: [driverId], references: [id])
   status    OfferStatus @default(PENDING)
   expiresAt DateTime
+  /// CliCab Shield : accusé de réception, l'offre s'est affichée dans le Radar du chauffeur.
+  seenAt    DateTime?
   createdAt DateTime    @default(now())
 
   @@unique([rideId, driverId])
