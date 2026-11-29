@@ -4,7 +4,9 @@ import { z } from "zod";
 import { requiredDocs } from "./driver-docs";
 import { parse } from "./http";
 import { PrismaService } from "./prisma";
-import { AdminGuard, DriverGuard } from "./security";
+import { EmailService } from "./email";
+import { NotificationsService } from "./notifications";
+import { AdminGuard, AdminOnly, CompanyGuard, DriverGuard } from "./security";
 
 /**
  * Envoi des documents par le chauffeur (feuille de route, étape 3 ; choix de l'utilisateur : « soit il prend des photos,
@@ -71,6 +73,34 @@ export function openBytes(sealed: Buffer, s = secret()): Buffer | null {
   } catch { return null; }
 }
 
+/** Libellés des documents (messages au chauffeur et à la société). */
+export const DOC_LABEL: Record<string, string> = {
+  VTC_CARD: "carte professionnelle VTC", DRIVING_LICENSE: "permis de conduire", ID: "pièce d'identité", INSURANCE: "assurance transport de personnes",
+  REGISTRATION_CERT: "carte grise", TECHNICAL_INSPECTION: "contrôle technique", KBIS: "Kbis ou avis de situation Sirene", AIRPORT_BADGE: "badge aéroport",
+};
+
+/** Motifs de refus proposés à la tour (choix de l'utilisateur : refus avec motif ; « Autre » exige une précision). */
+export const REJECT_REASONS = {
+  BLURRY: "Photo floue ou illisible",
+  INCOMPLETE: "Document incomplet (recto ou verso manquant, bords coupés)",
+  EXPIRED: "Document expiré",
+  WRONG: "Ce n'est pas le document demandé",
+  NAME: "Le nom ne correspond pas au chauffeur",
+  OTHER: "Autre",
+} as const;
+
+export const ReviewSchema = z.union([
+  /** Date de fin lue sur le document : facultative (obligatoire en pratique pour le contrôle technique). */
+  z.object({ status: z.literal("APPROVED"), expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict(),
+  z.object({ status: z.literal("REJECTED"), reason: z.enum(["BLURRY", "INCOMPLETE", "EXPIRED", "WRONG", "NAME", "OTHER"]), note: z.string().trim().max(300).optional() }).strict()
+    .refine((b) => b.reason !== "OTHER" || (b.note && b.note.length >= 3), { message: "Précisez le motif", path: ["note"] }),
+]);
+
+/** Texte du motif montré au chauffeur et à la société. */
+export function rejectText(reason: keyof typeof REJECT_REASONS, note?: string) {
+  return reason === "OTHER" ? note! : note ? `${REJECT_REASONS[reason]} : ${note}` : REJECT_REASONS[reason];
+}
+
 const UploadSchema = z.object({
   type: z.enum(DOC_TYPES),
   /** Fichier en base64 (photo ou PDF). Sans fichier : ancienne déclaration par référence (scripts d'essai), signalée « sans fichier » à la tour. */
@@ -83,18 +113,27 @@ const UploadSchema = z.object({
 
 @Injectable()
 export class DocumentsService {
-  constructor(@Inject(PrismaService) private prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private prisma: PrismaService,
+    @Inject(NotificationsService) private notifications: NotificationsService,
+    @Inject(EmailService) private email: EmailService,
+  ) {}
 
-  async upload(driverId: string, body: unknown) {
+  /** `companyId` : envoi par la société pour l'un de SES chauffeurs (voiture de ce chauffeur ou de la société). */
+  async upload(driverId: string, body: unknown, by: "DRIVER" | "COMPANY" = "DRIVER", companyId?: string) {
     const b = parse(UploadSchema, body);
+    if (companyId) {
+      const d = await this.prisma.driver.findFirst({ where: { id: driverId, companyId } });
+      if (!d) throw new HttpException("Chauffeur introuvable", 404);
+    }
     if (b.vehicleId) {
-      const v = await this.prisma.vehicle.findFirst({ where: { id: b.vehicleId, driverId } });
+      const v = await this.prisma.vehicle.findFirst({ where: { id: b.vehicleId, OR: [{ driverId }, ...(companyId ? [{ companyId }] : [])] } });
       if (!v) throw new HttpException("Véhicule introuvable", 404);
     }
     const file = b.content ? checkFile(b.content) : null;
     const doc = await this.prisma.document.create({
       data: {
-        driverId, type: b.type, vehicleId: b.vehicleId ?? null,
+        driverId, type: b.type, vehicleId: b.vehicleId ?? null, uploadedBy: by,
         storageKey: file ? `db:${file.sha256.slice(0, 16)}` : b.storageKey!,
         expiresAt: b.expiresAt ? new Date(b.expiresAt) : null,
         ...(file ? { file: { create: { mime: file.mime, sizeBytes: file.bytes.length, fileName: b.fileName ?? null, sha256: file.sha256, content: sealBytes(file.bytes) } } } : {}),
@@ -103,8 +142,8 @@ export class DocumentsService {
     return this.view(doc, file ? { mime: file.mime, sizeBytes: file.bytes.length } : null);
   }
 
-  private view(d: { id: string; type: string; status: string; expiresAt: Date | null; createdAt: Date; vehicleId?: string | null; reviewedAt?: Date | null }, f: { mime: string; sizeBytes: number } | null) {
-    return { id: d.id, type: d.type, status: d.status, expiresAt: d.expiresAt, createdAt: d.createdAt, vehicleId: d.vehicleId ?? null, reviewedAt: d.reviewedAt ?? null, file: f };
+  private view(d: { id: string; type: string; status: string; expiresAt: Date | null; createdAt: Date; vehicleId?: string | null; reviewedAt?: Date | null; rejectReason?: string | null; uploadedBy?: string | null }, f: { mime: string; sizeBytes: number } | null) {
+    return { id: d.id, type: d.type, status: d.status, expiresAt: d.expiresAt, createdAt: d.createdAt, vehicleId: d.vehicleId ?? null, reviewedAt: d.reviewedAt ?? null, rejectReason: d.rejectReason ?? null, uploadedBy: d.uploadedBy ?? null, file: f };
   }
 
   /** Ce que voit le chauffeur : ses documents (sans contenu), ce qui manque, ses voitures. */
@@ -125,10 +164,46 @@ export class DocumentsService {
     };
   }
 
-  /** Contenu déchiffré. `driverId` : le chauffeur ne lit que les siens. */
-  async file(id: string, driverId: string | null) {
-    const d = await this.prisma.document.findUnique({ where: { id }, include: { file: true } });
-    if (!d || (driverId && d.driverId !== driverId)) throw new HttpException("Document introuvable", 404);
+  /**
+   * Décision de la tour (choix de l'utilisateur) : « Valider », ou « Refuser » avec un motif obligatoire. Au refus, le chauffeur
+   * est prévenu (message dans l'application, notification, e-mail) et sa société aussi (e-mail ; visible dans son espace),
+   * pour renvoyer un document valable ou une photo plus nette. Un humain décide toujours ; tout est tracé.
+   */
+  async review(id: string, body: unknown, actor: string) {
+    const b = parse(ReviewSchema, body);
+    const doc = await this.prisma.document.findUnique({ where: { id }, include: { driver: { include: { company: true } } } });
+    if (!doc) throw new HttpException("Document introuvable", 404);
+    const label = DOC_LABEL[doc.type] ?? doc.type;
+    if (b.status === "APPROVED") {
+      // Date de fin lue par la tour : fin de journée (23:59 UTC, approximation de l'heure de Paris).
+      const end = b.expiresAt ? new Date(`${b.expiresAt}T23:59:00Z`) : undefined;
+      const d = await this.prisma.document.update({ where: { id }, data: { status: "APPROVED", rejectReason: null, reviewedAt: new Date(), reviewedBy: actor, ...(end ? { expiresAt: end } : {}) } });
+      await this.prisma.auditLog.create({ data: { actor, action: "document.approved", entity: "Document", entityId: id, data: { type: d.type, driverId: d.driverId, ...(b.expiresAt ? { expiresAt: b.expiresAt } : {}) } } });
+      return d;
+    }
+    const reason = rejectText(b.reason, b.note);
+    const d = await this.prisma.document.update({ where: { id }, data: { status: "REJECTED", rejectReason: reason, reviewedAt: new Date(), reviewedBy: actor } });
+    await this.prisma.auditLog.create({ data: { actor, action: "document.rejected", entity: "Document", entityId: id, data: { type: d.type, driverId: d.driverId, reason: b.reason } } });
+    const who = `${doc.driver.firstName} ${doc.driver.lastName}`;
+    await this.notifications.toDriver(doc.driverId, {
+      type: "document_rejected",
+      title: `Document à renvoyer : ${label}`,
+      body: `Motif : ${reason}. Renvoyez un document valable ou une photo plus nette depuis Cap, carte « Mes documents ».`,
+      data: { documentId: id, documentType: doc.type },
+    }, { email: true });
+    const co = doc.driver.company;
+    if (co?.email && this.email.provider) {
+      try {
+        await this.email.provider.send({ to: co.email, subject: `Document à renvoyer pour ${who} : ${label}`, text: `Bonjour,\n\nLe document « ${label} » de ${who} a été refusé.\nMotif : ${reason}.\n\nMerci de déposer un document valable ou une photo plus nette dans votre espace société (onglet Chauffeurs), ou de demander à ${doc.driver.firstName} de le faire depuis l'application.\n\n— ${process.env.BRAND_NAME ?? "CliCab"}` });
+      } catch { /* l'envoi d'e-mail ne doit jamais bloquer la décision ; le refus reste visible dans l'espace société */ }
+    }
+    return d;
+  }
+
+  /** Contenu déchiffré. `driverId` : le chauffeur ne lit que les siens ; `companyId` : la société, ceux de ses chauffeurs. */
+  async file(id: string, driverId: string | null, companyId?: string) {
+    const d = await this.prisma.document.findUnique({ where: { id }, include: { file: true, driver: { select: { companyId: true } } } });
+    if (!d || (driverId && d.driverId !== driverId) || (companyId && d.driver.companyId !== companyId)) throw new HttpException("Document introuvable", 404);
     if (!d.file) throw new HttpException("Aucun fichier pour ce document (déclaration sans fichier)", 404);
     const bytes = openBytes(Buffer.from(d.file.content));
     if (!bytes) throw new HttpException("Fichier illisible (clé du serveur changée ?)", 500);
@@ -155,6 +230,25 @@ export class DriverDocumentsController {
   @Get(":id/file") async file(@Req() req: any, @Param("id") id: string, @Res() res: any) { send(res, await this.svc.file(id, req.driverId)); }
 }
 
+/** Espace société : documents de SES chauffeurs (dépôt, état, motifs de refus, consultation). */
+@Controller("company")
+@UseGuards(CompanyGuard)
+export class CompanyDocumentsController {
+  constructor(@Inject(DocumentsService) private svc: DocumentsService, @Inject(PrismaService) private prisma: PrismaService) {}
+  private async own(companyId: string, driverId: string) {
+    if (!(await this.prisma.driver.findFirst({ where: { id: driverId, companyId }, select: { id: true } }))) throw new HttpException("Chauffeur introuvable", 404);
+  }
+  @Get("drivers/:id/documents") async list(@Req() req: any, @Param("id") id: string) {
+    await this.own(req.company.id, id);
+    const m = await this.svc.mine(id);
+    // Voitures de la société en plus de celles du chauffeur (une voiture de société peut ne pas lui être attribuée).
+    const fleet = await this.prisma.vehicle.findMany({ where: { companyId: req.company.id }, select: { id: true, plate: true, make: true, model: true } });
+    return { ...m, vehicles: [...m.vehicles, ...fleet.filter((v) => !m.vehicles.some((x) => x.id === v.id))] };
+  }
+  @Post("drivers/:id/documents") upload(@Req() req: any, @Param("id") id: string, @Body() body: unknown) { return this.svc.upload(id, body, "COMPANY", req.company.id); }
+  @Get("documents/:id/file") async file(@Req() req: any, @Param("id") id: string, @Res() res: any) { send(res, await this.svc.file(id, null, req.company.id)); }
+}
+
 /** La tour (administrateurs et régulateurs ; le financier est refusé par la garde) consulte le fichier avant de valider. */
 @Controller("admin/documents")
 @UseGuards(AdminGuard)
@@ -165,4 +259,6 @@ export class AdminDocumentsController {
     await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "document.viewed", entity: "Document", entityId: id, data: { type: f.doc.type, driverId: f.doc.driverId } } });
     send(res, f);
   }
+  /** « Valider » ou « Refuser » avec motif (administrateurs). */
+  @Post(":id/review") @AdminOnly() review(@Req() req: any, @Param("id") id: string, @Body() body: unknown) { return this.svc.review(id, body, req.admin.actor); }
 }

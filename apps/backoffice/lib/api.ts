@@ -47,6 +47,13 @@ export async function adminBlobUrl(path: string): Promise<string> {
   return URL.createObjectURL(await res.blob());
 }
 
+/** Même chose avec la clé de la société (documents de ses chauffeurs). */
+export async function companyBlobUrl(path: string): Promise<string> {
+  const res = await fetch(API_URL + path, { headers: { authorization: `Bearer ${getCompanyKey()}` } });
+  if (!res.ok) throw new Error(`Erreur ${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
 /** Télécharge un fichier protégé (en-tête d'autorisation) puis le propose à l'enregistrement. */
 export async function downloadCompanyFile(path: string, filename: string) {
   const res = await fetch(API_URL + path, { headers: { authorization: `Bearer ${getCompanyKey()}` } });

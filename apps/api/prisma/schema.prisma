@@ -312,12 +312,16 @@ model Document {
   reviewedAt DateTime?
   createdAt  DateTime       @default(now())
 
-  reminders DocumentReminder[]
+  reminders    DocumentReminder[]
   /// Fichier envoyé par le chauffeur (photo ou PDF), chiffré, dans une table à part pour ne jamais être chargé par erreur dans les listes.
-  file      DocumentFile?
+  file         DocumentFile?
+  /// Qui a envoyé le fichier : DRIVER (application), COMPANY (espace société), ADMIN.
+  uploadedBy   String?
+  /// Motif du refus par la tour, montré au chauffeur et à sa société pour renvoyer un document valable.
+  rejectReason String?
   /// Document de la voiture (carte grise, contrôle technique, assurance) : véhicule concerné.
-  vehicleId String?
-  vehicle   Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  vehicleId    String?
+  vehicle      Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
   @@index([driverId, type])
 }

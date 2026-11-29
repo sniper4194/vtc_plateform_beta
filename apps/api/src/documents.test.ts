@@ -5,6 +5,7 @@ import { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
 import { checkFile, openBytes, sealBytes, sniffMime } from "./documents";
+import { EmailService } from "./email";
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7)]);
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(400, 65)]);
@@ -47,13 +48,17 @@ beforeAll(async () => {
   app = await NestFactory.create(AppModule, { logger: false });
   await app.listen(0);
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
+  // Faux fournisseur d'e-mails : on vérifie ce qui partirait, sans rien envoyer.
+  (app.get(EmailService) as any).provider = { send: async (m: any) => { sent.push(m); } };
 });
 afterAll(async () => { await app.close(); await prisma.$disconnect(); });
 beforeEach(async () => {
   await prisma.$executeRawUnsafe('TRUNCATE "DocumentFile","DocumentReminder","Document","Notification","OtpCode","Vehicle","Driver","Company","AuditLog" CASCADE');
+  sent.length = 0;
 });
 afterEach(() => { delete process.env.DOCUMENT_MAX_KB; });
 
+const sent: { to: string; subject: string; text: string }[] = [];
 let n = 0;
 async function driver() {
   n++;
@@ -109,5 +114,54 @@ describe("envoi des documents par le chauffeur", () => {
     expect((await call(`/driver/documents/${doc.id}/file`, { token: a.token })).status).toBe(404);
     expect((await call(`/driver/documents/${doc.id}/file`)).status).toBe(401);
     expect(await prisma.document.count({ where: { driverId: a.id } })).toBe(0);
+  });
+});
+
+describe("décision de la tour : valider, ou refuser avec motif ; le chauffeur et sa société sont prévenus", () => {
+  it("refus sans motif impossible ; « Autre » exige une précision ; refus motivé = message au chauffeur et e-mail à la société", async () => {
+    const co = (await call("/admin/companies", { admin: true, body: { name: "Navettes Delta" } })).json;
+    await prisma.company.update({ where: { id: co.companyId }, data: { email: "flotte@delta.test" } });
+    const d = await driver();
+    await prisma.driver.update({ where: { id: d.id }, data: { companyId: co.companyId } });
+    const doc = (await call("/driver/documents", { token: d.token, body: { type: "DRIVING_LICENSE", content: JPEG.toString("base64") } })).json;
+    expect((await call(`/admin/documents/${doc.id}/review`, { admin: true, body: { status: "REJECTED" } })).status).toBe(422);
+    expect((await call(`/admin/documents/${doc.id}/review`, { admin: true, body: { status: "REJECTED", reason: "OTHER" } })).status).toBe(422);
+    const r = await call(`/admin/documents/${doc.id}/review`, { admin: true, body: { status: "REJECTED", reason: "BLURRY", note: "le numéro est illisible" } });
+    expect(r.json).toMatchObject({ status: "REJECTED", rejectReason: "Photo floue ou illisible : le numéro est illisible" });
+    const msg = await prisma.notification.findFirstOrThrow({ where: { driverId: d.id, type: "document_rejected" } });
+    expect(msg.title).toBe("Document à renvoyer : permis de conduire");
+    expect(msg.body).toContain("Photo floue ou illisible : le numéro est illisible");
+    expect(msg.body).toContain("photo plus nette");
+    expect(sent.find((m) => m.to === "flotte@delta.test")).toMatchObject({ subject: expect.stringContaining("permis de conduire") });
+    expect(sent.find((m) => m.to === "flotte@delta.test")!.text).toContain("Motif : Photo floue ou illisible");
+    expect(await prisma.auditLog.count({ where: { action: "document.rejected", entityId: doc.id } })).toBe(1);
+    // Le chauffeur voit le motif et renvoie : nouveau document en vérification.
+    const mine = (await call("/driver/documents", { token: d.token })).json;
+    expect(mine.documents[0]).toMatchObject({ status: "REJECTED", rejectReason: expect.stringContaining("illisible") });
+    expect(mine.missing).toContain("DRIVING_LICENSE");
+    await call("/driver/documents", { token: d.token, body: { type: "DRIVING_LICENSE", content: JPEG.toString("base64") } });
+    expect((await call("/driver/documents", { token: d.token })).json.missing).not.toContain("DRIVING_LICENSE");
+  });
+
+  it("la société dépose les documents de SES chauffeurs (et de ses voitures), voit les motifs, ouvre les fichiers ; jamais ceux d'une autre", async () => {
+    const co = (await call("/admin/companies", { admin: true, body: { name: "Flotte Iris" } })).json;
+    const other = (await call("/admin/companies", { admin: true, body: { name: "Flotte Autre" } })).json;
+    const d = await driver();
+    await prisma.driver.update({ where: { id: d.id }, data: { companyId: co.companyId } });
+    const up = await call(`/company/drivers/${d.id}/documents`, { token: co.accessKey, body: { type: "REGISTRATION_CERT", vehicleId: d.vehicleId, content: PDF.toString("base64") } });
+    expect(up.status).toBe(201);
+    expect(up.json).toMatchObject({ uploadedBy: "COMPANY", vehicleId: d.vehicleId, status: "PENDING" });
+    const list = (await call(`/company/drivers/${d.id}/documents`, { token: co.accessKey })).json;
+    expect(list.documents).toHaveLength(1);
+    expect((await call(`/company/documents/${up.json.id}/file`, { token: co.accessKey })).buf.equals(PDF)).toBe(true);
+    // Une autre société : rien.
+    expect((await call(`/company/drivers/${d.id}/documents`, { token: other.accessKey })).status).toBe(404);
+    expect((await call(`/company/drivers/${d.id}/documents`, { token: other.accessKey, body: { type: "ID", content: JPEG.toString("base64") } })).status).toBe(404);
+    expect((await call(`/company/documents/${up.json.id}/file`, { token: other.accessKey })).status).toBe(404);
+    // Refus : la société voit le motif dans son espace.
+    await call(`/admin/documents/${up.json.id}/review`, { admin: true, body: { status: "REJECTED", reason: "EXPIRED" } });
+    expect((await call(`/company/drivers/${d.id}/documents`, { token: co.accessKey })).json.documents[0]).toMatchObject({ status: "REJECTED", rejectReason: "Document expiré" });
+    // Validation : seul un administrateur décide.
+    expect((await call(`/admin/documents/${up.json.id}/review`, { admin: true, body: { status: "APPROVED" } })).json.rejectReason).toBeNull();
   });
 });

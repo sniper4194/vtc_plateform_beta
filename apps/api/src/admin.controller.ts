@@ -13,7 +13,7 @@ import { csvCell } from "./metrics";
 import { parse } from "./http";
 import { z } from "zod";
 import { PrismaService } from "./prisma";
-import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PARTNER_RANGES, PartnerCreateSchema, ReviewSchema } from "./schemas";
+import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PARTNER_RANGES, PartnerCreateSchema } from "./schemas";
 import { AdminGuard, AdminIdentity, AdminOnly, generateApiKey, generateCompanyKey } from "./security";
 import { deficitRides } from "./channels.controller";
 import { ShieldService } from "./shield";
@@ -245,17 +245,6 @@ export class AdminController {
     if (expiresAt && expiresAt <= new Date()) throw new HttpException("Date de fin déjà passée", 422);
     await this.prisma.document.create({ data: { driverId: id, type: "AIRPORT_BADGE", storageKey: `verifie-par-equipe:${req.admin.actor}`, status: "APPROVED", reviewedAt: new Date(), reviewedBy: req.admin.actor, expiresAt } });
     return { airportBadge: true, expiresAt };
-  }
-
-  @Post("documents/:id/review")
-  @AdminOnly()
-  async reviewDocument(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
-    const { status, expiresAt } = parse(ReviewSchema, body);
-    // Date de fin lue par la tour sur le document : fin de journée (23:59 UTC, approximation de l'heure de Paris).
-    const end = expiresAt ? new Date(`${expiresAt}T23:59:00Z`) : undefined;
-    const d = await this.prisma.document.update({ where: { id }, data: { status, reviewedAt: new Date(), reviewedBy: req.admin?.actor ?? "admin", ...(end ? { expiresAt: end } : {}) } });
-    await this.prisma.auditLog.create({ data: { actor: req.admin?.actor ?? "admin", action: `document.${status === "APPROVED" ? "approved" : "rejected"}`, entity: "Document", entityId: id, data: { type: d.type, driverId: d.driverId, ...(expiresAt ? { expiresAt } : {}) } } });
-    return d;
   }
 
   @Post("drivers/:id/approve")

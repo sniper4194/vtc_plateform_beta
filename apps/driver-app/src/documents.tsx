@@ -101,6 +101,10 @@ export function DocumentsCard({ notify }: { notify: Notify }) {
               <Cond size={14} color={c.ink}>{DOC_LABEL[t] ?? t}{needed ? "" : " (facultatif)"}</Cond>
               {st ? <Chip label={st.label} color={st.color} text={x.status === "PENDING" ? c.ink : c.cream} /> : needed ? <Chip label="À envoyer" color={c.red} text={c.cream} /> : null}
             </View>
+            {x?.status === "REJECTED" && x.rejectReason && (
+              <Cond size={12} color={c.red}>Motif : {x.rejectReason}. Envoyez un document valable ou une photo plus nette.</Cond>
+            )}
+            {x?.uploadedBy === "COMPANY" && <Cond size={11} color={c.muted}>Déposé par votre société</Cond>}
             {(!x || x.status === "REJECTED" || x.status === "EXPIRED" || x.status === "APPROVED") && (
               <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
                 <View style={{ flex: 1 }}><Btn label={busy === t ? "Envoi…" : "📷 Prendre une photo"} color={c.blue} text={c.cream} disabled={!!busy} onPress={() => photo(t)} /></View>

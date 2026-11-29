@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { capi, clearCompanyKey, downloadCompanyFile, dt, eur, getCompanyKey, setCompanyKey } from "../../lib/api";
+import { capi, clearCompanyKey, companyBlobUrl, downloadCompanyFile, dt, eur, getCompanyKey, setCompanyKey } from "../../lib/api";
 import { PerformanceView } from "../perf";
 import "../regulator-theme.css";
 import { ThemePicker, useSiteTheme } from "../theme";
@@ -39,10 +39,75 @@ function Login({ onOk, picker }: { onOk: () => void; picker: ReactNode }) {
   );
 }
 
+const DOC_STATE: Record<string, [string, string]> = { PENDING: ["en vérification", ""], APPROVED: ["validé", "ok"], REJECTED: ["refusé : à renvoyer", "bad"], EXPIRED: ["expiré : à renvoyer", "bad"] };
+const VEHICLE_DOCS = new Set(["REGISTRATION_CERT", "TECHNICAL_INSPECTION", "INSURANCE"]);
+
+/** Fichier choisi (photo ou PDF) lu en base64 pour l'envoi. */
+const readFile = (f: File) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).replace(/^data:[^;]+;base64,/, ""));
+  r.onerror = () => reject(new Error("Fichier illisible"));
+  r.readAsDataURL(f);
+});
+
+/**
+ * Documents d'un chauffeur de la société (choix de l'utilisateur : la société peut les déposer pour lui).
+ * Photo (appareil du téléphone ou de l'ordinateur) ou fichier (image, PDF). La plateforme valide ou refuse avec un motif.
+ */
+function DriverDocs({ driverId, onChange }: { driverId: string; onChange: () => void }) {
+  const q = useLoad<any>(`/company/drivers/${driverId}/documents`, 30000);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
+  const d = q.data;
+  if (!d) return q.error ? <div className="err">{q.error}</div> : <p className="muted">…</p>;
+  const types: string[] = [...d.required, ...["REGISTRATION_CERT", "TECHNICAL_INSPECTION", "KBIS", "AIRPORT_BADGE"].filter((t: string) => !d.required.includes(t))];
+  const vid = vehicleId || d.vehicles[0]?.id || "";
+  async function send(type: string, file: File | undefined) {
+    if (!file) return;
+    if (file.size > d.maxKb * 1024) { setErr(`Fichier trop lourd (${Math.round(file.size / 1024)} Ko, ${d.maxKb} Ko au plus) : prenez plutôt une photo`); return; }
+    setBusy(type); setErr("");
+    try { await capi(`/company/drivers/${driverId}/documents`, { type, content: await readFile(file), fileName: file.name, ...(VEHICLE_DOCS.has(type) && vid ? { vehicleId: vid } : {}) }); await q.reload(); onChange(); }
+    catch (e: any) { setErr(e.message); } finally { setBusy(null); }
+  }
+  return (
+    <div style={{ marginTop: 10 }} data-testid={`docs-${driverId}`}>
+      {d.vehicles.length > 1 && (
+        <label className="muted" style={{ fontSize: 13 }}>Voiture concernée (carte grise, contrôle technique, assurance) :{" "}
+          <select value={vid} onChange={(e) => setVehicleId(e.target.value)}>{d.vehicles.map((v: any) => <option key={v.id} value={v.id}>{v.plate} · {v.make} {v.model}</option>)}</select>
+        </label>
+      )}
+      {err && <div className="err">{err}</div>}
+      {types.map((t) => {
+        const x = d.documents.find((y: any) => y.type === t);
+        const st = x ? DOC_STATE[x.status] : null;
+        const canSend = !x || x.status !== "PENDING";
+        return (
+          <div key={t} className="doc" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: "6px 0", borderTop: "1px dashed currentColor" }}>
+            <span className="cond" style={{ minWidth: 180 }}>{docLabel(t)}{d.required.includes(t) ? "" : " (facultatif)"}</span>
+            {st ? <span className={`chip ${st[1]}`}>{st[0]}</span> : d.required.includes(t) ? <span className="chip bad">à envoyer</span> : null}
+            {x?.file && <button className="btn" onClick={() => companyBlobUrl(`/company/documents/${x.id}/file`).then((u) => window.open(u, "_blank", "noopener")).catch((e) => setErr(e.message))}>Voir</button>}
+            {x?.status === "REJECTED" && x.rejectReason && <span className="err" style={{ fontSize: 13 }}>Motif : {x.rejectReason}</span>}
+            {canSend && <>
+              {/* Vrais boutons (style de l'espace) qui ouvrent un sélecteur caché : appareil photo, ou fichier image / PDF. */}
+              <button type="button" className="btn" disabled={!!busy} onClick={() => (document.getElementById(`photo-${driverId}-${t}`) as HTMLInputElement | null)?.click()}>📷 Photo</button>
+              <input id={`photo-${driverId}-${t}`} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void send(t, e.target.files?.[0]); e.target.value = ""; }} />
+              <button type="button" className="btn" disabled={!!busy} onClick={() => (document.getElementById(`file-${driverId}-${t}`) as HTMLInputElement | null)?.click()}>📄 Fichier</button>
+              <input id={`file-${driverId}-${t}`} type="file" accept="image/jpeg,image/png,application/pdf" hidden onChange={(e) => { void send(t, e.target.files?.[0]); e.target.value = ""; }} />
+            </>}
+            {busy === t && <span className="muted">envoi…</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Drivers() {
   const drivers = useLoad<any[]>("/company/drivers");
   const [f, setF] = useState({ firstName: "", lastName: "", phone: "", email: "", plate: "", make: "", model: "", category: "" });
   const [msg, setMsg] = useState("");
+  const [docsOf, setDocsOf] = useState<string | null>(null);
   async function act(path: string) {
     try { await capi(path, {}); setMsg(""); } catch (e: any) { setMsg(e.body?.missing ? `${e.message} : ${e.body.missing.map(docLabel).join(", ")}` : e.message); }
     drivers.reload();
@@ -68,7 +133,7 @@ function Drivers() {
           <select value={f.category} onChange={set("category")} aria-label="Classe"><option value="">Classe automatique</option><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
           <button className="btn" disabled={!f.firstName || !f.phone || !f.email}>Ajouter</button>
         </div>
-        <p className="muted" style={{ margin: "8px 0 0" }}>Le chauffeur dépose ses documents depuis l'app ; la plateforme les valide.</p>
+        <p className="muted" style={{ margin: "8px 0 0" }}>Le chauffeur dépose ses documents depuis l'application, ou vous les déposez ici (bouton « Documents ») ; la plateforme les valide ou les refuse avec un motif.</p>
       </form>
       {(drivers.error || msg) && <div className="card redbg">{drivers.error || msg}</div>}
       <div className="grid">
@@ -81,10 +146,18 @@ function Drivers() {
             <div className="muted">{d.phone}</div>
             <div className="chips">{d.vehicles.map((v: any) => <span className="chip blue" key={v.id}>{v.plate}</span>)}</div>
             {d.missingDocuments.length > 0 && <p className="err" style={{ margin: "10px 0 0" }}>Documents manquants : {d.missingDocuments.map(docLabel).join(", ")}</p>}
+            {(() => {
+              // Dernier envoi de chaque type : refusé = à renvoyer, avec le motif de la plateforme.
+              const seen = new Set<string>();
+              const refused = d.documents.filter((x: any) => (seen.has(x.type) ? false : (seen.add(x.type), true)) && x.status === "REJECTED");
+              return refused.length > 0 && <p className="err" style={{ margin: "6px 0 0" }}>Refusé : {refused.map((x: any) => `${docLabel(x.type)} (${x.rejectReason ?? "motif non précisé"})`).join(" · ")}</p>;
+            })()}
             <div style={{ marginTop: 12 }}>
               {d.status === "ACTIVE" && <button className="btn danger" onClick={() => act(`/company/drivers/${d.id}/suspend`)}>Suspendre</button>}
               {d.status === "SUSPENDED" && <button className="btn primary" onClick={() => act(`/company/drivers/${d.id}/resume`)}>Réactiver</button>}
+              <button className="btn" style={{ marginLeft: 8 }} onClick={() => setDocsOf(docsOf === d.id ? null : d.id)}>{docsOf === d.id ? "Fermer les documents" : "Documents"}</button>
             </div>
+            {docsOf === d.id && <DriverDocs driverId={d.id} onChange={() => drivers.reload()} />}
           </div>
         ))}
       </div>

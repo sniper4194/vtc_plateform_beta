@@ -29,7 +29,9 @@ async function bootstrap() {
   // sur cette seule adresse, enregistrée avant la limite générale de 1 Mo (le premier analyseur qui lit le corps l'emporte).
   const express = createRequire(require.resolve("@nestjs/platform-express"))("express");
   const docKb = Number(process.env.DOCUMENT_MAX_KB) > 0 ? Number(process.env.DOCUMENT_MAX_KB) : 5000;
-  app.use("/driver/documents", express.json({ limit: `${Math.ceil((docKb * 1024 * 4) / 3 / 1024 / 1024) + 1}mb` }));
+  const docParser = express.json({ limit: `${Math.ceil((docKb * 1024 * 4) / 3 / 1024 / 1024) + 1}mb` });
+  app.use("/driver/documents", docParser);
+  app.use(/^\/company\/drivers\/[^/]+\/documents$/, docParser); // dépôt par la société pour un de ses chauffeurs
   (app as any).useBodyParser("json", { limit: "1mb" });
   (app as any).disable?.("x-powered-by"); // ne pas annoncer la technologie du serveur
   app.use(securityHeaders());

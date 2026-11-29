@@ -505,23 +505,7 @@ function Drivers({isAdmin}:{isAdmin:boolean}) {
             {isAdmin && (d.womanDeclaredAt || d.womanVerifiedAt) && <WomenCheck driver={d} act={act} />}
             <div style={{ margin: "12px 0" }}>
               {d.documents.map((x: any) => (
-                <div className="doc" key={x.id}>
-                  <span className="cond">{docLabel(x.type)}{x.vehicle?.plate ? ` · ${x.vehicle.plate}` : ""}</span>
-                  <span className={`chip ${x.status === "APPROVED" ? "ok" : x.status === "REJECTED" ? "bad" : ""}`}>{DOC_STATUS[x.status] ?? x.status}</span>
-                  {x.expiresAt && <span className="muted" style={{ fontSize: 12 }}>fin {new Date(x.expiresAt).toLocaleDateString("fr-FR")}</span>}
-                  {x.file ? <button className="btn" onClick={() => adminBlobUrl(`/admin/documents/${x.id}/file`).then((u) => window.open(u, "_blank", "noopener")).catch((e) => alert(e.message))}>Voir {x.file.mime === "application/pdf" ? "le PDF" : "la photo"}</button>
-                    : <span className="muted" style={{ fontSize: 12 }}>sans fichier</span>}
-                  {x.status === "PENDING" && <>
-                    <button className="btn" title="Valider (date de fin demandée)" onClick={() => {
-                      // Date de fin lue sur le document : facultative, obligatoire pour le contrôle technique.
-                      const end = prompt(`Date de fin de validité de « ${docLabel(x.type)} » (AAAA-MM-JJ), vide si aucune`, "");
-                      if (end === null) return;
-                      if (end.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(end.trim())) { alert("Date au format AAAA-MM-JJ"); return; }
-                      void act(`/admin/documents/${x.id}/review`, { status: "APPROVED", ...(end.trim() ? { expiresAt: end.trim() } : {}) });
-                    }}>✓</button>
-                    <button className="btn danger" onClick={() => act(`/admin/documents/${x.id}/review`, { status: "REJECTED" })}>✗</button>
-                  </>}
-                </div>
+                <DocRow key={x.id} x={x} act={act} />
               ))}
               {!d.documents.length && <span className="muted">Aucun document</span>}
             </div>
@@ -597,6 +581,45 @@ function Companies() {
         ))}
       </div>
     </>
+  );
+}
+
+/** Motifs de refus proposés (le serveur exige l'un d'eux ; « Autre » demande une précision). */
+const REJECT_REASONS: [string, string][] = [
+  ["BLURRY", "Photo floue ou illisible"], ["INCOMPLETE", "Document incomplet (recto ou verso manquant, bords coupés)"],
+  ["EXPIRED", "Document expiré"], ["WRONG", "Ce n'est pas le document demandé"], ["NAME", "Le nom ne correspond pas au chauffeur"], ["OTHER", "Autre"],
+];
+
+/** Un document : voir le fichier, « Valider » (date de fin) ou « Refuser » avec motif ; le chauffeur et sa société sont prévenus. */
+function DocRow({ x, act }: { x: any; act: (path: string, body?: unknown) => Promise<void> | void }) {
+  const [refusing, setRefusing] = useState(false);
+  const [reason, setReason] = useState("BLURRY");
+  const [note, setNote] = useState("");
+  const [end, setEnd] = useState("");
+  return (
+    <div className="doc" data-testid={`doc-${x.id}`}>
+      <span className="cond">{docLabel(x.type)}{x.vehicle?.plate ? ` · ${x.vehicle.plate}` : ""}</span>
+      <span className={`chip ${x.status === "APPROVED" ? "ok" : x.status === "REJECTED" ? "bad" : ""}`}>{DOC_STATUS[x.status] ?? x.status}</span>
+      {x.uploadedBy === "COMPANY" && <span className="muted" style={{ fontSize: 12 }}>déposé par la société</span>}
+      {x.expiresAt && <span className="muted" style={{ fontSize: 12 }}>fin {new Date(x.expiresAt).toLocaleDateString("fr-FR")}</span>}
+      {x.file ? <button className="btn" onClick={() => adminBlobUrl(`/admin/documents/${x.id}/file`).then((u) => window.open(u, "_blank", "noopener")).catch((e) => alert(e.message))}>Voir {x.file.mime === "application/pdf" ? "le PDF" : "la photo"}</button>
+        : <span className="muted" style={{ fontSize: 12 }}>sans fichier</span>}
+      {x.status === "REJECTED" && x.rejectReason && <span className="muted" style={{ fontSize: 12 }}>motif : {x.rejectReason}</span>}
+      {x.status === "PENDING" && !refusing && <>
+        <label className="muted" style={{ fontSize: 12 }}>fin de validité <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="Date de fin de validité" /></label>
+        <button className="btn primary" onClick={() => act(`/admin/documents/${x.id}/review`, { status: "APPROVED", ...(end ? { expiresAt: end } : {}) })}>Valider</button>
+        <button className="btn danger" onClick={() => setRefusing(true)}>Refuser…</button>
+      </>}
+      {x.status === "PENDING" && refusing && (
+        <span className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Motif du refus">{REJECT_REASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <input placeholder={reason === "OTHER" ? "Précisez le motif (obligatoire)" : "Précision (facultatif)"} value={note} onChange={(e) => setNote(e.target.value)} style={{ minWidth: 220 }} aria-label="Précision du motif" />
+          <button className="btn danger" disabled={reason === "OTHER" && note.trim().length < 3} onClick={() => act(`/admin/documents/${x.id}/review`, { status: "REJECTED", reason, ...(note.trim() ? { note: note.trim() } : {}) })}>Refuser</button>
+          <button className="btn" onClick={() => setRefusing(false)}>Annuler</button>
+          <span className="muted" style={{ fontSize: 12 }}>Le chauffeur et sa société seront prévenus avec ce motif.</span>
+        </span>
+      )}
+    </div>
   );
 }
 

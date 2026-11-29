@@ -45,7 +45,7 @@ export class CompanyController {
   async drivers(@Req() req: any) {
     const list = await this.prisma.driver.findMany({
       where: { companyId: req.company.id },
-      include: { vehicles: true, documents: { select: { id: true, type: true, status: true, expiresAt: true } } },
+      include: { vehicles: true, documents: { select: { id: true, type: true, status: true, expiresAt: true, rejectReason: true, createdAt: true }, orderBy: { createdAt: "desc" } } },
       orderBy: { createdAt: "desc" },
     });
     return Promise.all(list.map(async (d) => ({ ...d, missingDocuments: await missingDocuments(this.prisma, d.id) })));
