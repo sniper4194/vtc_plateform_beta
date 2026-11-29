@@ -1,3 +1,4 @@
+import { addPing, type PositionTrack } from "./evaluation";
 import { Body, Controller, Get, HttpException, Inject, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { DispatchService, DriverAction, OnBoardPaymentSchema } from "./dispatch.service";
 import { parse } from "./http";
@@ -243,6 +244,9 @@ export class DriverController {
     // File d'attente : sortir de la zone de l'aéroport, c'est quitter la file.
     const entry = await this.prisma.queueEntry.findUnique({ where: { driverId: req.driverId } });
     if (entry && !zonesOf({ lat, lng }).includes(entry.zone)) await this.prisma.queueEntry.deleteMany({ where: { driverId: req.driverId } });
+    // Évaluation : compteurs de partage de position pendant l'approche (en route) et le trajet (à bord), sans coordonnées.
+    const active = await this.prisma.ride.findFirst({ where: { driverId: req.driverId, status: { in: ["EN_ROUTE", "IN_PROGRESS"] } }, select: { id: true, status: true, positionTrack: true } });
+    if (active) await this.prisma.ride.update({ where: { id: active.id }, data: { positionTrack: addPing(active.positionTrack as PositionTrack | null, active.status === "EN_ROUTE" ? "approach" : "trip", Date.now()) as any } });
     // « live » indique au téléphone s'il doit continuer le partage en arrière-plan (mission en cours) ou l'arrêter.
     const live = await this.prisma.ride.count({ where: { driverId: req.driverId, status: { in: [...LIVE_STATUSES] } } });
     return { ok: true, live: live > 0 };

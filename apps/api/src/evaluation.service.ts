@@ -1,11 +1,11 @@
 import { Controller, Get, Inject, Injectable, Logger, Param, Req, UseGuards } from "@nestjs/common";
-import { evalConfig, evaluateRide, evaluationMessage, GRADE_LABEL, type Grade } from "./evaluation";
+import { evalConfig, evaluateRide, evaluationMessage, GRADE_LABEL, type Grade, type PositionTrack } from "./evaluation";
 import { NotificationsService } from "./notifications";
 import { PrismaService } from "./prisma";
 import { AdminGuard, DriverGuard } from "./security";
 
 const FINISHED = ["COMPLETED", "NO_SHOW", "DISPUTED"] as const;
-const EVENTS = ["ride.assigned", "ride.en_route", "ride.arrived", "ride.status_corrected"];
+const EVENTS = ["ride.assigned", "ride.en_route", "ride.arrived", "ride.in_progress", "ride.completed", "ride.no_show", "ride.status_corrected"];
 
 @Injectable()
 export class EvaluationService {
@@ -33,6 +33,8 @@ export class EvaluationService {
       assignedAt: last("ride.assigned"), ackAt: ride.driverAckAt, enRouteAt: first("ride.en_route"), arrivedAt: first("ride.arrived"),
       disputed: ride.status === "DISPUTED", corrected: ride.events.some((e) => e.type === "ride.status_corrected"),
       ratingScore: ride.ratings[0]?.score ?? null,
+      startedAt: last("ride.in_progress"), finishedAt: last("ride.completed") ?? last("ride.no_show"),
+      track: (ride.positionTrack as PositionTrack | null) ?? null,
     });
     const saved = await this.prisma.rideEvaluation.upsert({
       where: { rideId }, create: { rideId, driverId: ride.driverId, score: r.score, grade: r.grade, items: r.items as any },

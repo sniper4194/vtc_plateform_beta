@@ -367,6 +367,8 @@ model Ride {
   trip                     Boolean            @default(false)
   /// CliCab Shield : le chauffeur attribué a vu sa mission (prise lui-même, ou affichée dans son Agenda). Null = pas encore.
   driverAckAt              DateTime?
+  /// Partage de position pendant l'approche et le trajet (évaluation) : compteurs seulement, jamais les coordonnées.
+  positionTrack            Json?
   contractId               String?
   commissionBps            Int?
   /// Suivi de vol : retard (min) à ajouter à pickupAt, heure d'arrivée estimée, statut

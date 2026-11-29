@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
-import { evaluateRide, evaluationMessage } from "./evaluation";
+import { addPing, evaluateRide, evaluationMessage, phaseShared } from "./evaluation";
 import { EvaluationService } from "./evaluation.service";
 import { rescueOrder } from "./rescue";
 
@@ -48,6 +48,31 @@ describe("ordre d'appel des sauveteurs", () => {
   });
 });
 
+describe("position partagée pendant l'approche et le trajet", () => {
+  it("compteurs : premier, dernier, nombre, plus long silence", () => {
+    let t = addPing(null, "approach", 0);
+    t = addPing(t, "approach", 15_000); t = addPing(t, "approach", 200_000);
+    expect(t.approach).toEqual({ first: 0, last: 200_000, count: 3, maxGapSec: 185 });
+    expect(addPing(t, "trip", 300_000).trip).toEqual({ first: 300_000, last: 300_000, count: 1, maxGapSec: 0 });
+  });
+  it("aucun silence de plus de 3 min du début à la fin ; phase courte réussie d'office", () => {
+    const s = T(11, 20), e = T(11, 50);
+    const steady = { first: s.getTime() + 20_000, last: e.getTime() - 30_000, count: 120, maxGapSec: 40 };
+    expect(phaseShared(s, e, steady, 3).ok).toBe(true);
+    expect(phaseShared(s, e, { ...steady, maxGapSec: 600 }, 3)).toMatchObject({ ok: false, detail: expect.stringContaining("10 min sans position") });
+    expect(phaseShared(s, e, { ...steady, last: e.getTime() - 15 * 60_000 }, 3).ok).toBe(false); // application fermée avant la fin
+    expect(phaseShared(s, e, undefined, 3).ok).toBe(false);
+    expect(phaseShared(T(11, 20), T(11, 22), undefined, 3).ok).toBe(true);
+  });
+  it("comptées dans la note : approche et trajet (pas de trajet si client absent)", () => {
+    const track = { approach: { first: T(11, 20).getTime(), last: T(11, 55).getTime(), count: 140, maxGapSec: 30 } };
+    const r = evaluateRide({ ...base, startedAt: T(12, 0), finishedAt: T(12, 50), track });
+    expect(r.items.map((i) => [i.key, i.ok])).toContainEqual(["POS_APPROACH", true]);
+    expect(r.items.map((i) => [i.key, i.ok])).toContainEqual(["POS_TRIP", false]);
+    expect(evaluateRide({ ...base, status: "NO_SHOW", track }).items.some((i) => i.key === "POS_TRIP")).toBe(false);
+  });
+});
+
 const prisma = new PrismaClient();
 let app: INestApplication;
 let base_: string;
@@ -85,7 +110,11 @@ async function finishedRide(d: { token: string }) {
   const b = await call("/v1/bookings", { token: p.apiKey, headers: { "idempotency-key": `k-${Math.random()}` }, body: { quoteId: q.json.quoteId, externalReference: "EV", passenger: { firstName: "Mia", lastName: "Rossi", phone: "+33666666666", language: "fr" } } });
   const rideId: string = b.json.rideId;
   expect((await call(`/driver/open-rides/${rideId}/take`, { token: d.token, body: {} })).status).toBe(201);
-  for (const a of ["en-route", "arrived", "start", "complete"]) expect((await call(`/driver/rides/${rideId}/${a}`, { token: d.token, body: {} })).status).toBe(201);
+  for (const a of ["en-route", "arrived", "start", "complete"]) {
+    expect((await call(`/driver/rides/${rideId}/${a}`, { token: d.token, body: {} })).status).toBe(201);
+    // Position envoyée pendant l'approche et le trajet (comme le téléphone toutes les 15 s).
+    if (a === "en-route" || a === "start") expect((await call("/driver/location", { token: d.token, body: { lat: 48.9, lng: 2.4 } })).status).toBe(201);
+  }
   return { rideId, partner: p, bookingId: b.json.id as string };
 }
 
@@ -102,6 +131,9 @@ describe("évaluation en fin de course", () => {
     expect(await svc.sweep()).toBe(1);
     expect(await svc.sweep()).toBe(0);
     expect(await prisma.rideEvaluation.findUniqueOrThrow({ where: { rideId } })).toMatchObject({ score: 100, grade: "EXCELLENT" });
+    const track = (await prisma.ride.findUniqueOrThrow({ where: { id: rideId } })).positionTrack as any;
+    expect([track.approach.count, track.trip.count]).toEqual([1, 1]); // compteurs seulement : aucune coordonnée gardée
+    expect(JSON.stringify(track)).not.toContain("48.9");
     expect(await prisma.notification.count({ where: { driverId: d.id, type: "RIDE_EVALUATION" } })).toBe(1);
 
     const mine = (await call("/driver/evaluations", { token: d.token })).json;
@@ -110,11 +142,11 @@ describe("évaluation en fin de course", () => {
     expect(JSON.stringify(mine)).not.toContain("rank"); // pas de classement côté chauffeur
 
     expect((await call(`/v1/bookings/${bookingId}/rating`, { token: partner.apiKey, body: { score: 2 } })).status).toBeLessThan(300);
-    expect(await prisma.rideEvaluation.findUniqueOrThrow({ where: { rideId } })).toMatchObject({ score: 80, grade: "OK" });
+    expect(await prisma.rideEvaluation.findUniqueOrThrow({ where: { rideId } })).toMatchObject({ score: 86, grade: "OK" });
     expect(await prisma.notification.count({ where: { driverId: d.id, type: "RIDE_EVALUATION" } })).toBe(1);
 
     const rank = (await call("/admin/evaluations/ranking", { admin: true })).json;
-    expect(rank.drivers[0]).toMatchObject({ rank: 1, driverId: d.id, note: 80, rides: 1 });
+    expect(rank.drivers[0]).toMatchObject({ rank: 1, driverId: d.id, note: 86, rides: 1 });
     expect((await call("/admin/evaluations/ranking", { token: d.token })).status).toBe(401);
   });
 });

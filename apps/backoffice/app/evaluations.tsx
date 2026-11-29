@@ -21,7 +21,7 @@ export function QualityRanking() {
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <h3 style={{ marginTop: 0 }}>Classement qualité ({d.windowDays} derniers jours)</h3>
-      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Note = moyenne des évaluations des courses (mission confirmée à temps, départ, arrivée à l'heure, fin sans problème, avis du voyageur). Elle fixe l'ordre d'appel des sauveteurs proches.</p>
+      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Note = moyenne des évaluations des courses (mission confirmée à temps, départ, arrivée à l'heure, position partagée pendant l'approche et le trajet, fin sans problème, avis du voyageur). Elle fixe l'ordre d'appel des sauveteurs proches.</p>
       {!d.drivers.length ? <p className="muted">Aucune course évaluée pour l'instant.</p> : (
         <table>
           <thead><tr><th>#</th><th>Chauffeur</th><th>Note</th><th>Courses</th><th>Excellentes</th><th>Sauveteur</th></tr></thead>
