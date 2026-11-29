@@ -1,3 +1,4 @@
+import { EvaluationService } from "./evaluation.service";
 import { HttpException, Inject, Injectable, Logger } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { Partner } from "@prisma/client";
@@ -37,6 +38,7 @@ export class BookingsService {
     @Inject(DispatchService) private dispatch: DispatchService,
     @Inject(WebhooksService) private webhooks: WebhooksService,
     @Inject(NotificationsService) private notif: NotificationsService,
+    @Inject(EvaluationService) private evaluations: EvaluationService,
   ) {}
 
   private async findForPartner(partner: Partner, bookingId: string): Promise<RideFull> {
@@ -119,6 +121,7 @@ export class BookingsService {
     await this.prisma.rating.upsert({ where: { rideId: ride.id }, create: { rideId: ride.id, score, comment }, update: { score, comment } });
     const agg = await this.prisma.rating.aggregate({ _avg: { score: true }, where: { ride: { driverId: ride.driverId } } });
     await this.prisma.driver.update({ where: { id: ride.driverId }, data: { rating: Math.round((agg._avg.score ?? 5) * 10) / 10 } });
+    await this.evaluations.evaluate(ride.id); // l'avis du voyageur entre dans l'évaluation de la course
     return { ok: true };
   }
 

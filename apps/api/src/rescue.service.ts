@@ -1,11 +1,13 @@
 import { HttpException, Inject, Injectable } from "@nestjs/common";
+import { EvaluationService } from "./evaluation.service";
+import { evalConfig } from "./evaluation";
 import { effectivePickup } from "./metrics";
 import { acceptanceMessage } from "./messages";
 import { DispatchService } from "./dispatch.service";
 import { NotificationsService } from "./notifications";
 import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
-import { currentWave, eliteCheck, openTo, planWaveSeconds, RESCUABLE, RESCUE, rescueAcceptedToRequester, rescueBonusCents, rescueExpiredToRequester, rescueRequestMessage } from "./rescue";
+import { currentWave, eliteCheck, openTo, planWaveSeconds, RESCUABLE, RESCUE, rescueAcceptedToRequester, rescueBonusCents, rescueExpiredToRequester, rescueOrder, rescueRequestMessage } from "./rescue";
 import { firstCompliant } from "./vehicle-rules";
 import { haversineKm } from "./zones";
 import { assertAirportBadge } from "./airport-badge";
@@ -22,6 +24,7 @@ export class RescueService {
     @Inject(WebhooksService) private webhooks: WebhooksService,
     @Inject(NotificationsService) private notif: NotificationsService,
     @Inject(PenaltiesService) private penalties: PenaltiesService,
+    @Inject(EvaluationService) private evaluations: EvaluationService,
   ) {}
 
   private async completed(driverIds: string[]) {
@@ -66,7 +69,7 @@ export class RescueService {
       include: { vehicles: true },
     });
     const done = await this.completed(cands.map((c) => c.id));
-    const out = [];
+    const out: { driverId: string; name: string; rating: number; completedRides: number; distanceKm: number | null }[] = [];
     for (const c of cands) {
       const completedRides = done.get(c.id) ?? 0;
       if (!eliteCheck({ ...c, completedRides }).listed) continue;
@@ -76,7 +79,10 @@ export class RescueService {
       const km = c.lastLat != null && c.lastLng != null ? haversineKm({ lat: c.lastLat, lng: c.lastLng }, { lat: ride.pickupLat, lng: ride.pickupLng }) : null;
       out.push({ driverId: c.id, name: initials(c), rating: c.rating, completedRides, distanceKm: km == null ? null : Math.round(km * 10) / 10 });
     }
-    return out.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9));
+    // Ordre d'appel (choix de l'utilisateur) : les sauveteurs proches d'abord, par note interne décroissante (évaluation des
+    // courses) ; puis les plus éloignés, par distance. La note ne retire personne de la liste.
+    const notes = await this.evaluations.notes(out.map((o) => o.driverId));
+    return rescueOrder(out, (id) => notes.get(id)?.note ?? null, evalConfig().rescueNearKm);
   }
 
   async request(driverId: string, rideId: string, input: { targetId?: string; reason: string }) {

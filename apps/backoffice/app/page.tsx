@@ -21,6 +21,7 @@ import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
 import { ClassChip, VehicleClassQueue } from "./vehicle-class";
 import { ExternalCoverButton, ExternalCoverReport } from "./external-cover";
+import { QualityRanking } from "./evaluations";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
@@ -477,6 +478,7 @@ function Drivers({isAdmin}:{isAdmin:boolean}) {
       <h1 className="title">Chauffeurs</h1>
       {isAdmin&&<DriverAuthCosts/>}
       <VehicleClassQueue isAdmin={isAdmin} />
+      <QualityRanking />
       {(drivers.error || msg) && <div className="card redbg">{drivers.error || msg}</div>}
       <div className="grid">
         {drivers.data?.map((d) => (

@@ -16,6 +16,7 @@ import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoard
 import { useFetch } from "./useFetch";
 import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
 import { IntentCard, TargetBar } from "./intent";
+import { EvaluationsCard } from "./evaluations";
 import { LoopCard } from "./loop";
 import { QueueCard } from "./queue";
 
@@ -87,6 +88,9 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       <ThemePickerButton onPress={onChooseTheme} />
 
       <PushCard />
+
+      {/* Évaluation des courses : note interne et détail de ses propres courses. */}
+      <EvaluationsCard />
 
       {/* CliCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
       <IntentCard notify={notify} />

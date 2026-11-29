@@ -31,6 +31,16 @@ export function eliteCheck(d: EliteInput): EliteCheck {
   return { eligible, listed: eligible && d.rescueOptIn, criteria };
 }
 
+/**
+ * Ordre d'appel des sauveteurs (choix de l'utilisateur) : ceux à moins de `nearKm` du départ d'abord, par note interne décroissante
+ * (évaluation des courses ; sans note = après les notés), puis les plus éloignés par distance. Personne n'est retiré de la liste.
+ */
+export function rescueOrder<T extends { driverId: string; distanceKm: number | null }>(list: T[], noteOf: (driverId: string) => number | null, nearKm: number): T[] {
+  const near = (o: T) => o.distanceKm != null && o.distanceKm <= nearKm;
+  const note = (o: T) => noteOf(o.driverId) ?? -1;
+  return [...list].sort((a, b) => Number(near(b)) - Number(near(a)) || (near(a) ? note(b) - note(a) : 0) || (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9));
+}
+
 /** Prime effective : plafonnée par la commission restante, pour que la plateforme ne vende jamais à perte. */
 export const rescueBonusCents = (commissionCents: number) => Math.max(0, Math.min(RESCUE.bonusCents, commissionCents));
 

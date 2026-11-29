@@ -219,6 +219,7 @@ model Driver {
   pushDevices    PushDevice[]
   DriverIntent   DriverIntent[]
   QueueEntry     QueueEntry[]
+  evaluations    RideEvaluation[]
 }
 
 model Vehicle {
@@ -398,6 +399,7 @@ model Ride {
 
   supportTickets SupportTicket[]
   externalCover  ExternalCover?
+  evaluation     RideEvaluation?
 
   @@index([status, pickupAt])
   @@index([driverId, pickupAt])
@@ -1369,4 +1371,22 @@ model QueueEntry {
   joinedAt DateTime @default(now())
 
   @@index([zone, joinedAt])
+}
+
+/// Évaluation d'une course terminée (evaluation.ts) : points mesurés par le serveur, note 0–100, niveau. Visible par le chauffeur
+/// concerné (ses courses) et par la tour ; sert à l'ordre d'appel des sauveteurs, jamais à une sanction automatique.
+model RideEvaluation {
+  id         String    @id @default(uuid())
+  rideId     String    @unique
+  ride       Ride      @relation(fields: [rideId], references: [id])
+  driverId   String
+  driver     Driver    @relation(fields: [driverId], references: [id])
+  score      Int
+  grade      String
+  items      Json
+  messagedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([driverId, createdAt])
 }

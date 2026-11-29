@@ -23,6 +23,7 @@ import { DriverLoopController } from "./loop.controller";
 import { AdminQueueController, DriverQueueController, QueueService } from "./queue";
 import { FlightAwareController, FlightAwareService } from "./flightaware";
 import { AdminVehicleClassController, CompanyVehicleClassController } from "./vehicle-class.controller";
+import { AdminEvaluationController, DriverEvaluationController, EvaluationService } from "./evaluation.service";
 import { AdminExternalCoverController, ExternalCoverService } from "./external-cover";
 import { AdminChannelsController } from "./channels.controller";
 import { OtpService } from "./otp.service";
@@ -80,6 +81,7 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
     @Inject(ErrorReporter) private reporter: ErrorReporter,
     @Inject(ShieldService) private shield: ShieldService,
     @Inject(QueueService) private queue: QueueService,
+    @Inject(EvaluationService) private evaluations: EvaluationService,
   ) {}
   onModuleInit() {
     if (process.env.DISABLE_WORKERS === "1") return;
@@ -90,6 +92,7 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
         await this.queue.sweep(); // avant le dispatch : la file passe avant l'alerte « course immédiate »
         await this.dispatch.sweep();
         await this.shield.sweep();
+        await this.evaluations.sweep();
         await this.rescue.sweep();
         await this.identity.sweep();
         await this.identity.spotSweep();
@@ -114,7 +117,7 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
 
 @Module({
   // Ordre : les routes de preuves (driver/rides/:id/proofs) passent avant la route générique des actions de mission (driver/rides/:id/:action).
-  controllers: [AdminExternalCoverController, AdminVehicleClassController, CompanyVehicleClassController, DriverQueueController, AdminQueueController, DriverLoopController, FlightAwareController, DriverIntentController, AdminChannelsController, PushConfigController, DemoDataController, HotelPortalController, AdminRideImportController, DriverAuthController, AdminDriverAuthController, SupportController, CrmCommsController, CrmDealsController, CrmController, HealthController, PublicBookingController, AdminHostedController, CompanyPoolController, PartnerCarbonController, AdminCarbonController, DriverSwapController, TrackLostItemController, DriverLostItemController, AdminLostItemController, PartnerProofController, PartnerReliabilityController, DriverProofController, PartnerController, DriverController, AdminController, AdminRescueController, RescueController, EarningsController, IncidentController, AdminIncidentController, CompanyController, TrackingController, AuthController, ApplyController, AdminRecruitmentController, DriverReferralController, AdminProofController, ClientErrorController, DriverMeetingPointController, AdminMeetingPointController, AdminReliabilityController],
-  providers: [ExternalCoverService, DemoDataService, HotelPortalService, RideImportService, GeocodeService, PrismaService, QuotesService, BookingsService, DispatchService, RescueService, PenaltiesService, IdentityService, DeadlinesService, EarningsService, IncidentService, RecruitmentService, ProofService, MeetingPointService, ReliabilityService, SwapService, LostItemService, HostedService, PoolService, CarbonService, ErrorReporter, { provide: APP_FILTER, useClass: AllExceptionsFilter }, WebhooksService, NotificationsService, PushService, ShieldService, FlightAwareService, QueueService, EmailService, FlightsService, PerformanceService, RoutingService, AuthService, DriverAuthService, OtpService, SmsService, WorkersService, PartnerGuard, AdminGuard, DriverGuard, CompanyGuard],
+  controllers: [DriverEvaluationController, AdminEvaluationController, AdminExternalCoverController, AdminVehicleClassController, CompanyVehicleClassController, DriverQueueController, AdminQueueController, DriverLoopController, FlightAwareController, DriverIntentController, AdminChannelsController, PushConfigController, DemoDataController, HotelPortalController, AdminRideImportController, DriverAuthController, AdminDriverAuthController, SupportController, CrmCommsController, CrmDealsController, CrmController, HealthController, PublicBookingController, AdminHostedController, CompanyPoolController, PartnerCarbonController, AdminCarbonController, DriverSwapController, TrackLostItemController, DriverLostItemController, AdminLostItemController, PartnerProofController, PartnerReliabilityController, DriverProofController, PartnerController, DriverController, AdminController, AdminRescueController, RescueController, EarningsController, IncidentController, AdminIncidentController, CompanyController, TrackingController, AuthController, ApplyController, AdminRecruitmentController, DriverReferralController, AdminProofController, ClientErrorController, DriverMeetingPointController, AdminMeetingPointController, AdminReliabilityController],
+  providers: [EvaluationService, ExternalCoverService, DemoDataService, HotelPortalService, RideImportService, GeocodeService, PrismaService, QuotesService, BookingsService, DispatchService, RescueService, PenaltiesService, IdentityService, DeadlinesService, EarningsService, IncidentService, RecruitmentService, ProofService, MeetingPointService, ReliabilityService, SwapService, LostItemService, HostedService, PoolService, CarbonService, ErrorReporter, { provide: APP_FILTER, useClass: AllExceptionsFilter }, WebhooksService, NotificationsService, PushService, ShieldService, FlightAwareService, QueueService, EmailService, FlightsService, PerformanceService, RoutingService, AuthService, DriverAuthService, OtpService, SmsService, WorkersService, PartnerGuard, AdminGuard, DriverGuard, CompanyGuard],
 })
 export class AppModule {}
