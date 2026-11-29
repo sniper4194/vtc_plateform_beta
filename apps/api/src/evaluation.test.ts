@@ -16,14 +16,14 @@ describe("évaluation d'une course (règles)", () => {
     const r = evaluateRide(base);
     expect(r).toMatchObject({ score: 100, grade: "EXCELLENT" });
     expect(r.items.map((i) => i.key)).toEqual(["SEEN", "EN_ROUTE", "ON_TIME", "CLEAN"]); // pas d'avis du voyageur : non compté
-    expect(evaluationMessage(42, r).title).toBe("Bravo · R-42");
+    expect(evaluationMessage(42, r).title).toBe("★★★ R-42");
   });
   it("mission vue trop tard et retard : à revoir, conseils fermes", () => {
     const r = evaluateRide({ ...base, ackAt: T(11, 40), enRouteAt: T(11, 50), arrivedAt: T(12, 30) });
     expect(r.items.filter((i) => !i.ok).map((i) => i.key)).toEqual(["SEEN", "EN_ROUTE", "ON_TIME"]);
     expect(r).toMatchObject({ score: 25, grade: "TO_REVIEW" });
     const m = evaluationMessage(42, r);
-    expect(m.title).toBe("Mission R-42 à revoir");
+    expect(m.title).toBe("★☆☆ R-42 : à reprendre");
     expect(m.body).toContain("Ouvrez l'Agenda");
   });
   it("mission attribuée au dernier moment : délai de grâce pour la voir et partir", () => {
@@ -59,7 +59,7 @@ describe("position partagée pendant l'approche et le trajet", () => {
     const s = T(11, 20), e = T(11, 50);
     const steady = { first: s.getTime() + 20_000, last: e.getTime() - 30_000, count: 120, maxGapSec: 40 };
     expect(phaseShared(s, e, steady, 3).ok).toBe(true);
-    expect(phaseShared(s, e, { ...steady, maxGapSec: 600 }, 3)).toMatchObject({ ok: false, detail: expect.stringContaining("10 min sans position") });
+    expect(phaseShared(s, e, { ...steady, maxGapSec: 600 }, 3)).toMatchObject({ ok: false, detail: expect.stringContaining("10 min sans signal") });
     expect(phaseShared(s, e, { ...steady, last: e.getTime() - 15 * 60_000 }, 3).ok).toBe(false); // application fermée avant la fin
     expect(phaseShared(s, e, undefined, 3).ok).toBe(false);
     expect(phaseShared(T(11, 20), T(11, 22), undefined, 3).ok).toBe(true);
@@ -138,7 +138,8 @@ describe("évaluation en fin de course", () => {
 
     const mine = (await call("/driver/evaluations", { token: d.token })).json;
     expect(mine).toMatchObject({ note: 100, rides: 1 });
-    expect(mine.last[0]).toMatchObject({ rideId, gradeLabel: "Excellente" });
+    expect(mine.last[0]).toMatchObject({ rideId, gradeLabel: "★★★", stars: 3 });
+    expect(mine.last[0].stamps.map((x: any) => x.key)).toEqual(["HORAIRE", "SUIVI", "CLIENT"]);
     expect(JSON.stringify(mine)).not.toContain("rank"); // pas de classement côté chauffeur
 
     expect((await call(`/v1/bookings/${bookingId}/rating`, { token: partner.apiKey, body: { score: 2 } })).status).toBeLessThan(300);

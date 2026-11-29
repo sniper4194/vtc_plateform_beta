@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Injectable, Logger, Param, Req, UseGuards } from "@nestjs/common";
-import { evalConfig, evaluateRide, evaluationMessage, GRADE_LABEL, type Grade, type PositionTrack } from "./evaluation";
+import { ADVICE, ITEM_LABEL, evalConfig, evaluateRide, evaluationMessage, GRADE_LABEL, STAMP_OF, stamps, STARS, type EvalItem, type EvalKey, type Grade, type PositionTrack } from "./evaluation";
 import { NotificationsService } from "./notifications";
 import { PrismaService } from "./prisma";
 import { AdminGuard, DriverGuard } from "./security";
@@ -86,12 +86,15 @@ export class EvaluationService {
 
   async listFor(driverId: string, take = 20) {
     const rows = await this.prisma.rideEvaluation.findMany({
-      where: { driverId }, orderBy: { createdAt: "desc" }, take,
+      where: { driverId }, orderBy: { ride: { pickupAt: "desc" } }, take, // la course la plus récente en premier
       include: { ride: { select: { ref: true, pickupAt: true, pickupAddress: true, dropoffAddress: true } } },
     });
     return rows.map((e) => ({
       rideId: e.rideId, ref: e.ride.ref, pickupAt: e.ride.pickupAt, pickup: e.ride.pickupAddress, dropoff: e.ride.dropoffAddress,
-      score: e.score, grade: e.grade, gradeLabel: GRADE_LABEL[e.grade as Grade] ?? e.grade, items: e.items,
+      score: e.score, grade: e.grade, gradeLabel: GRADE_LABEL[e.grade as Grade] ?? e.grade, stars: STARS[e.grade as Grade] ?? 1,
+      stamps: stamps(e.items as unknown as EvalItem[]),
+      // Chaque point rangé sous son tampon ; conseil pour ceux qui sont manqués.
+      items: (e.items as unknown as EvalItem[]).map((i) => ({ ...i, label: ITEM_LABEL[i.key as EvalKey] ?? i.label, stamp: STAMP_OF[i.key as EvalKey], ...(i.ok ? {} : { advice: ADVICE[i.key as EvalKey] }) })),
     }));
   }
 
