@@ -23,6 +23,7 @@ import { DriverAuthService } from "./driver-auth.service";
 import { LIVE_STATUSES } from "./live-position";
 import { PushService } from "./push";
 import { immediateWindowMin } from "./dispatch.service";
+import { intentMatch } from "./intent";
 
 const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
 
@@ -323,6 +324,8 @@ export class DriverController {
     const planned = this.dispatch.planned(mine);
     const win = immediateWindowMin();
     const rides = await this.dispatch.openRidesFor(req.driverId, now);
+    // CliCab Intent : mise en avant seulement (ni filtre ni ordre imposé par le dispatch).
+    const intent = await this.prisma.driverIntent.findUnique({ where: { driverId: req.driverId } });
     // CliCab Shield : accusé de réception, les offres qui lui sont adressées viennent de s'afficher.
     await this.prisma.dispatchOffer.updateMany({ where: { driverId: req.driverId, status: "PENDING", seenAt: null }, data: { seenAt: now } });
     return {
@@ -334,6 +337,7 @@ export class DriverController {
           rideId: r.id, offerId: offer?.id ?? null,
           secondsLeft: offer ? Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)) : null,
           minutesToPickup, immediate: win > 0 && minutesToPickup <= win,
+          intent: intentMatch(intent, r),
           ...this.rideCard(r, me, planned, now),
         };
       }),

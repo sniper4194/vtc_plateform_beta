@@ -15,6 +15,7 @@ import { Btn, Card, Chip, Cond, Display, Fuse, HoldButton, Script, Slab, Sticker
 import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoardPayment";
 import { useFetch } from "./useFetch";
 import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
+import { IntentCard, TargetBar } from "./intent";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -84,6 +85,9 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       <ThemePickerButton onPress={onChooseTheme} />
 
       <PushCard />
+
+      {/* CliCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
+      <IntentCard notify={notify} />
 
       {/* Équipements : simple déclaration du chauffeur ; seuls les chauffeurs équipés reçoivent les courses qui en ont besoin. */}
       <Card>
@@ -319,7 +323,7 @@ export function Radar({ notify }: { notify: Notify }) {
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={open.reload} tintColor={c.cream} />}
-        ListHeaderComponent={<SwapBoard notify={notify} />}
+        ListHeaderComponent={<><TargetBar /><SwapBoard notify={notify} /></>}
         renderSectionHeader={({ section }) => section.immediate
           ? <View style={{ backgroundColor: c.red, borderWidth: 3, borderColor: c.ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, marginTop: 14, marginBottom: 6 }}>
               <Slab size={15} color={c.cream} shadow={null}>⚡ {section.title}</Slab>
@@ -338,7 +342,8 @@ export function Radar({ notify }: { notify: Notify }) {
           const expanded = expandedId === o.rideId;
           const badge = o.immediate
             ? <Chip label={`dans ${Math.max(0, o.minutesToPickup)} min`} color={c.red} text={c.cream} />
-            : hasOffer && left > 0 ? <Chip label={countdown(left)} color={left < 60 ? c.red : c.cream} text={left < 60 ? c.cream : c.ink} /> : null;
+            : hasOffer && left > 0 ? <Chip label={countdown(left)} color={left < 60 ? c.red : c.cream} text={left < 60 ? c.cream : c.ink} />
+            : o.intent?.forYou ? <Chip label="★ Pour vous" color={c.yel} /> : null;
           return (
             <Row
               time={timeOf(o.pickupAt)} dist={o.pickupDistanceKm} category={o.category}
@@ -348,6 +353,7 @@ export function Radar({ notify }: { notify: Notify }) {
             >
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                 <Chip label={`≈ ${eurShort(o.netPerHourCents)}/h`} color={c.yel} />
+                {o.intent?.forYou ? <Chip label={`★ Pour vous : ${o.intent.reasons.join(", ")}`} color={c.yel} /> : null}
                 {o.range && <Chip label={o.range} color={rangeColor(o.range) ?? c.cream} text={/Hôtel/.test(o.range) ? c.ink : c.cream} />}
                 {(o.instructions ?? []).map((l: string) => <Chip key={l} label={`ℹ ${l}`} color={c.cream} />)}
                 {needLabels(o.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/CliCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}

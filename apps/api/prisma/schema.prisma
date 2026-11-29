@@ -212,6 +212,7 @@ model Driver {
   authDevices    DriverDevice[]
   authSessions   DriverSession[]
   pushDevices    PushDevice[]
+  DriverIntent   DriverIntent[]
 }
 
 model Vehicle {
@@ -1281,4 +1282,21 @@ model PartnerContract {
 
   @@unique([partnerId, version])
   @@index([partnerId, validFrom])
+}
+
+/// CliCab Intent (document 04) : préférences déclarées volontairement par le chauffeur, effaçables. Elles mettent en avant
+/// des courses dans son Radar ; elles ne filtrent rien, ne changent pas le dispatch et ne servent jamais à sanctionner.
+model DriverIntent {
+  driverId         String   @id
+  driver           Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  /// Horaires de travail souhaités, « HH:MM » heure de Paris (fin < début = de nuit).
+  startTime        String?
+  endTime          String?
+  /// Zone où il souhaite finir sa journée (code de zone : PARIS, CDG, ORLY…).
+  endZone          String?
+  /// Types de courses préférés : AIRPORT, STATION, CITY.
+  kinds            String[]
+  /// Objectif de chiffre d'affaires net du jour, en centimes (indicatif, jamais garanti).
+  dailyTargetCents Int?
+  updatedAt        DateTime @updatedAt
 }
