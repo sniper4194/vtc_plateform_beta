@@ -1,4 +1,5 @@
 import { HttpException, Inject, Injectable } from "@nestjs/common";
+import { demoDriverCode } from "./demo-data";
 import { createHmac, randomInt } from "node:crypto";
 import { normalizePhone } from "./phone";
 import { PrismaService } from "./prisma";
@@ -68,6 +69,10 @@ export class OtpService {
     if (!phone) throw fail();
     this.throttleIp(ip, now.getTime());
     const driver = await this.prisma.driver.findUnique({ where: { phone }, select: { id: true } });
+
+    // Serveur de TEST seulement : code d'essai des chauffeurs fictifs (+44 7700 900…), affiché dans la tour (choix de l'utilisateur).
+    const demo = driver ? await demoDriverCode(this.prisma, phone) : null;
+    if (demo && safeEqual(code.trim(), demo)) return driver!.id;
 
     // Code de développement : jamais en production (refusé aussi au démarrage), uniquement s'il est défini explicitement.
     const dev = process.env.DRIVER_DEV_OTP;
