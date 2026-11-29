@@ -283,6 +283,30 @@ export class DispatchService {
   }
 
   /**
+   * CliCab Loop : prendre un enchaînement en une seule opération, tout ou rien (« réservation atomique », document 04).
+   * Chaque course passe par les mêmes contrôles que « Je prends » ; le contrôle de chevauchement voit les courses déjà prises
+   * dans la même opération. Si une seule échoue (déjà attribuée, conflit…), aucune n'est prise.
+   */
+  async takeMany(driverId: string, rideIds: string[]) {
+    const ordered = await this.prisma.ride.findMany({ where: { id: { in: rideIds } }, orderBy: { pickupAt: "asc" }, select: { id: true, ref: true } });
+    if (ordered.length !== rideIds.length) throw new HttpException("Course introuvable", 404);
+    await this.prisma.$transaction(async (tx) => {
+      const driver = await tx.driver.findUnique({ where: { id: driverId }, select: { status: true } });
+      if (driver?.status !== "ACTIVE") throw new HttpException("Compte non actif", 403);
+      for (const { id, ref } of ordered) {
+        const ride = await tx.ride.findUniqueOrThrow({ where: { id } });
+        const refused = await tx.dispatchOffer.findFirst({ where: { rideId: id, driverId, status: "DECLINED" }, select: { id: true } })
+          ?? await tx.rideEvent.findFirst({ where: { rideId: id, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
+        if (refused) throw new HttpException(`R-${ref} : vous avez déjà refusé ou rendu cette course`, 409);
+        if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException(`R-${ref} vient d'être prise : enchaînement non pris, rien n'a changé`, 409);
+        try { await this.claim(tx, ride, driverId, `driver:${driverId}`); }
+        catch (e: any) { throw new HttpException(`R-${ref} : ${e?.message ?? e} (enchaînement non pris, rien n'a changé)`, e?.status ?? 409); }
+      }
+    }, { timeout: 20_000 });
+    for (const { id } of ordered) await this.confirmToDriver(driverId, id, false);
+  }
+
+  /**
    * Course immédiate : sans chauffeur à moins de IMMEDIATE_WINDOW_MIN du rendez-vous, elle sonne une fois chez tous les
    * chauffeurs en ligne qui peuvent la faire (choix de l'utilisateur), sans limite de nombre. Le premier qui la prend l'a.
    */
