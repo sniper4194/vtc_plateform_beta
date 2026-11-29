@@ -145,6 +145,8 @@ jobs:
           IDENTITY_SPOT: "0"
           VEHICLE_RULES: "0"
           CORS_ORIGINS: "*"
+          # Recentrage CliCab Trip : même réglage que le serveur (docker-compose VPS) ; sans lui, Trip est figé (refus par défaut).
+          SERVICE_CLICAB_TRIP_ENABLED: "true"
         run: |
           nohup node dist/main.js > ../../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done

@@ -45,7 +45,8 @@ try { await call("/admin/users", { body: { email: EMAIL, name: "Administrateur",
 catch (e) { if (e.status === 409) ok(`compte administrateur déjà présent : ${EMAIL}`); else throw e; }
 
 // 3. Partenaire de test
-const partner = await call("/admin/partners", { body: { name: "Partenaire de test" } });
+// Partenaire « Trip » : pendant le recentrage, seul CliCab Trip accepte des réservations.
+const partner = await call("/admin/partners", { body: { name: "Partenaire de test", trip: true } });
 ok("partenaire de test créé");
 
 // 4. Chauffeur à votre numéro (repris s'il existe déjà : le script peut être relancé après un échec)
