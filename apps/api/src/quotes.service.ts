@@ -34,6 +34,30 @@ export function matchZones(from: string[], to: string[], flat: FlatRate[], categ
   return { fromZone: from[0], toZone: to[0] };
 }
 
+/**
+ * Grille enregistrée en base (seed, serveur de test) : une catégorie ajoutée depuis (ex. Prestige) n'y figure pas. Sans fusion,
+ * son coefficient manquait et le devis plantait (prix NaN, erreur 500 constatée le 29/11/2026). Les valeurs enregistrées
+ * gardent la priorité ; seules les catégories absentes reprennent la valeur par défaut.
+ */
+export function mergePricing(stored: unknown): PricingConfig {
+  if (!stored || typeof stored !== "object") return DEFAULT_PRICING;
+  const s = stored as Partial<PricingConfig>;
+  return {
+    ...DEFAULT_PRICING, ...s,
+    categoryMultiplier: { ...DEFAULT_PRICING.categoryMultiplier, ...(s.categoryMultiplier ?? {}) },
+    categoryCommissionAdjust: { ...DEFAULT_PRICING.categoryCommissionAdjust, ...(s.categoryCommissionAdjust ?? {}) },
+  };
+}
+
+/** Forfaits enregistrés : une catégorie absente reprend le forfait par défaut du même trajet, s'il existe. */
+export function mergeFlats(rows: { id: string; fromZone: string; toZone: string; bidirectional: boolean; prices: unknown }[]): FlatRate[] {
+  if (!rows.length) return DEFAULT_FLAT_RATES;
+  return rows.map((f) => {
+    const def = DEFAULT_FLAT_RATES.find((d) => (d.fromZone === f.fromZone && d.toZone === f.toZone) || (d.bidirectional && d.fromZone === f.toZone && d.toZone === f.fromZone));
+    return { id: f.id, fromZone: f.fromZone, toZone: f.toZone, bidirectional: f.bidirectional, prices: { ...(def?.prices ?? {}), ...((f.prices as object) ?? {}) } as FlatRate["prices"] };
+  });
+}
+
 @Injectable()
 export class QuotesService {
   constructor(
@@ -46,12 +70,7 @@ export class QuotesService {
       this.prisma.pricingRuleSet.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } }),
       this.prisma.flatRate.findMany(),
     ]);
-    return {
-      cfg: rules ? { ...DEFAULT_PRICING, ...(rules.config as object) } : DEFAULT_PRICING,
-      flat: flats.length
-        ? flats.map((f) => ({ id: f.id, fromZone: f.fromZone, toZone: f.toZone, bidirectional: f.bidirectional, prices: f.prices as any }))
-        : DEFAULT_FLAT_RATES,
-    };
+    return { cfg: mergePricing(rules?.config), flat: mergeFlats(flats) };
   }
 
   async create(partner: Partner, req: QuoteRequest) {

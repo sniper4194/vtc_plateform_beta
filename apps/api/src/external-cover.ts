@@ -9,6 +9,7 @@ import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
 import { AdminGuard, AdminOnly, type AdminIdentity } from "./security";
 import { WebhooksService } from "./webhooks.service";
+import { sosSteps } from "./sos";
 
 /**
  * Secours externe (choix de l'utilisateur, nov. 2026) : quand aucun chauffeur CliCab ne peut honorer une course, la tour commande
@@ -47,6 +48,28 @@ export class ExternalCoverService {
     @Inject(WebhooksService) private webhooks: WebhooksService,
   ) {}
 
+  /** Verrou SOS (sos.ts) : étapes faites ou non pour cette course. */
+  async gate(rideId: string, now = new Date()) {
+    const ride = await this.prisma.ride.findUnique({ where: { id: rideId }, include: { events: { select: { type: true, payload: true } } } });
+    if (!ride) throw new HttpException("Course introuvable", 404);
+    return sosSteps(ride, now);
+  }
+
+  /** Déclaration du dispatcheur : chauffeurs CliCab appelés (nombre), ou chauffeur attribué injoignable. Tracée à son nom. */
+  async declare(rideId: string, admin: AdminIdentity, body: unknown) {
+    const b = parse(z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("CALLS"), count: z.number().int().min(1).max(100), note: z.string().trim().max(300).optional() }).strict(),
+      z.object({ kind: z.literal("UNREACHABLE"), note: z.string().trim().min(3).max(300) }).strict(),
+    ]), body);
+    const ride = await this.prisma.ride.findUnique({ where: { id: rideId }, select: { status: true, driverId: true } });
+    if (!ride) throw new HttpException("Course introuvable", 404);
+    if (b.kind === "CALLS" && ride.status !== "DISPATCHING") throw new HttpException("Les appels se déclarent sur une course sans chauffeur", 409);
+    if (b.kind === "UNREACHABLE" && (!ride.driverId || !["ASSIGNED", "EN_ROUTE", "ARRIVED"].includes(ride.status))) throw new HttpException("Aucun chauffeur attribué à cette course", 409);
+    const payload = b.kind === "CALLS" ? { count: b.count, note: b.note ?? null } : { driverId: ride.driverId, note: b.note };
+    await this.prisma.rideEvent.create({ data: { rideId, type: b.kind === "CALLS" ? "sos.calls_declared" : "sos.driver_unreachable", actor: admin.actor, payload } });
+    return this.gate(rideId);
+  }
+
   /** Chauffeurs qui peuvent être désignés fautifs : celui qui a la mission, et ceux qui l'ont rendue (pénalité non annulée). */
   async suspects(rideId: string) {
     const ride = await this.prisma.ride.findUnique({ where: { id: rideId }, include: { driver: true } });
@@ -57,7 +80,7 @@ export class ExternalCoverService {
       list.push({ driverId: ride.driver.id, name: `${ride.driver.firstName} ${ride.driver.lastName}`, why: "a la mission et ne l'assure pas", scaleCents: giveBackPenaltyCents(ride.driverNetCents, minutesBefore(ride)) });
     for (const p of pens) if (!list.some((x) => x.driverId === p.driverId))
       list.push({ driverId: p.driverId, name: `${p.driver.firstName} ${p.driver.lastName}`, why: "a rendu la mission", scaleCents: p.amountCents });
-    return { status: ride.status, originalNetCents: ride.driverNetCents, suspects: list, providers: PROVIDER_LABEL };
+    return { status: ride.status, originalNetCents: ride.driverNetCents, suspects: list, providers: PROVIDER_LABEL, gate: await this.gate(rideId) };
   }
 
   async record(rideId: string, admin: AdminIdentity, body: unknown) {
@@ -68,6 +91,9 @@ export class ExternalCoverService {
       if (!ride) throw new HttpException("Course introuvable", 404);
       if (ride.externalCover) throw new HttpException("Un secours est déjà enregistré pour cette course", 409);
       if (!(OPEN as readonly string[]).includes(ride.status)) throw new HttpException(`Secours impossible : course à l'étape ${ride.status}`, 409);
+      // Verrou SOS : vérifié ici aussi (le bouton grisé de la tour ne suffit pas).
+      const g = sosSteps({ ...ride, events: await tx.rideEvent.findMany({ where: { rideId }, select: { type: true, payload: true } }) });
+      if (!g.unlocked) throw new HttpException({ message: `SOS verrouillé : ${g.steps.filter((x) => !x.done).map((x) => x.label).join(" ; ")}`, missing: g.steps.filter((x) => !x.done).map((x) => x.key) }, 409);
       const originalNetCents = ride.driverNetCents;
       let cap: number | null = null, penaltyId: string | null = null, scaleCents: number | null = null;
       if (b.faultDriverId) {
@@ -144,6 +170,9 @@ export class AdminExternalCoverController {
 
   @Get("rides/:id/cover")
   suspects(@Param("id") id: string) { return this.covers.suspects(id); }
+
+  @Post("rides/:id/sos/declare")
+  declare(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) { return this.covers.declare(id, req.admin, body); }
 
   @Post("rides/:id/cover")
   @AdminOnly()
