@@ -9,6 +9,7 @@ import { parse } from "./http";
 import { PrismaService } from "./prisma";
 import { QuotesService } from "./quotes.service";
 import { AdminGuard, AdminOnly } from "./security";
+import { RequireService } from "./services";
 
 /**
  * Page de réservation clé en main. Pourquoi : beaucoup de petits hôtels et agences n'ont personne pour brancher une API.
@@ -152,6 +153,7 @@ export class HostedService {
 
 /** Public, sans compte : limité par adresse IP (devis et réservations). */
 @Controller("public/book")
+@RequireService("B2C")
 export class PublicBookingController {
   private limiter = new SlidingLimiter();
   constructor(@Inject(HostedService) private svc: HostedService) {}
@@ -165,6 +167,7 @@ export class PublicBookingController {
 
 @Controller("admin/partners")
 @UseGuards(AdminGuard)
+@RequireService("B2C", { writesOnly: true })
 export class AdminHostedController {
   constructor(@Inject(HostedService) private svc: HostedService) {}
   @Get() list() { return this.svc.list(); }

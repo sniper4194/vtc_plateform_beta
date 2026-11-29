@@ -9,6 +9,7 @@ import { CompanyGuard } from "./security";
 import { SwapService } from "./swap";
 import { firstCompliant } from "./vehicle-rules";
 import { WebhooksService } from "./webhooks.service";
+import { RequireService } from "./services";
 
 /**
  * Mise en commun entre sociétés. Pourquoi : une société débordée ne rend pas la mission au dispatch (pénalité, incertitude) ;
@@ -118,6 +119,7 @@ export class PoolService {
 
 @Controller("company/pool")
 @UseGuards(CompanyGuard)
+@RequireService("MARKETPLACE", { writesOnly: true })
 export class CompanyPoolController {
   constructor(@Inject(PoolService) private svc: PoolService) {}
   @Get() board(@Req() req: any) { return this.svc.board(req.company.id); }

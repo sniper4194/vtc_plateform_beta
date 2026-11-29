@@ -6,6 +6,7 @@ import { LEVELS } from "./recruitment";
 import { RecruitmentService } from "./recruitment.service";
 import { phoneField } from "./schemas";
 import { AdminGuard, AdminOnly, DriverGuard } from "./security";
+import { RequireService } from "./services";
 
 const ApplySchema = z.object({
   firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80),
@@ -18,6 +19,7 @@ const ApplySchema = z.object({
 
 /** Dépôt de candidature : public, donc limité par adresse IP (5 par heure) et sans aucune information sur les codes existants. */
 @Controller("apply")
+@RequireService("DRIVER_OPEN_SIGNUP", { writesOnly: true })
 export class ApplyController {
   constructor(@Inject(RecruitmentService) private svc: RecruitmentService) {}
   private limiter = new SlidingLimiter();
@@ -47,7 +49,7 @@ export class AdminRecruitmentController {
   @Get() list(@Query("status") status?: string) { return this.svc.list(status); }
   @Get("codes") codes() { return this.svc.adminCodes(); }
   @Get("tree") tree() { return this.svc.tree(); }
-  @Post("codes") founder(@Req() req: any, @Body() body: unknown) {
+  @Post("codes") @RequireService("LOYALTY") founder(@Req() req: any, @Body() body: unknown) {
     const b = parse(z.object({ label: z.string().trim().min(2).max(80), count: z.number().int().min(1).max(50).default(1), maxUses: z.number().int().min(1).max(20).default(1) }), body);
     return this.svc.createFounderCodes(req.admin.actor, b.label, b.count, b.maxUses);
   }
@@ -67,6 +69,7 @@ export class AdminRecruitmentController {
 
 @Controller("driver/referral")
 @UseGuards(DriverGuard)
+@RequireService("LOYALTY", { writesOnly: true })
 export class DriverReferralController {
   constructor(@Inject(RecruitmentService) private svc: RecruitmentService) {}
   @Get() mine(@Req() req: any) { return this.svc.driverCodes(req.driverId); }

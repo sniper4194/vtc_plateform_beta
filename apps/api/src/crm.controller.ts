@@ -4,11 +4,13 @@ import { PrismaService } from "./prisma";
 import { AdminGuard, AdminOnly } from "./security";
 import { parse } from "./http";
 import { accountSchema, interactionSchema, listSchema, activitySchema, completeFollowUpSchema } from "./crm.schemas";
+import { RequireService } from "./services";
 
 const partnerSelect = { id: true, name: true, active: true, _count: { select: { bookings: true } } } as const;
 @Controller("admin/crm")
 @UseGuards(AdminGuard)
 @AdminOnly()
+@RequireService("CRM", { writesOnly: true })
 export class CrmController {
   constructor(@Inject(PrismaService) private prisma: PrismaService) {}
 

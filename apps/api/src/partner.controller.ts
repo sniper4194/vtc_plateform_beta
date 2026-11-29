@@ -6,6 +6,7 @@ import { RatingSchema } from "./schemas";
 import { QuotesService } from "./quotes.service";
 import { PartnerGuard } from "./security";
 import { PrismaService } from "./prisma";
+import { assertPartnerService } from "./services";
 
 @Controller()
 export class HealthController {
@@ -39,11 +40,13 @@ export class PartnerController {
 
   @Post("quotes")
   quote(@Req() req: any, @Body() body: unknown) {
+    assertPartnerService(req.partner, "POST /v1/quotes");
     return this.quotes.create(req.partner, parse(QuoteRequestSchema, body));
   }
 
   @Post("bookings")
   async book(@Req() req: any, @Res({ passthrough: true }) res: any, @Headers("idempotency-key") key: string | undefined, @Body() body: unknown) {
+    assertPartnerService(req.partner, "POST /v1/bookings");
     if (!key || key.length > 100) throw new HttpException("En-tête Idempotency-Key requis (≤ 100 caractères)", 400);
     const r = await this.bookings.create(req.partner, key, parse(BookingRequestSchema, body), req.sandbox);
     res.status(r.created ? 201 : 200);

@@ -8,6 +8,7 @@ import { AlarmButton, useAlarm } from "./alarm";
 import { Reliability } from "./reliability";
 import { Carbon } from "./carbon";
 import { HostedPages } from "./hosted";
+import { FrozenModules, useServices } from "./services";
 import { LostItems } from "./lost-items";
 import { RideImports } from "./imports";
 import { LiveMap } from "./live-map";
@@ -589,6 +590,7 @@ function Companies() {
 }
 
 function Team() {
+  const frozen = <FrozenModules />;
   const users = useLoad<any[]>("/admin/users", 15000);
   const [f, setF] = useState({ email: "", name: "", role: "DISPATCHER", password: "" });
   const [err, setErr] = useState("");
@@ -605,6 +607,7 @@ function Team() {
   return (
     <>
       <h1 className="title">Équipe</h1>
+      {frozen}
       <form className="card yel" onSubmit={add}>
         <h3>Nouveau compte</h3>
         <div className="row">
@@ -664,6 +667,7 @@ function Account({ user }: { user: AdminSession | null }) {
 }
 
 function Partners() {
+  const services = useServices();
   /** CliCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
   async function changeTrip(id: string, trip: boolean) {
     try { await api(`/admin/channels/partners/${id}/trip`, { trip }); } catch (e: any) { alert(e.message); }
@@ -787,9 +791,9 @@ function Partners() {
           </tbody>
         </table>
       </div>
-      <HostedPages />
+      {services.B2C && <HostedPages />}
       <Reliability />
-      <Carbon />
+      {services.CARBON && <Carbon />}
     </>
   );
 }
@@ -944,6 +948,7 @@ function AlertsTab() {
 }
 
 export default function Home() {
+  const services = useServices();
   const [ready, setReady] = useState(false);
   // Choix de l'utilisateur : la tour de contrôle s'ouvre en Classique ; Original reste au choix.
   const [theme, changeTheme] = useSiteTheme("classique");
@@ -976,7 +981,7 @@ export default function Home() {
   const view: Tab = isFinance && tab !== "payments" && tab !== "account" ? "payments" : tab;
   const tabs: [Tab, string][] = isFinance ? [["payments", "Comptabilité"]] : [
     ["rides", "Tableau"], ["live", "Carte"], ["imports", "Import"], ["alerts", "Alertes"], ["perf", "Performance"], ["drivers", "Chauffeurs"], ["lost", "Objets oubliés"],
-    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Comptabilité"], ["crm", "CRM"], ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
+    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Comptabilité"], ...(services.CRM ? [["crm", "CRM"]] : []), ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
   ];
   const nAlerts = (alerts.data?.length ?? 0) + (rescues.data?.length ?? 0) + (pendingIds.data?.length ?? 0) + (openInc.data?.length ?? 0);
   return (
@@ -1008,7 +1013,7 @@ export default function Home() {
         {isAdmin && view === "companies" && <Companies />}
         {isAdmin && view === "partners" && <Partners />}
         {(isAdmin || isFinance) && view === "payments" && <Payments />}
-        {isAdmin && view === "crm" && <Crm />}
+        {isAdmin && view === "crm" && services.CRM && <Crm />}
         {isAdmin && view === "support" && <Support />}
         {isAdmin && view === "team" && <Team />}
         {view === "account" && <Account user={user} />}

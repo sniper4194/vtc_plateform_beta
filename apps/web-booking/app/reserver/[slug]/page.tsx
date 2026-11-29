@@ -1,6 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { CATEGORY, NEED, parisToIso, T, type Lang } from "../../../lib/hosted";
+import { Suspended } from "../../suspended";
 import { API_URL } from "../../../lib/tracking";
 
 type Info = { name: string; place: { label: string; address: string }; needsCode: boolean; hubs: { id: string; label: string; airport: boolean }[]; categories: string[]; needs: string[] };
@@ -25,6 +26,7 @@ export default function Reserver({ params }: { params: Promise<{ slug: string }>
   const t = T[lang];
   const [info, setInfo] = useState<Info | null>(null);
   const [gone, setGone] = useState(false);
+  const [suspended, setSuspended] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [trip, setTrip] = useState({ direction: "FROM_HUB", hub: "CDG-T2", date: "", time: "", category: "BERLINE", passengers: "1", luggage: "1", flightNumber: "", code: "" });
@@ -42,7 +44,7 @@ export default function Reserver({ params }: { params: Promise<{ slug: string }>
     if (qc) setTrip((tr) => ({ ...tr, code: qc.slice(0, 64) }));
     const ql = q.get("lang");
     if (ql === "fr" || ql === "en") setLang(ql);
-    fetch(`${API_URL}/public/book/${encodeURIComponent(slug)}`).then(async (r) => { if (r.status === 404) setGone(true); else if (r.ok) setInfo(await r.json()); else setErr(`Erreur ${r.status}`); }).catch(() => setErr(T.fr.offline));
+    fetch(`${API_URL}/public/book/${encodeURIComponent(slug)}`).then(async (r) => { if (r.status === 404) setGone(true); else if (r.status === 503) setSuspended(true); else if (r.ok) setInfo(await r.json()); else setErr(`Erreur ${r.status}`); }).catch(() => setErr(T.fr.offline));
   }, [slug]);
 
   const hub = info?.hubs.find((h) => h.id === trip.hub);
@@ -81,6 +83,7 @@ export default function Reserver({ params }: { params: Promise<{ slug: string }>
       <button type="button" className="link" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "English" : "Français"}</button>
     </div>
   );
+  if (suspended) return <Suspended lang={lang} what={lang === "en" ? "Online booking" : "La réservation en ligne"} />;
   if (gone) return <main className="wrap">{head}<div className="card"><p className="err">{t.notFound}</p></div></main>;
   if (!info) return <main className="wrap">{head}<div className="card"><p className="muted">{err || "…"}</p></div></main>;
   if (done) return (

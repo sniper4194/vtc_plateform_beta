@@ -4,10 +4,12 @@ import { PrismaService } from "./prisma";
 import { AdminGuard, AdminOnly, generateApiKey } from "./security";
 import { parse } from "./http";
 import { dealSchema, dealActionSchema, signatureSchema, todayParis, totals, nextStatus } from "./crm-deals";
+import { RequireService } from "./services";
 
 @Controller("admin/crm")
 @UseGuards(AdminGuard)
 @AdminOnly()
+@RequireService("CRM", { writesOnly: true })
 export class CrmDealsController {
   constructor(@Inject(PrismaService) private prisma: PrismaService) {}
   @Get("renewals")

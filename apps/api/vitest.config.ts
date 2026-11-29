@@ -16,6 +16,9 @@ export default defineConfig({
       RESCUE_WAVE_SEC: "0", // les tests d'appel à tous supposent une diffusion simultanée ; les vagues par proximité sont testées explicitement
       APPLY_IP_PER_HOUR: "100000", // la limite des dépôts de candidature est testée explicitement
       TRACK_IP_PER_MIN: "100000", // la limite par IP des liens de suivi est testée explicitement
+      // Gel CliCab Trip : les tests de parcours couvrent tous les services ; le gel est testé explicitement (services.test.ts).
+      SERVICE_CLICAB_TRIP_ENABLED: "true", SERVICE_B2C_ENABLED: "true", SERVICE_MARKETPLACE_ENABLED: "true", SERVICE_DRIVER_OPEN_SIGNUP_ENABLED: "true",
+      SERVICE_LOYALTY_ENABLED: "true", SERVICE_CRM_ENABLED: "true", SERVICE_CARBON_ENABLED: "true",
       DRIVER_DEV_OTP: "000000", // les tests de parcours se connectent avec le code de dév ; les tests OTP le retirent
     },
     fileParallelism: false,

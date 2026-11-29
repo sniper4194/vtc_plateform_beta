@@ -5,10 +5,12 @@ import { EmailService } from "./email";
 import { parse } from "./http";
 import { todayParis } from "./crm-deals";
 import { appointmentSchema, draftSchema, emailAddress, permissionSchema, quoteText, renderTemplate, sendSchema, templateSchema } from "./crm-comms";
+import { RequireService } from "./services";
 
 @Controller("admin/crm")
 @UseGuards(AdminGuard)
 @AdminOnly()
+@RequireService("CRM", { writesOnly: true })
 export class CrmCommsController {
   constructor(@Inject(PrismaService) private prisma:PrismaService,@Inject(EmailService) private email:EmailService){}
   private enabled(){return process.env.CRM_EMAIL_ENABLED==="1" && process.env.EMAIL_PROVIDER==="resend" && !!this.email.provider;}

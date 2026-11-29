@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORY, NEED, parisToIso } from "../../lib/hosted";
 import { CANCELLABLE, carePassengers, DONE, HOTEL_KEY, rangeText, looksLikeKey, parisDateTime, parisMonth, paymentLabel, shiftMonth, statementCsv, STATUS, type HotelRow } from "../../lib/hotel";
+import { Suspended, useService } from "../suspended";
 import { API_URL } from "../../lib/tracking";
 
 type Features = { room: boolean; caseNumber: boolean; brokenPlate: boolean; asap: boolean; returnTrip: boolean; department: boolean; escorts: boolean; walkingAssist: boolean };
@@ -27,6 +28,7 @@ function forgetKey() {
 
 /** Espace hôtel : la réception commande et suit les transferts de ses clients (tablette ou ordinateur). */
 export default function Hotel() {
+  const open = useService("B2C");
   const [key, setKey] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -57,6 +59,7 @@ export default function Hotel() {
 
   function logout() { forgetKey(); setKey(""); setSession(null); }
 
+  if (open === false) return <Suspended what="L'espace de commande" />;
   if (!ready) return <main className="wrap"><div className="brand">CliCab</div><p className="muted">…</p></main>;
   if (!session) return <Login call={call} onOk={(k, s, remember) => { storeKey(k, remember); setKey(k); setSession(s); }} />;
   return (

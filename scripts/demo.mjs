@@ -60,7 +60,9 @@ const stop = () => {
 process.on("SIGINT", stop); process.on("SIGTERM", stop);
 
 say("\n▶ Démarrage de l'API…");
-start("api", ["-F", "@vtc/api", "dev:demo"]);
+// Recentrage CliCab Trip : la démo montre l'état cible (Trip ouvert, le reste figé), même avec un ancien fichier .env.
+// Pour rouvrir un service figé en démo : SERVICE_B2C_ENABLED=true pnpm demo (variables dans .env.example).
+start("api", ["-F", "@vtc/api", "dev:demo"], { SERVICE_CLICAB_TRIP_ENABLED: process.env.SERVICE_CLICAB_TRIP_ENABLED ?? "true" });
 const up = async (url, secs) => { for (let i = 0; i < secs; i++) { try { if ((await fetch(url)).ok) return true; } catch { /* pas encore prêt */ } await new Promise((r) => setTimeout(r, 1000)); } return false; };
 if (!(await up(`${API}/health`, 90))) { console.error("\n✗ L'API ne répond pas après 90 s. Regardez les lignes [api] ci-dessus (erreur de base de données ?)."); stop(); }
 

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpException, Inject, Injectable, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { assertPartnerService } from "./services";
 import type { Partner } from "@prisma/client";
 import { z } from "zod";
 import { BookingsService } from "./bookings.service";
@@ -40,6 +41,7 @@ export class RideImportService {
   private async partner(id: string): Promise<Partner> {
     const p = await this.prisma.partner.findUnique({ where: { id } });
     if (!p || !p.active) throw new HttpException("Donneur d'ordre introuvable ou inactif", 404);
+    assertPartnerService(p, "import de courses"); // hors CliCab Trip : figé tant que le service B2C est fermé
     return p;
   }
 
@@ -102,6 +104,7 @@ export class RideImportService {
   async publish(id: string, admin: AdminIdentity) {
     const row = await this.prisma.importedRide.findUnique({ where: { id }, include: { partner: true } });
     if (!row || row.status !== "PENDING") throw new HttpException("Course importée introuvable ou déjà traitée", 409);
+    assertPartnerService(row.partner, "publication d'une course importée");
     if (row.errors.length) throw new HttpException(`À corriger dans le fichier puis réimporter : ${row.errors.join(", ")}`, 422);
     const d = row.data as any;
     const pickupAt = row.pickupAt!;

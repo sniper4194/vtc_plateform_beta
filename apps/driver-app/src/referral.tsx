@@ -12,7 +12,10 @@ type Notify = (text: string, tone?: "ok" | "bad") => void;
 export function ReferralCard({ notify }: { notify: Notify }) {
   const q = useFetch<any>("/driver/referral", 60000);
   const [busy, setBusy] = useState(false);
+  // Recentrage CliCab Trip : parrainage figé (le serveur refuse aussi la création de code).
+  const services = useFetch<Record<string, boolean>>("/public/services", 300000);
   const d = q.data;
+  if (!services.data?.LOYALTY) return null;
   if (!d || (!d.codes.length && !d.canCreate)) return null;
   async function create() {
     setBusy(true);

@@ -4,6 +4,7 @@ import { capi, clearCompanyKey, downloadCompanyFile, dt, eur, getCompanyKey, set
 import { PerformanceView } from "../perf";
 import "../regulator-theme.css";
 import { ThemePicker, useSiteTheme } from "../theme";
+import { useServices } from "../services";
 import { docLabel } from "../../lib/documents";
 
 type Tab = "perf" | "drivers" | "vehicles" | "rides" | "pool" | "payments";
@@ -385,6 +386,7 @@ function Payments() {
 }
 
 export default function CompanyPortal() {
+  const services = useServices();
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [tab, setTab] = useState<Tab>("perf");
@@ -396,7 +398,8 @@ export default function CompanyPortal() {
   if (!ready) return null;
   const picker = <ThemePicker theme={theme} onTheme={changeTheme} label="Thème de l'espace société" />;
   if (!authed) return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={() => setAuthed(true)} picker={picker} /></div>;
-  const tabs: [Tab, string][] = [["perf", "Performance"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ["pool", "Mise en commun"], ["payments", "Paiements"]];
+  // Mise en commun entre sociétés : figée pendant le recentrage CliCab Trip (le serveur la refuse aussi).
+  const tabs: [Tab, string][] = [["perf", "Performance"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ...(services.MARKETPLACE ? [["pool", "Mise en commun"] as [Tab, string]] : []), ["payments", "Paiements"]];
   return (
     <div className="regulator" data-theme={theme}>
       <header>
@@ -410,7 +413,7 @@ export default function CompanyPortal() {
         {tab === "drivers" && <Drivers />}
         {tab === "vehicles" && <Vehicles />}
         {tab === "rides" && <Rides drivers={drivers.data ?? []} />}
-        {tab === "pool" && <Pool />}
+        {tab === "pool" && services.MARKETPLACE && <Pool />}
         {tab === "payments" && <Payments />}
       </main>
     </div>

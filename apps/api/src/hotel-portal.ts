@@ -10,6 +10,7 @@ import { QuotesService } from "./quotes.service";
 import { euros, parse } from "./http";
 import { PrismaService } from "./prisma";
 import { PartnerGuard } from "./security";
+import { RequireService } from "./services";
 
 /**
  * Espace hôtel : la réception commande les transferts de ses clients depuis une tablette ou un ordinateur.
@@ -147,6 +148,7 @@ export class HotelPortalService {
 
 @Controller("v1/hotel")
 @UseGuards(PartnerGuard)
+@RequireService("B2C", { writesOnly: true })
 export class HotelPortalController {
   constructor(@Inject(HotelPortalService) private svc: HotelPortalService) {}
   @Get("session") session(@Req() req: any) { return this.svc.session(req.partner); }
