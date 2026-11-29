@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { ProviderError, type AccountRef, type AccountStatus, type DriverIdentity, type PaymentProvider } from "./payment-providers";
+import { ProviderError, type AccountRef, type AccountStatus, type CompanyIdentity, type DriverIdentity, type PaymentProvider } from "./payment-providers";
 
 /**
  * Stripe Connect (vérifié dans la documentation officielle docs.stripe.com, 29/11/2026) :
@@ -53,6 +53,18 @@ export class StripeProvider implements PaymentProvider {
       capabilities: { transfers: { requested: true } },
       metadata: { clicab_driver: d.id },
     }, `onboard-${d.id}`)).id;
+    const link = await this.call<{ url: string }>("POST", "/account_links", { account: accountId, refresh_url: returnUrl, return_url: returnUrl, type: "account_onboarding" });
+    return { account: { accountId }, url: link.url, status: await this.accountStatus({ accountId }) };
+  }
+
+  /** Société : même parcours, business_type=company (Stripe recueille lui-même SIRET, dirigeant et IBAN). */
+  async onboardCompany(c: CompanyIdentity, existing: AccountRef | null, returnUrl: string) {
+    const accountId = existing?.accountId ?? (await this.call<{ id: string }>("POST", "/accounts", {
+      country: "FR", email: c.email, business_type: "company",
+      controller: { fees: { payer: "application" }, losses: { payments: "application" }, stripe_dashboard: { type: "express" } },
+      capabilities: { transfers: { requested: true } },
+      metadata: { clicab_company: c.id },
+    }, `onboard-company-${c.id}`)).id;
     const link = await this.call<{ url: string }>("POST", "/account_links", { account: accountId, refresh_url: returnUrl, return_url: returnUrl, type: "account_onboarding" });
     return { account: { accountId }, url: link.url, status: await this.accountStatus({ accountId }) };
   }

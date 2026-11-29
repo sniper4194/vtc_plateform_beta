@@ -54,6 +54,8 @@ export const paymentsConfig = () => ({
   minPayoutCents: num("PAYOUT_MIN_CENTS", 100),
   /** Factures sociétés : brouillons seulement tant que l'expert-comptable n'a pas validé TVA et mentions (choix de l'utilisateur). */
   invoicesEnabled: process.env.INVOICES_ENABLED === "1",
+  /** Autofacturation au nom des sociétés et indépendants : fermée tant que l'expert-comptable n'a pas validé (mandats, TVA, mentions). */
+  selfBillingEnabled: process.env.SELF_BILLING_ENABLED === "1",
   invoicePrefix: process.env.INVOICE_PREFIX ?? "CLI",
 });
 

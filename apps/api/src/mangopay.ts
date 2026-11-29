@@ -1,4 +1,4 @@
-import { ProviderError, type AccountRef, type AccountStatus, type DriverIdentity, type PaymentProvider } from "./payment-providers";
+import { ProviderError, type AccountRef, type AccountStatus, type CompanyIdentity, type DriverIdentity, type PaymentProvider } from "./payment-providers";
 
 /**
  * Mangopay API v2.01 (vérifié dans la documentation officielle docs.mangopay.com, 29/11/2026) :
@@ -22,6 +22,14 @@ import { ProviderError, type AccountRef, type AccountStatus, type DriverIdentity
 export interface MangopayDriverDetails {
   birthday: string; // AAAA-MM-JJ
   nationality: string; countryOfResidence: string;
+  iban: string;
+  termsAccepted: boolean;
+}
+
+/** Société (utilisateur « légal » OWNER, doc « Create a Legal User (SCA) ») : siège, représentant légal, IBAN. */
+export interface MangopayCompanyDetails {
+  headquarters: { line1: string; postalCode: string; city: string; country: string };
+  representative: { firstName: string; lastName: string; email: string; birthday: string; nationality: string; countryOfResidence: string };
   iban: string;
   termsAccepted: boolean;
 }
@@ -92,6 +100,41 @@ export class MangopayProvider implements PaymentProvider {
     if (scaUrl) return { account, url: scaUrl, status };
     if (status === "ACTIVE") return { account, url: null, status };
     // Vérification d'identité hébergée par Mangopay (pièce d'identité, selfie…).
+    const idv = await this.call<{ HostedUrl: string }>("POST", `/users/${encodeURIComponent(account.accountId)}/identity-verifications`, { ReturnUrl: returnUrl, SessionLanguage: "fr-FR" });
+    return { account, url: idv.HostedUrl, status };
+  }
+
+  /**
+   * Société : POST /sca/users/legal (LegalPersonType BUSINESS, Name, Email, CompanyNumber = SIREN, HeadquartersAddress,
+   * LegalRepresentative avec date de naissance, UserCategory OWNER, ScaContext USER_PRESENT), puis porte-monnaie, IBAN et
+   * vérification hébergée (KYB) comme pour un chauffeur.
+   */
+  async onboardCompany(c: CompanyIdentity & { mangopay?: MangopayCompanyDetails }, existing: AccountRef | null, returnUrl: string) {
+    let account = existing;
+    let scaUrl: string | null = null;
+    if (!account) {
+      const m = c.mangopay;
+      if (!m) throw new ProviderError("Informations nécessaires : siège, représentant légal (date de naissance, nationalité), IBAN");
+      if (!m.termsAccepted) throw new ProviderError("La société doit accepter les conditions de Mangopay");
+      if (!c.siret) throw new ProviderError("SIRET de la société manquant");
+      const a = { AddressLine1: m.headquarters.line1, City: m.headquarters.city, PostalCode: m.headquarters.postalCode, Country: m.headquarters.country };
+      const user = await this.call<{ Id: string; PendingUserAction?: { RedirectUrl?: string } | null }>("POST", "/sca/users/legal", {
+        LegalPersonType: "BUSINESS", Name: c.name, Email: c.email, CompanyNumber: c.siret.replace(/\s+/g, "").slice(0, 9), HeadquartersAddress: a,
+        LegalRepresentative: {
+          FirstName: m.representative.firstName, LastName: m.representative.lastName, Email: m.representative.email,
+          Birthday: Math.floor(Date.parse(`${m.representative.birthday}T00:00:00Z`) / 1000), Nationality: m.representative.nationality, CountryOfResidence: m.representative.countryOfResidence,
+        },
+        UserCategory: "OWNER", TermsAndConditionsAccepted: true, ScaContext: "USER_PRESENT", Tag: `clicab-company-${c.id}`,
+      }, `mp-company-${c.id}`);
+      const wallet = await this.call<{ Id: string }>("POST", "/wallets", { Owners: [user.Id], Currency: "EUR", Description: "Versements CliCab", Tag: `clicab-company-${c.id}` }, `mp-cwallet-${c.id}`);
+      const bank = await this.call<{ Id: string }>("POST", `/users/${encodeURIComponent(user.Id)}/bankaccounts/iban`, { OwnerName: c.name, OwnerAddress: this.hq(), IBAN: m.iban.replace(/\s+/g, "").toUpperCase() }, `mp-cbank-${c.id}`);
+      account = { accountId: user.Id, extra: { walletId: wallet.Id, bankAccountId: bank.Id } };
+      const r = user.PendingUserAction?.RedirectUrl;
+      if (r) scaUrl = `${r}${r.includes("?") ? "&" : "?"}returnUrl=${encodeURIComponent(returnUrl)}`;
+    }
+    const status = await this.accountStatus(account);
+    if (scaUrl) return { account, url: scaUrl, status };
+    if (status === "ACTIVE") return { account, url: null, status };
     const idv = await this.call<{ HostedUrl: string }>("POST", `/users/${encodeURIComponent(account.accountId)}/identity-verifications`, { ReturnUrl: returnUrl, SessionLanguage: "fr-FR" });
     return { account, url: idv.HostedUrl, status };
   }

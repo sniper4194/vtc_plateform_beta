@@ -11,7 +11,7 @@ import { Btn, Card, Chip, Cond, Slab } from "./ui";
  * garde pas. Rien n'est prélevé : un solde négatif est reporté sur la semaine suivante.
  */
 type Notify = (msg: string, tone?: "ok" | "bad") => void;
-type Data = { provider: "stripe" | "mangopay" | "none"; status: string | null; needsDetails: boolean; payouts: { from: string; to: string; amountCents: number; status: string }[] };
+type Data = { provider: "stripe" | "mangopay" | "none"; status: string | null; needsDetails: boolean; company?: string; payouts: { from: string; to: string; amountCents: number; status: string }[] };
 const STATUS: Record<string, string> = { PENDING: "en préparation", APPROVED: "validé", SENT: "envoyé", PAID: "versé", FAILED: "à régulariser", CARRIED: "reporté", MANUAL: "virement en cours" };
 const day = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit" });
 /** Fin de période exclusive (lundi 0 h) : dernier jour compris. */
@@ -39,6 +39,15 @@ export function PayoutsCard({ notify }: { notify: Notify }) {
   async function refresh() { try { setD(await api<Data>("/driver/payments/account/refresh", {})); } catch { notify("Réseau indisponible"); } }
 
   const label = d.provider === "stripe" ? "Stripe" : "Mangopay";
+  // Chauffeur d'une société : la société reçoit un seul versement pour tous ses chauffeurs et le rémunère elle-même.
+  if (d.company) return (
+    <Card>
+      <Slab size={15} color={c.ink} shadow={null}>Mes versements</Slab>
+      <Text style={{ color: c.ink, fontSize: 13, marginTop: 4 }}>
+        Vos courses sont versées chaque semaine à votre société, {d.company}. C'est elle qui vous rémunère. Le détail de vos courses reste visible dans vos revenus.
+      </Text>
+    </Card>
+  );
   return (
     <Card>
       <Slab size={15} color={c.ink} shadow={null}>Mes versements</Slab>

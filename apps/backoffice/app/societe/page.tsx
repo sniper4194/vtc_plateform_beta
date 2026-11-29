@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { capi, clearCompanyKey, downloadCompanyFile, dt, eur, getCompanyKey, setCompanyKey } from "../../lib/api";
 import { PerformanceView } from "../perf";
 import "../regulator-theme.css";
@@ -253,6 +253,103 @@ function Rides({ drivers }: { drivers: any[] }) {
   );
 }
 
+const PSTATUS: Record<string, string> = { PENDING: "en préparation", APPROVED: "validé, à envoyer", SENT: "envoyé", PAID: "payé", FAILED: "échec", CARRIED: "reporté", MANUAL: "virement en cours" };
+const shortDay = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" });
+const lastIncl = (d: string) => shortDay(new Date(new Date(d).getTime() - 1).toISOString());
+
+/**
+ * Recette de la semaine : la société reçoit UN versement pour tous ses chauffeurs, et la facture que CliCab établit en son
+ * nom (autofacturation, mandat signé). Elle ouvre ici son compte de versement chez le prestataire choisi par CliCab.
+ */
+function WeeklyPayouts() {
+  const st = useLoad<any>("/company/payouts", 30000);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [bill, setBill] = useState<{ email: string; line1: string; postalCode: string; city: string } | null>(null);
+  const [mp, setMp] = useState({ firstName: "", lastName: "", email: "", birthday: "", nationality: "FR", countryOfResidence: "FR", iban: "", terms: false });
+  const d = st.data;
+  if (!d) return st.error ? <div className="card redbg">{st.error}</div> : null;
+  const label = d.provider === "stripe" ? "Stripe" : "Mangopay";
+  const addr = d.billing.address as any;
+  const run = async (f: () => Promise<any>) => { setBusy(true); try { await f(); setErr(""); await st.reload(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
+  const onboard = () => run(async () => {
+    const body = d.needsDetails ? {
+      headquarters: { line1: addr?.line1 ?? "", postalCode: addr?.postalCode ?? "", city: addr?.city ?? "", country: addr?.country ?? "FR" },
+      representative: { firstName: mp.firstName, lastName: mp.lastName, email: mp.email, birthday: mp.birthday, nationality: mp.nationality, countryOfResidence: mp.countryOfResidence },
+      iban: mp.iban, termsAccepted: mp.terms,
+    } : {};
+    const r = await capi<{ url: string | null }>("/company/payouts/account", body);
+    if (r.url) window.location.href = r.url;
+  });
+  return (
+    <div className="card" data-testid="company-weekly">
+      <h3>Versements de la semaine et factures</h3>
+      <p className="muted" style={{ marginTop: 0 }}>Chaque semaine, CliCab verse à la société les courses de tous ses chauffeurs (moins pénalités et part CliCab des courses payées à bord) et établit la facture en votre nom, selon le mandat d'autofacturation signé. Vous rémunérez ensuite vos chauffeurs.</p>
+      {err && <div className="card redbg">{err}</div>}
+      <div className="row" style={{ gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div style={{ minWidth: 260 }}>
+          <b>Coordonnées de facturation</b>
+          <div className="muted" style={{ fontSize: 13 }}>{d.billing.email ?? "e-mail à renseigner"}<br />{addr ? `${addr.line1}, ${addr.postalCode} ${addr.city}` : "adresse à renseigner"}<br />SIRET {d.billing.siret ?? "à fournir à CliCab"} · mandat {d.billing.mandateAt ? `signé le ${shortDay(d.billing.mandateAt)}` : "non enregistré"}</div>
+          {!bill ? <button className="btn" style={{ marginTop: 6 }} onClick={() => setBill({ email: d.billing.email ?? "", line1: addr?.line1 ?? "", postalCode: addr?.postalCode ?? "", city: addr?.city ?? "" })}>Modifier</button> : (
+            <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+              <input placeholder="E-mail de facturation" value={bill.email} onChange={(e) => setBill({ ...bill, email: e.target.value })} />
+              <input placeholder="Numéro et rue" value={bill.line1} onChange={(e) => setBill({ ...bill, line1: e.target.value })} />
+              <div className="row" style={{ gap: 6 }}><input placeholder="Code postal" value={bill.postalCode} onChange={(e) => setBill({ ...bill, postalCode: e.target.value })} style={{ width: 110 }} /><input placeholder="Ville" value={bill.city} onChange={(e) => setBill({ ...bill, city: e.target.value })} /></div>
+              <div className="row" style={{ gap: 6 }}>
+                <button className="btn primary" disabled={busy} onClick={() => run(async () => { await capi("/company/payouts/billing", { ...(bill.email ? { email: bill.email.trim() } : {}), ...(bill.line1 && bill.postalCode && bill.city ? { address: { line1: bill.line1.trim(), postalCode: bill.postalCode.trim(), city: bill.city.trim(), country: "FR" } } : {}) }); setBill(null); })}>Enregistrer</button>
+                <button className="btn" onClick={() => setBill(null)}>Annuler</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div style={{ minWidth: 260, flex: 1 }}>
+          <b>Compte de versement</b>
+          {d.provider === "none" ? <div className="muted" style={{ fontSize: 13 }}>Versements par virement bancaire fait par CliCab (pas encore de prestataire de paiement).</div>
+            : d.status === "ACTIVE" ? <div><span className="chip ok">✓ Vérifié chez {label}</span></div> : (
+              <div style={{ fontSize: 13 }}>
+                <div className="muted">{d.status === "NONE" ? `Ouvrez le compte de la société chez ${label} : SIRET, dirigeant et IBAN sont vérifiés directement chez ${label}.` : `Vérification ${label} en cours : terminez-la sur leur page si ce n'est pas fait.`}</div>
+                {d.needsDetails && (
+                  <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+                    <span className="muted">Siège : l'adresse de facturation ci-contre. Représentant légal :</span>
+                    <div className="row" style={{ gap: 6 }}><input placeholder="Prénom" value={mp.firstName} onChange={(e) => setMp({ ...mp, firstName: e.target.value })} /><input placeholder="Nom" value={mp.lastName} onChange={(e) => setMp({ ...mp, lastName: e.target.value })} /></div>
+                    <input placeholder="E-mail du représentant" value={mp.email} onChange={(e) => setMp({ ...mp, email: e.target.value })} />
+                    <div className="row" style={{ gap: 6 }}><input placeholder="Naissance AAAA-MM-JJ" value={mp.birthday} onChange={(e) => setMp({ ...mp, birthday: e.target.value })} /><input placeholder="Nationalité" maxLength={2} value={mp.nationality} onChange={(e) => setMp({ ...mp, nationality: e.target.value.toUpperCase() })} style={{ width: 90 }} /><input placeholder="Résidence" maxLength={2} value={mp.countryOfResidence} onChange={(e) => setMp({ ...mp, countryOfResidence: e.target.value.toUpperCase() })} style={{ width: 90 }} /></div>
+                    <input placeholder="IBAN de la société" value={mp.iban} onChange={(e) => setMp({ ...mp, iban: e.target.value })} />
+                    <label style={{ fontSize: 13 }}><input type="checkbox" checked={mp.terms} onChange={(e) => setMp({ ...mp, terms: e.target.checked })} /> La société accepte les conditions de Mangopay</label>
+                    <span className="muted">Ces informations sont transmises à Mangopay, CliCab ne les conserve pas.</span>
+                  </div>
+                )}
+                <button className="btn primary" style={{ marginTop: 6 }} disabled={busy || !d.billing.email || (d.needsDetails && !(mp.terms && addr && /^\d{4}-\d{2}-\d{2}$/.test(mp.birthday) && mp.iban.trim().length >= 15))} onClick={onboard}>{d.status === "NONE" ? "Ouvrir le compte de versement" : "Continuer la vérification"}</button>
+                {d.status !== "NONE" && <button className="btn" style={{ marginLeft: 6, marginTop: 6 }} disabled={busy} onClick={() => run(() => capi("/company/payouts/account/refresh", {}))}>Actualiser</button>}
+              </div>
+            )}
+        </div>
+      </div>
+      <table style={{ marginTop: 12 }}>
+        <thead><tr><th>Semaine</th><th>Versement</th><th>État</th><th>Chauffeurs</th></tr></thead>
+        <tbody>{d.payouts.map((p: any) => (
+          <tr key={p.id}><td>{shortDay(p.from)} → {lastIncl(p.to)}</td><td><b>{eur(p.amountCents)}</b>{p.statement?.carriedCents ? <div className="muted" style={{ fontSize: 12 }}>dont report {eur(p.statement.carriedCents)}</div> : null}</td><td>{PSTATUS[p.status] ?? p.status}</td>
+            <td style={{ fontSize: 13 }}>{(p.statement?.drivers ?? []).map((x: any) => <div key={x.driverId}>{x.name} : {eur(x.amountCents)} ({x.rides} course(s))</div>)}</td></tr>
+        ))}{!d.payouts.length && <tr><td colSpan={4} className="muted">Aucun versement pour l'instant.</td></tr>}</tbody>
+      </table>
+      <h3 style={{ marginTop: 16 }}>Factures établies par CliCab en votre nom</h3>
+      <table>
+        <thead><tr><th>Numéro</th><th>Envoyée le</th><th>Montant</th><th></th></tr></thead>
+        <tbody>{d.invoices.map((i: any) => (
+          <Fragment key={i.id}>
+            <tr><td>{i.number}</td><td>{shortDay(i.sentAt)}</td><td>{eur(i.totalCents)}</td><td><button className="btn" onClick={() => setOpen(open === i.id ? null : i.id)}>Détail</button></td></tr>
+            {open === i.id && <tr><td colSpan={4} style={{ fontSize: 13 }}>
+              {(i.lines ?? []).map((l: any, k: number) => <div key={k}>{l.driver} · {l.label} · {eur(l.cents)}</div>)}
+              {(i.deductions ?? []).length > 0 && <div className="muted" style={{ marginTop: 4 }}>Retenues sur le versement : {(i.deductions ?? []).map((a: any) => `${a.label} (${a.driver}) ${eur(a.cents)}`).join(" · ")}</div>}
+            </td></tr>}
+          </Fragment>
+        ))}{!d.invoices.length && <tr><td colSpan={4} className="muted">Aucune facture envoyée.</td></tr>}</tbody>
+      </table>
+    </div>
+  );
+}
+
 function Payments() {
   const stmt = useLoad<any>("/company/payments", 15000);
   const [err, setErr] = useState("");
@@ -261,6 +358,7 @@ function Payments() {
     <>
       <h1 className="title">Relevé de paiements</h1>
       {(stmt.error || err) && <div className="card redbg">{stmt.error || err}</div>}
+      <WeeklyPayouts />
       {d && (
         <>
           <div className="kpis">

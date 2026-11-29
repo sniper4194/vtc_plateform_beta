@@ -5,7 +5,7 @@ import { MangopayProvider } from "./mangopay";
 import { paymentsConfig } from "./payments";
 import { activeProvider, PROVIDERS } from "./payments.service";
 import { PrismaService } from "./prisma";
-import { DriverGuard } from "./security";
+import { CompanyGuard, DriverGuard } from "./security";
 import { verifyStripeSignature } from "./stripe";
 
 /**
@@ -27,6 +27,9 @@ export class DriverPaymentAccounts {
 
   async state(driverId: string) {
     const provider = paymentsConfig().provider;
+    // Chauffeur d'une société : la société reçoit le versement et le paie (choix de l'utilisateur).
+    const me = await this.prisma.driver.findUnique({ where: { id: driverId }, select: { company: { select: { name: true } } } });
+    if (me?.company) return { provider, status: null, needsDetails: false, company: me.company.name, payouts: [] };
     const acc = provider === "none" ? null : await this.prisma.driverPaymentAccount.findUnique({ where: { driverId_provider: { driverId, provider } } });
     const payouts = await this.prisma.payout.findMany({ where: { driverId, batchId: { not: null } }, orderBy: { periodStart: "desc" }, take: 8 });
     return {
@@ -41,6 +44,7 @@ export class DriverPaymentAccounts {
     const provider = activeProvider();
     if (provider.name === "none") throw new HttpException("Les versements automatiques ne sont pas encore ouverts", 409);
     const d = await this.prisma.driver.findUniqueOrThrow({ where: { id: driverId } });
+    if (d.companyId) throw new HttpException("Vos versements sont faits à votre société", 409);
     const existing = await this.prisma.driverPaymentAccount.findUnique({ where: { driverId_provider: { driverId, provider: provider.name } } });
     const mangopay = provider.name === "mangopay" && !existing ? parse(MangopayDetails, body) : undefined;
     const r = await provider.onboardDriver({ id: d.id, firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone, ...(mangopay ? { mangopay } : {}) } as any,
@@ -68,6 +72,86 @@ export class DriverPaymentAccounts {
     if (!acc) return;
     await this.prisma.driverPaymentAccount.update({ where: { id: acc.id }, data: { status: await p.accountStatus({ accountId, extra: acc.extra as any }) } });
   }
+}
+
+const Address = z.object({ line1: z.string().trim().min(3).max(200), postalCode: z.string().trim().min(3).max(12), city: z.string().trim().min(1).max(100), country: z.string().length(2).toUpperCase().default("FR") }).strict();
+/** Société chez Mangopay : siège, représentant légal et IBAN, transmis au prestataire, jamais enregistrés chez CliCab. */
+const MangopayCompanyDetails = z.object({
+  headquarters: Address,
+  representative: z.object({
+    firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80), email: z.string().email(),
+    birthday: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), nationality: z.string().length(2).toUpperCase(), countryOfResidence: z.string().length(2).toUpperCase(),
+  }).strict(),
+  iban: z.string().trim().min(15).max(34).regex(/^[A-Za-z]{2}\d{2}[A-Za-z0-9 ]+$/, "IBAN invalide"),
+  termsAccepted: z.literal(true),
+}).strict();
+
+/**
+ * Espace société : la société reçoit chaque semaine UN versement pour tous ses chauffeurs, et l'autofacture que CliCab
+ * émet en son nom (choix de l'utilisateur). Elle ouvre ici son compte chez le prestataire et voit versements et factures.
+ */
+@Injectable()
+export class CompanyPayments {
+  constructor(@Inject(PrismaService) private prisma: PrismaService) {}
+
+  async state(companyId: string) {
+    const provider = paymentsConfig().provider;
+    const c = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    const acc = provider === "none" ? null : await this.prisma.driverPaymentAccount.findUnique({ where: { companyId_provider: { companyId, provider } } });
+    const payouts = await this.prisma.payout.findMany({ where: { companyId, batchId: { not: null } }, orderBy: { periodStart: "desc" }, take: 12 });
+    // Seules les factures ENVOYÉES sont montrées : un brouillon peut encore changer.
+    const invoices = await this.prisma.selfBillingInvoice.findMany({ where: { companyId, status: "SENT" }, orderBy: { sentAt: "desc" }, take: 24 });
+    return {
+      provider, status: acc?.status ?? (provider === "none" ? null : "NONE"),
+      needsDetails: provider === "mangopay" && !acc,
+      billing: { email: c.email, address: c.billingAddress, mandateAt: c.selfBillingMandateAt, siret: c.siret },
+      payouts: payouts.map((p) => ({ id: p.id, from: p.periodStart, to: p.periodEnd, amountCents: p.amountCents, status: p.status, statement: p.statement })),
+      invoices: invoices.map((i) => ({ id: i.id, number: i.number, sentAt: i.sentAt, totalCents: i.totalCents, supplier: i.supplier, lines: i.lines, deductions: i.deductions })),
+    };
+  }
+
+  /** La société tient elle-même son e-mail et son adresse de facturation (la tour peut aussi les corriger). */
+  async updateBilling(companyId: string, body: unknown) {
+    const b = parse(z.object({ email: z.string().email().optional(), address: Address.optional() }).strict(), body);
+    await this.prisma.company.update({ where: { id: companyId }, data: { ...(b.email ? { email: b.email } : {}), ...(b.address ? { billingAddress: b.address } : {}) } });
+    return this.state(companyId);
+  }
+
+  async onboard(companyId: string, body: unknown, returnUrl: string) {
+    const provider = activeProvider();
+    if (provider.name === "none") throw new HttpException("Les versements automatiques ne sont pas encore ouverts", 409);
+    const c = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    if (!c.email) throw new HttpException("Renseignez d'abord l'e-mail de facturation de la société", 422);
+    const existing = await this.prisma.driverPaymentAccount.findUnique({ where: { companyId_provider: { companyId, provider: provider.name } } });
+    const mangopay = provider.name === "mangopay" && !existing ? parse(MangopayCompanyDetails, body) : undefined;
+    const r = await provider.onboardCompany({ id: c.id, name: c.name, email: c.email, siret: c.siret, ...(mangopay ? { mangopay } : {}) } as any,
+      existing ? { accountId: existing.accountId, extra: existing.extra as any } : null, returnUrl);
+    await this.prisma.driverPaymentAccount.upsert({
+      where: { companyId_provider: { companyId, provider: provider.name } },
+      create: { companyId, provider: provider.name, accountId: r.account.accountId, extra: (r.account.extra ?? undefined) as any, status: r.status },
+      update: { status: r.status },
+    });
+    return { url: r.url, status: r.status };
+  }
+
+  async refresh(companyId: string) {
+    const provider = paymentsConfig().provider;
+    const acc = provider === "none" ? null : await this.prisma.driverPaymentAccount.findUnique({ where: { companyId_provider: { companyId, provider } } });
+    const p = PROVIDERS[provider]?.();
+    if (acc && p && p.name !== "none") await this.prisma.driverPaymentAccount.update({ where: { id: acc.id }, data: { status: await p.accountStatus({ accountId: acc.accountId, extra: acc.extra as any }) } });
+    return this.state(companyId);
+  }
+}
+
+@Controller("company/payouts")
+@UseGuards(CompanyGuard)
+export class CompanyPaymentsController {
+  constructor(@Inject(CompanyPayments) private svc: CompanyPayments) {}
+  @Get() state(@Req() req: any) { return this.svc.state(req.company.id); }
+  @Post("billing") billing(@Req() req: any, @Body() body: unknown) { return this.svc.updateBilling(req.company.id, body ?? {}); }
+  @Post("account")
+  onboard(@Req() req: any, @Body() body: unknown) { return this.svc.onboard(req.company.id, body ?? {}, process.env.COMPANY_PAYMENTS_RETURN_URL || `${process.env.PUBLIC_ADMIN_URL || "http://localhost:3001"}/societe`); }
+  @Post("account/refresh") refresh(@Req() req: any) { return this.svc.refresh(req.company.id); }
 }
 
 @Controller("driver/payments")

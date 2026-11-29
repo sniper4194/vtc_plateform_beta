@@ -49,9 +49,9 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await prisma.$disconnect(); });
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe('TRUNCATE "PartnerInvoice","PayoutBatch","DriverPaymentAccount","DriverPenalty","Notification","OtpCode","WebhookDelivery","Quote","RideEvent","DispatchOffer","Rating","Ride","Booking","ApiKey","PartnerContract","Partner","Document","Vehicle","Payout","Driver","Company","AuditLog" CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE "SelfBillingInvoice","PartnerInvoice","PayoutBatch","DriverPaymentAccount","DriverPenalty","Notification","OtpCode","WebhookDelivery","Quote","RideEvent","DispatchOffer","Rating","Ride","Booking","ApiKey","PartnerContract","Partner","Document","Vehicle","Payout","Driver","Company","AuditLog" CASCADE');
 });
-afterEach(() => { delete process.env.INVOICES_ENABLED; delete process.env.PAYMENT_PROVIDER; });
+afterEach(() => { delete process.env.INVOICES_ENABLED; delete process.env.PAYMENT_PROVIDER; delete process.env.SELF_BILLING_ENABLED; });
 
 const CDG = { address: "Aéroport CDG T2", lat: 49.0097, lng: 2.5479 }, PARIS = { address: "10 rue de Rivoli, Paris", lat: 48.8566, lng: 2.3522 };
 let n = 0;
@@ -115,6 +115,7 @@ describe("versements chauffeurs (lot de la semaine)", () => {
     const fake: PaymentProvider = {
       name: "stripe",
       onboardDriver: async () => { throw new Error("non utilisé"); },
+      onboardCompany: async () => { throw new Error("non utilisé"); },
       accountStatus: async () => "ACTIVE",
       payDriver: async (i) => { calls.push(i); return { externalRef: "tr_123", status: "SENT" }; },
       paymentLink: async () => { throw new Error("non utilisé"); },
@@ -128,6 +129,87 @@ describe("versements chauffeurs (lot de la semaine)", () => {
     v = await svc.send(b.id, { actor: "test" } as any, fake);
     expect(v.payouts[0]).toMatchObject({ status: "SENT", externalRef: "tr_123" });
     expect(calls).toEqual([expect.objectContaining({ amountCents: 4400, idempotencyKey: v.payouts[0].id, account: expect.objectContaining({ accountId: "acct_1" }) })]);
+  });
+});
+
+describe("recette hebdomadaire d'une société (autofacturation + versement)", () => {
+  async function mkCompany(name: string, siret = "12345678900011") {
+    const r = await call("/admin/companies", { admin: true, body: { name, siret } });
+    expect(r.status).toBe(201);
+    return { id: r.json.companyId as string, key: r.json.accessKey as string };
+  }
+  async function companyDriver(companyId: string) {
+    const id = await mkDriver();
+    await prisma.driver.update({ where: { id }, data: { companyId } });
+    return id;
+  }
+
+  it("un seul versement et une seule facture pour tous les chauffeurs de la société ; l'indépendant est sa propre société", async () => {
+    const co = await mkCompany("Transports Azur");
+    const [a, b] = [await companyDriver(co.id), await companyDriver(co.id)];
+    const solo = await mkDriver();
+    const p = (await call("/admin/partners", { admin: true, body: { name: "Hôtel Brume" } })).json;
+    await doneRide(a, p); await doneRide(b, p); await doneRide(solo, p);
+    const lot = (await call("/admin/payments/batches", { admin: true, body: {} })).json;
+    const v = (await call(`/admin/payments/batches/${lot.id}`, { admin: true })).json;
+    expect(v.payouts).toHaveLength(2);
+    const c = v.payouts.find((x: any) => x.payeeType === "COMPANY");
+    expect(c).toMatchObject({ companyId: co.id, payee: "Transports Azur", amountCents: 8800, invoice: { status: "DRAFT", totalCents: 8800 } });
+    expect(c.statement.drivers).toHaveLength(2);
+    expect(c.invoice.lines).toHaveLength(2);
+    expect(v.payouts.find((x: any) => x.payeeType === "DRIVER")).toMatchObject({ driverId: solo, amountCents: 4400 });
+    // Le chauffeur d'une société ne reçoit rien lui-même : il voit que sa société est payée.
+    const tok = (await call("/driver/login", { body: { phone: (await prisma.driver.findUniqueOrThrow({ where: { id: a } })).phone, code: "000000" } })).json.token;
+    expect((await call("/driver/payments", { token: tok })).json).toMatchObject({ company: "Transports Azur", payouts: [] });
+    process.env.PAYMENT_PROVIDER = "stripe";
+    expect((await call("/driver/payments/account", { token: tok, body: {} })).status).toBe(409);
+  });
+
+  it("« Envoyer facture » : fermé sans accord, puis exige mandat, e-mail, adresse ; numéro propre à la société ; visible dans l'espace société", async () => {
+    const co = await mkCompany("Taxis Nord");
+    const d = await companyDriver(co.id);
+    const p = (await call("/admin/partners", { admin: true, body: { name: "Hôtel Pluie" } })).json;
+    await doneRide(d, p);
+    const lot = (await call("/admin/payments/batches", { admin: true, body: {} })).json;
+    const payout = (await call(`/admin/payments/batches/${lot.id}`, { admin: true })).json.payouts[0];
+    const send = () => call(`/admin/payments/payouts/${payout.id}/invoice`, { admin: true, body: {} });
+    expect((await send()).json.message).toContain("pas encore ouverte");
+    process.env.SELF_BILLING_ENABLED = "1";
+    expect((await send()).json.message).toContain("Validez d'abord le lot");
+    await call(`/admin/payments/batches/${lot.id}/approve`, { admin: true, body: {} });
+    const r1 = await send();
+    expect(r1.status).toBe(409);
+    expect(r1.json.message).toMatch(/mandat.*e-mail.*adresse/);
+    // Brouillon invisible pour la société.
+    expect((await call("/company/payouts", { token: co.key })).json.invoices).toEqual([]);
+    expect((await call("/admin/payments/mandates", { admin: true, body: { companyId: co.id, signedAt: "2026-11-02" } })).status).toBe(201);
+    expect((await call("/company/payouts/billing", { token: co.key, body: { email: "compta@taxisnord.test", address: { line1: "3 rue du Port", postalCode: "59000", city: "Lille" } } })).status).toBe(201);
+    const r2 = await send();
+    expect(r2.status).toBe(201);
+    const inv = await prisma.selfBillingInvoice.findFirstOrThrow({ where: { companyId: co.id } });
+    expect(inv.status).toBe("SENT");
+    expect(inv.number).toMatch(/^AF-123456789-\d{4}-0001$/);
+    expect((await send()).status).toBe(409); // jamais deux fois
+    const mine = (await call("/company/payouts", { token: co.key })).json;
+    expect(mine.invoices).toEqual([expect.objectContaining({ number: inv.number, totalCents: 4400 })]);
+    expect(mine.payouts[0]).toMatchObject({ amountCents: 4400, status: "APPROVED" });
+    // « Versement » : un bénéficiaire à la fois ; sans prestataire, à virer à la main.
+    expect((await call(`/admin/payments/payouts/${payout.id}/send`, { admin: true, body: {} })).status).toBe(201);
+    expect(await prisma.payout.findUniqueOrThrow({ where: { id: payout.id } })).toMatchObject({ status: "MANUAL" });
+    expect(await prisma.auditLog.count({ where: { action: { in: ["self_billing.mandate", "self_billing.sent", "payout.sent"] } } })).toBe(3);
+  });
+
+  it("une société ne voit que ses propres versements ; compte de versement de la société via le prestataire", async () => {
+    const co1 = await mkCompany("Alpha VTC"), co2 = await mkCompany("Beta VTC", "98765432100022");
+    const p = (await call("/admin/partners", { admin: true, body: { name: "Hôtel Vent" } })).json;
+    await doneRide(await companyDriver(co1.id), p);
+    await call("/admin/payments/batches", { admin: true, body: {} });
+    expect((await call("/company/payouts", { token: co1.key })).json.payouts).toHaveLength(1);
+    expect((await call("/company/payouts", { token: co2.key })).json.payouts).toHaveLength(0);
+    expect((await call("/company/payouts")).status).toBe(401);
+    process.env.PAYMENT_PROVIDER = "stripe";
+    // Sans e-mail de facturation : refus clair, aucun appel au prestataire.
+    expect((await call("/company/payouts/account", { token: co1.key, body: {} })).status).toBe(422);
   });
 });
 

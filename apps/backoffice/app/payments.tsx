@@ -30,10 +30,12 @@ function Payouts({ settings }: { settings: any }) {
   const lastWeek = settings?.lastWeek ? `${day(settings.lastWeek.from)} → ${lastDay(settings.lastWeek.to)}` : "";
   return (
     <div className="card" style={{ marginBottom: 16 }}>
-      <h3 style={{ marginTop: 0 }}>Versements des chauffeurs (chaque semaine)</h3>
+      <h3 style={{ marginTop: 0 }}>Recettes de la semaine : sociétés et indépendants</h3>
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
         Relevé = courses terminées + indemnités + primes − pénalités − prix encaissés à bord (CliCab reprend sa commission) ± report.
-        Un solde négatif ou trop petit est reporté sur la semaine suivante, jamais prélevé. Rien ne part sans votre validation.
+        Un solde négatif ou trop petit est reporté sur la semaine suivante, jamais prélevé. Une société reçoit un seul versement pour tous
+        ses chauffeurs ; un chauffeur indépendant est sa propre société. CliCab établit la facture au nom du bénéficiaire (autofacturation,
+        mandat signé requis). Rien ne part sans votre validation.
       </p>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button className="btn primary" onClick={() => run(() => api("/admin/payments/batches", {}))}>Préparer la semaine {lastWeek}</button>
@@ -49,28 +51,50 @@ function Payouts({ settings }: { settings: any }) {
               {(b.status === "APPROVED" || b.status === "SENT") && <button className="btn primary" onClick={() => { if (confirm(b.provider === "none" ? "Aucun prestataire actif : les versements passeront « à virer à la main ». Continuer ?" : `Envoyer les versements via ${PROVIDER[b.provider]} ?`)) void run(() => api(`/admin/payments/batches/${b.id}/send`, {})); }}>{b.status === "SENT" ? "Relancer les échecs" : "Envoyer les versements"}</button>}
             </span>
           </div>
+          {!b.selfBillingEnabled && <p className="muted" style={{ fontSize: 13, margin: "6px 0" }}>Autofacturation pas encore ouverte (SELF_BILLING_ENABLED) : les factures restent des brouillons, en attente de l'accord de l'expert-comptable.</p>}
           <table style={{ marginTop: 8 }}>
-            <thead><tr><th>Chauffeur</th><th>Montant</th><th>État</th><th>Compte {PROVIDER[b.provider] ?? ""}</th><th></th></tr></thead>
-            <tbody>{b.payouts.map((p: any) => (
+            <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Facture</th><th>Versement</th><th>Compte {PROVIDER[b.provider] ?? ""}</th><th></th></tr></thead>
+            <tbody>{b.payouts.map((p: any) => {
+              const sent = b.status === "APPROVED" || b.status === "SENT";
+              const missing = [!p.mandate && "mandat", !p.hasEmail && "e-mail", !p.hasAddress && "adresse"].filter(Boolean) as string[];
+              const reload = () => run(() => api(`/admin/payments/batches/${b.id}`));
+              const act = (path: string, body: unknown) => api(path, body).then(reload).catch((e) => setErr(e.message));
+              const who = p.companyId ? { companyId: p.companyId } : { driverId: p.driverId };
+              return (
               <Fragment key={p.id}>
-                <tr key={p.id}>
-                  <td>{p.driver}</td><td><b>{eur(p.amountCents)}</b></td>
+                <tr>
+                  <td><b>{p.payee}</b><div className="muted" style={{ fontSize: 12 }}>{p.payeeType === "COMPANY" ? `société · ${p.statement?.drivers?.length ?? 0} chauffeur(s)` : "chauffeur indépendant"}</div></td>
+                  <td><b>{eur(p.amountCents)}</b></td>
+                  <td>{p.invoice ? <><span className={`chip ${p.invoice.status === "SENT" ? "ok" : ""}`}>{p.invoice.status === "SENT" ? "envoyée" : "brouillon"}</span>{p.invoice.number && <div className="muted" style={{ fontSize: 12 }}>{p.invoice.number}</div>}{p.invoice.status === "DRAFT" && missing.length > 0 && <div className="muted" style={{ fontSize: 12 }}>manque : {missing.join(", ")}</div>}</> : "—"}</td>
                   <td><span className={`chip ${tone(p.status)}`}>{STATUS[p.status] ?? p.status}</span>{p.failure && <div className="muted" style={{ fontSize: 12 }}>{p.failure}</div>}</td>
                   <td>{b.provider === "none" ? "—" : p.account === "ACTIVE" ? "vérifié" : p.account ? "en cours" : "pas inscrit"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="btn" onClick={() => setOpen(open === p.id ? null : p.id)}>Détail</button>
-                    {p.status === "MANUAL" && <button className="btn" style={{ marginLeft: 6 }} onClick={() => { const reason = prompt("Virement fait ? Motif (ex. virement banque du 03/12)"); if (reason && reason.trim().length >= 3) void api(`/admin/payments/payouts/${p.id}/paid`, { reason }).then(() => run(() => api(`/admin/payments/batches/${b.id}`))).catch((e) => setErr(e.message)); }}>Marquer payé</button>}
+                    {p.invoice?.status === "DRAFT" && <button className="btn" disabled={!sent || !b.selfBillingEnabled || missing.length > 0} title={!b.selfBillingEnabled ? "Autofacturation pas encore ouverte" : !sent ? "Validez d'abord le lot" : missing.length ? `Il manque : ${missing.join(", ")}` : ""} onClick={() => { if (confirm(`Envoyer la facture de ${p.payee} (${eur(p.invoice.totalCents)}) établie en son nom par CliCab ?`)) void act(`/admin/payments/payouts/${p.id}/invoice`, {}); }}>Envoyer facture</button>}
+                    {(p.status === "APPROVED" || p.status === "FAILED") && <button className="btn primary" style={{ marginLeft: 6 }} disabled={!sent} onClick={() => { if (confirm(b.provider === "none" ? `Aucun prestataire actif : le versement de ${p.payee} passera « à virer à la main ». Continuer ?` : `Verser ${eur(p.amountCents)} à ${p.payee} via ${PROVIDER[b.provider]} ?`)) void act(`/admin/payments/payouts/${p.id}/send`, {}); }}>Versement</button>}
+                    {p.status === "MANUAL" && <button className="btn" style={{ marginLeft: 6 }} onClick={() => { const reason = prompt("Virement fait ? Motif (ex. virement banque du 03/12)"); if (reason && reason.trim().length >= 3) void act(`/admin/payments/payouts/${p.id}/paid`, { reason }); }}>Marquer payé</button>}
+                    <button className="btn" style={{ marginLeft: 6 }} onClick={() => setOpen(open === p.id ? null : p.id)}>Détail</button>
                   </td>
                 </tr>
                 {open === p.id && p.statement && (
-                  <tr key={`${p.id}-d`}><td colSpan={5} className="muted" style={{ fontSize: 13 }}>
-                    {p.statement.rides} course(s) {eur(p.statement.ridesCents)} · indemnités {eur(p.statement.compensationCents)} · primes {eur(p.statement.referralCents)} · pénalités −{eur(p.statement.penaltyCents)}
-                    {p.statement.onBoardCents ? ` · encaissé à bord −${eur(p.statement.onBoardCents)} (dont commission CliCab ${eur(p.statement.commissionOnBoardCents)})` : ""}
-                    {p.statement.carriedCents ? ` · report ${eur(p.statement.carriedCents)}` : ""}
+                  <tr><td colSpan={6} style={{ fontSize: 13 }}>
+                    {(p.statement.drivers ?? []).map((d: any) => (
+                      <div key={d.driverId} className="muted">
+                        <b>{d.name}</b> : {eur(d.amountCents)} · {d.rides} course(s) {eur(d.ridesCents)} · indemnités {eur(d.compensationCents)} · primes {eur(d.referralCents)} · pénalités −{eur(d.penaltyCents)}
+                        {d.onBoardCents ? ` · encaissé à bord −${eur(d.onBoardCents)} (dont commission CliCab ${eur(d.commissionOnBoardCents)})` : ""}
+                      </div>
+                    ))}
+                    {p.statement.carriedCents ? <div className="muted">Report des semaines précédentes : {eur(p.statement.carriedCents)}</div> : null}
+                    {p.invoice && <div className="muted" style={{ marginTop: 4 }}>Facture : {eur(p.invoice.totalCents)} de prestations · retenues (pénalités, commissions à bord, primes) {eur(p.statement.adjustmentsCents ?? 0)}</div>}
+                    <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                      <button className="btn" onClick={() => { const at = prompt("Date de signature du mandat d'autofacturation (AAAA-MM-JJ). Le document signé est à conserver par CliCab."); if (at && /^\d{4}-\d{2}-\d{2}$/.test(at.trim())) void act("/admin/payments/mandates", { ...who, signedAt: at.trim() }); }}>{p.mandate ? "Mandat signé ✓ (modifier)" : "Enregistrer le mandat signé"}</button>
+                      {p.companyId && <button className="btn" onClick={() => { const email = prompt("E-mail de facturation de la société"); if (email && email.includes("@")) void act("/admin/payments/payees", { companyId: p.companyId, email: email.trim() }); }}>E-mail{p.hasEmail ? " ✓" : ""}</button>}
+                      <button className="btn" onClick={() => { const line1 = prompt("Adresse (numéro et rue)"); if (!line1) return; const postalCode = prompt("Code postal"); if (!postalCode) return; const city = prompt("Ville"); if (!city) return; void act("/admin/payments/payees", { ...who, address: { line1: line1.trim(), postalCode: postalCode.trim(), city: city.trim(), country: "FR" } }); }}>Adresse{p.hasAddress ? " ✓" : ""}</button>
+                    </div>
                   </td></tr>
                 )}
               </Fragment>
-            ))}</tbody>
+              );
+            })}</tbody>
           </table>
           {!b.payouts.length && <p className="muted">Aucune activité cette semaine.</p>}
         </div>

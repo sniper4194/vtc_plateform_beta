@@ -6,6 +6,7 @@
 export interface DriverIdentity {
   id: string; firstName: string; lastName: string; email: string; phone: string;
 }
+export interface CompanyIdentity { id: string; name: string; email: string; siret: string | null }
 export interface AccountRef { accountId: string; extra?: Record<string, string> | null }
 export type AccountStatus = "PENDING" | "ACTIVE" | "RESTRICTED";
 
@@ -13,6 +14,8 @@ export interface PaymentProvider {
   readonly name: "stripe" | "mangopay" | "none";
   /** Crée (ou reprend) le compte du chauffeur et renvoie le lien où IL complète lui-même son identité et son IBAN. */
   onboardDriver(driver: DriverIdentity, existing: AccountRef | null, returnUrl: string): Promise<{ account: AccountRef; url: string | null; status: AccountStatus }>;
+  /** Compte d'une SOCIÉTÉ bénéficiaire (versement unique pour tous ses chauffeurs, choix de l'utilisateur). */
+  onboardCompany(company: CompanyIdentity, existing: AccountRef | null, returnUrl: string): Promise<{ account: AccountRef; url: string | null; status: AccountStatus }>;
   accountStatus(account: AccountRef): Promise<AccountStatus>;
   /** Verse `amountCents` au chauffeur. `idempotencyKey` : l'identifiant du versement, pour ne jamais payer deux fois. */
   payDriver(input: { account: AccountRef; amountCents: number; reference: string; idempotencyKey: string }): Promise<{ externalRef: string; status: "SENT" | "PAID"; pendingUserActionUrl?: string | null }>;
@@ -28,6 +31,7 @@ export class ProviderError extends Error {
 export class ManualProvider implements PaymentProvider {
   readonly name = "none" as const;
   async onboardDriver(): Promise<never> { throw new ProviderError("Aucun prestataire de paiement actif (PAYMENT_PROVIDER)"); }
+  async onboardCompany(): Promise<never> { throw new ProviderError("Aucun prestataire de paiement actif (PAYMENT_PROVIDER)"); }
   async accountStatus(): Promise<AccountStatus> { return "PENDING"; }
   async payDriver(): Promise<never> { throw new ProviderError("Aucun prestataire de paiement actif : virement à faire à la main"); }
   async paymentLink(): Promise<never> { throw new ProviderError("Aucun prestataire de paiement actif (PAYMENT_PROVIDER)"); }

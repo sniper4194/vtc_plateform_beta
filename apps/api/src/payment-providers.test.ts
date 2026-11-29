@@ -35,6 +35,13 @@ describe("Stripe Connect (requêtes conformes à la documentation)", () => {
     expect(decodeURIComponent(f.calls[1].body)).toContain("type=account_onboarding");
     expect(f.calls[2].url).toBe("https://api.stripe.com/v1/accounts/acct_9");
   });
+  it("inscription d'une société : business_type=company", async () => {
+    const f = fakeFetch([{ body: { id: "acct_c" } }, { body: { url: "https://connect.stripe.com/setup/c" } }, { body: { capabilities: { transfers: "active" }, payouts_enabled: true } }]);
+    const r = await new StripeProvider("sk_test_x", f.fn).onboardCompany({ id: "c1", name: "Azur", email: "compta@azur.test", siret: null }, null, "https://x/societe");
+    expect(decodeURIComponent(f.calls[0].body)).toContain("business_type=company");
+    expect(decodeURIComponent(f.calls[0].body)).toContain("metadata[clicab_company]=c1");
+    expect(r.status).toBe("ACTIVE");
+  });
   it("versement : POST /v1/transfers en euros avec clé d'idempotence ; erreur Stripe remontée", async () => {
     const f = fakeFetch([{ body: { id: "tr_1" } }, { status: 400, body: { error: { message: "Insufficient funds" } } }]);
     const s = new StripeProvider("sk_test_x", f.fn);
@@ -82,6 +89,31 @@ describe("Mangopay (requêtes conformes à la documentation)", () => {
     // Un seul jeton pour tous ces appels.
     expect(f.calls.filter((c) => c.url.endsWith("/oauth/token"))).toHaveLength(1);
     expect(f.calls[1].headers["idempotency-key"]).toBe("mp-user-d1");
+  });
+
+  it("société : utilisateur légal BUSINESS (SIREN, siège, représentant légal) + porte-monnaie + IBAN au nom de la société", async () => {
+    const f = fakeFetch([
+      { body: { access_token: "tok", expires_in: 3600 } },
+      { body: { Id: "user_c1", PendingUserAction: { RedirectUrl: "https://sca.sandbox.mangopay.com/?token=c" } } },
+      { body: { Id: "wlt_c1" } },
+      { body: { Id: "bank_c1" } },
+      { body: { UserStatus: "PENDING_USER_ACTION", KYCLevel: "LIGHT" } },
+    ]);
+    const m = new MangopayProvider(f.fn, () => 0);
+    const r = await m.onboardCompany({ id: "c1", name: "Transports Azur", email: "compta@azur.test", siret: "12345678900011", mangopay: {
+      headquarters: { line1: "3 rue du Port", postalCode: "13002", city: "Marseille", country: "FR" },
+      representative: { firstName: "Iris", lastName: "Nakamura", email: "iris@azur.test", birthday: "1985-03-10", nationality: "FR", countryOfResidence: "FR" },
+      iban: "FR76 3000 6000 0112 3456 7890 189", termsAccepted: true,
+    } }, null, "https://admin-test.clicab.fr/societe");
+    expect(f.calls[1].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/sca/users/legal");
+    expect(JSON.parse(f.calls[1].body)).toMatchObject({
+      LegalPersonType: "BUSINESS", Name: "Transports Azur", CompanyNumber: "123456789", UserCategory: "OWNER", ScaContext: "USER_PRESENT",
+      HeadquartersAddress: { AddressLine1: "3 rue du Port", City: "Marseille", PostalCode: "13002", Country: "FR" },
+      LegalRepresentative: { FirstName: "Iris", LastName: "Nakamura", Nationality: "FR", Birthday: Date.UTC(1985, 2, 10) / 1000 },
+    });
+    expect(JSON.parse(f.calls[3].body)).toMatchObject({ OwnerName: "Transports Azur", IBAN: "FR7630006000011234567890189" });
+    expect(r).toMatchObject({ account: { accountId: "user_c1", extra: { walletId: "wlt_c1", bankAccountId: "bank_c1" } }, status: "PENDING" });
+    expect(r.url).toContain("returnUrl=");
   });
 
   it("versement : transfert CliCab → chauffeur puis virement vers son IBAN ; statut KYC REGULAR = compte prêt", async () => {
