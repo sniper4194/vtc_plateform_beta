@@ -19,6 +19,7 @@ import { docLabel } from "../lib/documents";
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
+import { ClassChip, VehicleClassQueue } from "./vehicle-class";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
@@ -471,6 +472,7 @@ function Drivers({isAdmin}:{isAdmin:boolean}) {
     <>
       <h1 className="title">Chauffeurs</h1>
       {isAdmin&&<DriverAuthCosts/>}
+      <VehicleClassQueue isAdmin={isAdmin} />
       {(drivers.error || msg) && <div className="card redbg">{drivers.error || msg}</div>}
       <div className="grid">
         {drivers.data?.map((d) => (
@@ -486,7 +488,7 @@ function Drivers({isAdmin}:{isAdmin:boolean}) {
             </div>
             <div className="muted">{d.phone}</div>
             {isAdmin&&<DriverAuthPanel id={d.id}/> }
-            <div className="chips">{d.vehicles.map((v: any) => <span className={`chip ${v.compliance?.ok === false ? "bad" : "blue"}`} key={v.id} title={v.compliance?.problems?.join(" · ")}>{v.make} {v.model} · {v.plate}{v.compliance?.ok === false ? " · non conforme" : ""}</span>)}</div>
+            <div className="chips">{d.vehicles.map((v: any) => <span className={`chip ${v.compliance?.ok === false ? "bad" : "blue"}`} key={v.id} title={v.compliance?.problems?.join(" · ")}>{v.make} {v.model} · {v.plate}{v.compliance?.ok === false ? " · non conforme" : ""}</span>)}{d.vehicles.map((v: any) => <ClassChip key={`c${v.id}`} v={v} />)}</div>
             {d.vehicles.filter((v: any) => v.compliance?.ok === false).map((v: any) => <div className="muted" key={v.id} style={{ fontSize: 13 }}>{v.plate} : {v.compliance.problems.join(" · ")}</div>)}
             {isAdmin && <AirportBadge driver={d} act={act} />}
             {isAdmin && d.vehicles.filter((v: any) => (v.features ?? []).includes("TPMR") || v.tpmrVerifiedAt).map((v: any) => <TpmrCheck key={v.id} vehicle={v} act={act} />)}

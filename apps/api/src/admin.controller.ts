@@ -6,6 +6,7 @@ import { missingDocuments, missingIdentifiers, REQUIRED_DOCS } from "./driver-do
 import { FlightsService } from "./flights.service";
 import { period } from "./company.controller";
 import { checkVehicle } from "./vehicle-rules";
+import { classFields } from "./vehicle-class";
 import { PerformanceService } from "./performance.service";
 import { NotificationsService } from "./notifications";
 import { csvCell } from "./metrics";
@@ -170,14 +171,15 @@ export class AdminController {
 
   @Post("drivers")
   @AdminOnly()
-  async createDriver(@Body() body: unknown) {
+  async createDriver(@Req() req: { admin: AdminIdentity }, @Body() body: unknown) {
     const d = parse(DriverCreateSchema, body);
     try {
       return await this.prisma.driver.create({
         data: {
           firstName: d.firstName, lastName: d.lastName, phone: d.phone, email: d.email,
           businessName: d.businessName, siret: d.siret, revtcNumber: d.revtcNumber, proCardNumber: d.proCardNumber,
-          vehicles: d.vehicle ? { create: d.vehicle } : undefined,
+          // Classe choisie par la tour = décision humaine ; sans classe, classement automatique.
+          vehicles: d.vehicle ? { create: { ...d.vehicle, ...(await classFields(this.prisma, d.vehicle, req.admin.actor)) } } : undefined,
         },
         include: { vehicles: true },
       });

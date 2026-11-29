@@ -45,13 +45,15 @@ export const DriverCreateSchema = z.object({
   phone: phoneField, email: z.string().email(),
   vehicle: z.object({
     plate: z.string().min(4), make: z.string(), model: z.string(),
-    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]), seats: z.number().int().min(1).max(9).default(4),
+    /** Facultative : sans elle, classement automatique (vehicle-class.ts). */
+    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]).optional(), seats: z.number().int().min(1).max(9).default(4),
     ...vehicleFacts,
   }).optional(),
 });
 export const VehicleCreateSchema = z.object({
   plate: z.string().min(4), make: z.string().min(1), model: z.string().min(1),
-  category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]), seats: z.number().int().min(1).max(9).default(4),
+  /** Facultative : sans elle, classement automatique (vehicle-class.ts). */
+    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]).optional(), seats: z.number().int().min(1).max(9).default(4),
   ...vehicleFacts,
   driverId: z.string().uuid().optional(),
 });

@@ -40,7 +40,7 @@ function Login({ onOk, picker }: { onOk: () => void; picker: ReactNode }) {
 
 function Drivers() {
   const drivers = useLoad<any[]>("/company/drivers");
-  const [f, setF] = useState({ firstName: "", lastName: "", phone: "", email: "", plate: "", make: "", model: "", category: "BERLINE" });
+  const [f, setF] = useState({ firstName: "", lastName: "", phone: "", email: "", plate: "", make: "", model: "", category: "" });
   const [msg, setMsg] = useState("");
   async function act(path: string) {
     try { await capi(path, {}); setMsg(""); } catch (e: any) { setMsg(e.body?.missing ? `${e.message} : ${e.body.missing.map(docLabel).join(", ")}` : e.message); }
@@ -49,7 +49,7 @@ function Drivers() {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const { plate, make, model, category, ...p } = f;
-    try { await capi("/company/drivers", { ...p, vehicle: plate ? { plate, make, model, category } : undefined }); setMsg(""); setF({ ...f, firstName: "", lastName: "", phone: "", email: "", plate: "" }); drivers.reload(); }
+    try { await capi("/company/drivers", { ...p, vehicle: plate ? { plate, make, model, category: category || undefined } : undefined }); setMsg(""); setF({ ...f, firstName: "", lastName: "", phone: "", email: "", plate: "" }); drivers.reload(); }
     catch (e: any) { setMsg(e.message); }
   }
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -64,7 +64,7 @@ function Drivers() {
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <input placeholder="Plaque (optionnel)" value={f.plate} onChange={set("plate")} /><input placeholder="Marque" value={f.make} onChange={set("make")} /><input placeholder="Modèle" value={f.model} onChange={set("model")} />
-          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
+          <select value={f.category} onChange={set("category")} aria-label="Classe"><option value="">Classe automatique</option><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
           <button className="btn" disabled={!f.firstName || !f.phone || !f.email}>Ajouter</button>
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>Le chauffeur dépose ses documents depuis l'app ; la plateforme les valide.</p>
@@ -92,14 +92,32 @@ function Drivers() {
   );
 }
 
+/** Aperçu du classement pendant la saisie (aucune écriture) : classe proposée, forfait CDG de la classe, ou motif du doute. */
+function useClassPreview(f: { make: string; model: string; seats: string; fuel: string; firstRegistrationAt: string; category: string }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    if (!f.make.trim() || !f.model.trim()) { setText(""); return; }
+    const id = setTimeout(() => {
+      capi<any>("/company/vehicle-class/preview", { make: f.make, model: f.model, seats: Number(f.seats) || 4, fuel: f.fuel || null, firstRegistrationAt: f.firstRegistrationAt || null, category: f.category || null })
+        .then((r) => setText(r.status === "AUTO"
+          ? `Classe proposée : ${r.category}${r.label ? ` (gamme ${r.code} ${r.label})` : ""}${r.cdgPriceEuros ? ` · forfait CDG ↔ Paris ${r.cdgPriceEuros} €` : ""}.`
+          : `À classer par CliCab : ${r.reasons.join(" ; ")}. Le véhicule ne recevra pas de course avant la décision.`))
+        .catch(() => setText(""));
+    }, 400);
+    return () => clearTimeout(id);
+  }, [f.make, f.model, f.seats, f.fuel, f.firstRegistrationAt, f.category]);
+  return text;
+}
+
 function Vehicles() {
   const vehicles = useLoad<any[]>("/company/vehicles");
   const drivers = useLoad<any[]>("/company/drivers", 30000);
-  const [f, setF] = useState({ plate: "", make: "", model: "", category: "BERLINE", seats: "4", driverId: "" });
+  const [f, setF] = useState({ plate: "", make: "", model: "", category: "", seats: "4", fuel: "", firstRegistrationAt: "", driverId: "" });
+  const preview = useClassPreview(f);
   const [err, setErr] = useState("");
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    try { await capi("/company/vehicles", { ...f, seats: Number(f.seats), driverId: f.driverId || undefined }); setErr(""); setF({ ...f, plate: "" }); vehicles.reload(); }
+    try { await capi("/company/vehicles", { ...f, seats: Number(f.seats), category: f.category || undefined, fuel: f.fuel || undefined, firstRegistrationAt: f.firstRegistrationAt || undefined, driverId: f.driverId || undefined }); setErr(""); setF({ ...f, plate: "" }); vehicles.reload(); }
     catch (e: any) { setErr(e.message); }
   }
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -110,11 +128,14 @@ function Vehicles() {
         <h3>Ajouter un véhicule</h3>
         <div className="row">
           <input placeholder="Plaque" value={f.plate} onChange={set("plate")} /><input placeholder="Marque" value={f.make} onChange={set("make")} /><input placeholder="Modèle" value={f.model} onChange={set("model")} />
-          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
+          <select value={f.category} onChange={set("category")} aria-label="Classe"><option value="">Classe automatique</option><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
+          <select value={f.fuel} onChange={set("fuel")} aria-label="Motorisation"><option value="">Motorisation</option><option value="THERMAL">Thermique</option><option value="HYBRID">Hybride</option><option value="ELECTRIC">Électrique</option></select>
+          <input type="date" value={f.firstRegistrationAt} onChange={set("firstRegistrationAt")} aria-label="Première mise en circulation" title="Première mise en circulation (champ B de la carte grise)" />
           <input type="number" min={1} max={9} value={f.seats} onChange={set("seats")} style={{ width: 80 }} aria-label="Places" />
           <select value={f.driverId} onChange={set("driverId")}><option value="">Sans chauffeur</option>{drivers.data?.map((d) => <option key={d.id} value={d.id}>{d.firstName} {d.lastName}</option>)}</select>
           <button className="btn" disabled={!f.plate || !f.make || !f.model}>Ajouter</button>
         </div>
+        {preview && <p className="muted" style={{ margin: "8px 0 0" }} data-testid="class-preview">{preview}</p>}
         {err && <div className="err">{err}</div>}
       </form>
       <div className="grid">
@@ -122,7 +143,7 @@ function Vehicles() {
           <div className="card" key={v.id}>
             <b style={{ fontFamily: "var(--slab)", fontWeight: 400, fontSize: 18 }}>{v.plate}</b>
             <div>{v.make} {v.model}</div>
-            <div className="chips"><span className="chip blue">{v.category}</span><span className="chip">{v.seats} places</span><span className="chip">{v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : "non affecté"}</span></div>
+            <div className="chips">{v.classStatus !== "REVIEW" && <span className="chip blue">{v.category}</span>}{v.classStatus === "REVIEW" ? <span className="chip yel" title={(v.classReasons ?? []).join(" · ")}>à classer par CliCab</span> : v.classStatus === "AUTO" ? <span className="chip">classe auto{v.classCode ? ` · ${v.classCode}` : ""}</span> : null}<span className="chip">{v.seats} places</span><span className="chip">{v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : "non affecté"}</span></div>
           </div>
         ))}
       </div>

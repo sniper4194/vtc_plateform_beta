@@ -295,7 +295,7 @@ export class DriverController {
       me?.lastLat != null && me.lastLng != null ? Math.round(haversineKm({ lat: me.lastLat, lng: me.lastLng }, { lat, lng }) * 10) / 10 : null;
     // Prime écologique : annoncée avant l'acceptation, avec le véhicule qui servirait à la mission.
     const price = this.currentPrice(ride, now);
-    const fuel = firstCompliant(me?.vehicles ?? [], ride.category, ride.needs, me)?.fuel;
+    const fuel = firstCompliant(me?.vehicles ?? [], ride.category, ride.needs, me, ride.passengers)?.fuel;
     const eco = ecoBonusCents(fuel, ride.priceCents, ride.priceCents - price);
     return {
       pickupAt: ride.pickupAt, category: ride.category,

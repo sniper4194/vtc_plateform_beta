@@ -246,8 +246,33 @@ model Vehicle {
   /// Véhicule adapté TPMR déclaré par le chauffeur (TPMR dans features) : courses TPMR seulement après validation par la tour.
   tpmrVerifiedAt      DateTime?
   tpmrVerifiedBy      String?
+  /// Classement (vehicle-class.ts) : gamme du référentiel (S1…V3), état AUTO / REVIEW / CONFIRMED, motifs du doute.
+  /// REVIEW : aucune course tant que la tour n'a pas tranché. Véhicules antérieurs : CONFIRMED (classe choisie à la main).
+  classCode           String?
+  classStatus         VehicleClassStatus @default(CONFIRMED)
+  classReasons        String[]        @default([])
+  classBy             String?
+  classAt             DateTime?
   active              Boolean         @default(true)
   rides               Ride[]
+}
+
+enum VehicleClassStatus {
+  AUTO
+  REVIEW
+  CONFIRMED
+}
+
+/// Classe apprise par la tour pour un modèle absent ou ambigu du catalogue (marque et modèle normalisés).
+model VehicleModelRule {
+  id        String   @id @default(uuid())
+  make      String
+  model     String
+  code      String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@unique([make, model])
 }
 
 model Document {
