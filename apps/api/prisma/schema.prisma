@@ -75,8 +75,16 @@ enum OfferStatus {
 
 enum PayoutStatus {
   PENDING
+  /// Lot validé par un administrateur : prêt à partir.
+  APPROVED
+  /// Demandé au prestataire, résultat attendu.
+  SENT
   PAID
   FAILED
+  /// Solde négatif (le chauffeur doit à CliCab) : reporté sur la semaine suivante, rien n'est prélevé.
+  CARRIED
+  /// Pas de prestataire actif : à virer à la main puis marquer payé.
+  MANUAL
 }
 
 enum PaymentMode {
@@ -123,6 +131,7 @@ model Partner {
   deliveries       WebhookDelivery[]
   crmAccount       CrmAccount?
   supportTickets   SupportTicket[]
+  invoices         PartnerInvoice[]
 }
 
 model ApiKey {
@@ -220,6 +229,7 @@ model Driver {
   DriverIntent   DriverIntent[]
   QueueEntry     QueueEntry[]
   evaluations    RideEvaluation[]
+  paymentAccounts DriverPaymentAccount[]
 }
 
 model Vehicle {
@@ -313,6 +323,8 @@ model Booking {
   trackingToken      String?   @unique // jeton secret du lien de suivi envoyé au voyageur (non devinable)
   createdAt          DateTime  @default(now())
   rides              Ride[]
+
+  cardPayment        CardPayment?
 
   @@unique([partnerId, idempotencyKey])
 }
@@ -475,6 +487,89 @@ model Payout {
   periodStart DateTime
   periodEnd   DateTime
   createdAt   DateTime     @default(now())
+  /// Lot hebdomadaire (payments.ts) ; détail du calcul figé au moment de la préparation.
+  batchId     String?
+  batch       PayoutBatch? @relation(fields: [batchId], references: [id])
+  statement   Json?
+  provider    String?
+  externalRef String?
+  failure     String?
+  sentAt      DateTime?
+  paidAt      DateTime?
+  /// Solde négatif d'une semaine précédente repris dans ce versement.
+  carriedFromId String?
+
+  @@unique([batchId, driverId])
+}
+
+/// Lot de versements d'une semaine (lundi → lundi, heure de Paris). Préparé, vérifié et validé par un humain avant tout virement.
+model PayoutBatch {
+  id          String   @id @default(uuid())
+  periodStart DateTime
+  periodEnd   DateTime
+  status      String   @default("DRAFT")
+  createdBy   String
+  approvedBy  String?
+  approvedAt  DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  payouts     Payout[]
+
+  @@unique([periodStart, periodEnd])
+}
+
+/// Compte du chauffeur chez le prestataire de paiement (Stripe Connect ou Mangopay) : identifiants seulement, jamais d'IBAN en clair.
+model DriverPaymentAccount {
+  id         String   @id @default(uuid())
+  driverId   String
+  driver     Driver   @relation(fields: [driverId], references: [id])
+  provider   String
+  accountId  String
+  /// Mangopay : identifiants du porte-monnaie et du compte bancaire ; Stripe : rien de plus.
+  extra      Json?
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([driverId, provider])
+}
+
+/// Facture mensuelle d'une société (B2B). Reste un BROUILLON sans numéro tant que la facturation n'est pas ouverte
+/// (INVOICES_ENABLED, après validation de la TVA et des mentions légales par l'expert-comptable).
+model PartnerInvoice {
+  id          String   @id @default(uuid())
+  partnerId   String
+  partner     Partner  @relation(fields: [partnerId], references: [id])
+  month       String
+  status      String   @default("DRAFT")
+  number      String?  @unique
+  totalCents  Int
+  lines       Json
+  provider    String?
+  paymentRef  String?
+  paymentUrl  String?
+  paidAt      DateTime?
+  createdBy   String
+  validatedBy String?
+  validatedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([partnerId, month])
+}
+
+/// Paiement par carte d'un voyageur (B2C, page de réservation) : suivi de l'encaissement chez le prestataire.
+model CardPayment {
+  id          String   @id @default(uuid())
+  bookingId   String   @unique
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  provider    String
+  externalRef String
+  amountCents Int
+  status      String   @default("PENDING")
+  paymentUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model PricingRuleSet {

@@ -22,12 +22,13 @@ import { PushConfigCard } from "./push-config";
 import { ClassChip, VehicleClassQueue } from "./vehicle-class";
 import { ExternalCoverButton, ExternalCoverReport } from "./external-cover";
 import { QualityRanking } from "./evaluations";
+import { Payments } from "./payments";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
-type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "crm" | "support" | "team" | "account";
+type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "payments" | "crm" | "support" | "team" | "account";
 type RegulatorTheme = SiteTheme;
 const OPEN_FLIGHT = ["DISPATCHING", "ASSIGNED", "EN_ROUTE", "ARRIVED"];
 const COLUMNS: { title: string; statuses: string[]; tone: string }[] = [
@@ -972,7 +973,7 @@ export default function Home() {
   const isAdmin = user?.role === "ADMIN";
   const tabs: [Tab, string][] = [
     ["rides", "Tableau"], ["live", "Carte"], ["imports", "Import"], ["alerts", "Alertes"], ["perf", "Performance"], ["drivers", "Chauffeurs"], ["lost", "Objets oubliés"],
-    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["crm", "CRM"], ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
+    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Paiements"], ["crm", "CRM"], ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
   ];
   const nAlerts = (alerts.data?.length ?? 0) + (rescues.data?.length ?? 0) + (pendingIds.data?.length ?? 0) + (openInc.data?.length ?? 0);
   return (
@@ -1003,6 +1004,7 @@ export default function Home() {
         {isAdmin && tab === "meeting" && <MeetingPoints />}
         {isAdmin && tab === "companies" && <Companies />}
         {isAdmin && tab === "partners" && <Partners />}
+        {isAdmin && tab === "payments" && <Payments />}
         {isAdmin && tab === "crm" && <Crm />}
         {isAdmin && tab === "support" && <Support />}
         {isAdmin && tab === "team" && <Team />}

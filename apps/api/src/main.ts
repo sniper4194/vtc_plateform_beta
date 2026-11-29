@@ -19,7 +19,8 @@ async function bootstrap() {
   checkEnv();
   // CORS_ORIGINS=* (toutes les origines) : démonstration locale seulement, refusé en production.
   const origins = process.env.CORS_ORIGINS?.split(",").map((o) => o.trim());
-  const app = await NestFactory.create(AppModule, { cors: { origin: origins?.includes("*") ? true : origins ?? false } });
+  // rawBody : la signature des notifications Stripe porte sur le corps brut, octet pour octet.
+  const app = await NestFactory.create(AppModule, { rawBody: true, cors: { origin: origins?.includes("*") ? true : origins ?? false } });
   // Derrière un proxy/répartiteur : TRUST_PROXY=1 pour que req.ip soit l'IP réelle du client (limitation des connexions).
   if (process.env.TRUST_PROXY) (app as any).set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
   // Les selfies de vérification d'identité sont envoyés en base64 (400 Ko max décodés) : la limite par défaut (100 Ko) est trop basse.

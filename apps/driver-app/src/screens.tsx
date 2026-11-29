@@ -17,6 +17,7 @@ import { useFetch } from "./useFetch";
 import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
 import { IntentCard, TargetBar } from "./intent";
 import { EvaluationsCard } from "./evaluations";
+import { PayoutsCard } from "./payouts";
 import { LoopCard } from "./loop";
 import { QueueCard } from "./queue";
 
@@ -91,6 +92,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
 
       {/* Évaluation des courses : note interne et détail de ses propres courses. */}
       <EvaluationsCard />
+      <PayoutsCard notify={notify} />
 
       {/* CliCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
       <IntentCard notify={notify} />
