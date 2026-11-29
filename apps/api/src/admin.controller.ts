@@ -194,7 +194,8 @@ export class AdminController {
   drivers(@Query("status") status?: string) {
     return this.prisma.driver.findMany({
       where: status ? { status: status as any } : {},
-      include: { vehicles: true, documents: true },
+      // Documents sans leur contenu (table à part) : seulement le type de fichier, pour le bouton « Voir ».
+      include: { vehicles: true, documents: { orderBy: { createdAt: "desc" }, include: { file: { select: { mime: true, sizeBytes: true } }, vehicle: { select: { plate: true } } } } },
       orderBy: { createdAt: "desc" },
       take: 200,
     }).then((list) => list.map((d) => ({ ...d, vehicles: d.vehicles.map((v) => ({ ...v, compliance: checkVehicle(v) })) })));
@@ -248,9 +249,13 @@ export class AdminController {
 
   @Post("documents/:id/review")
   @AdminOnly()
-  async reviewDocument(@Param("id") id: string, @Body() body: unknown) {
-    const { status } = parse(ReviewSchema, body);
-    return this.prisma.document.update({ where: { id }, data: { status, reviewedAt: new Date(), reviewedBy: "admin" } });
+  async reviewDocument(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
+    const { status, expiresAt } = parse(ReviewSchema, body);
+    // Date de fin lue par la tour sur le document : fin de journée (23:59 UTC, approximation de l'heure de Paris).
+    const end = expiresAt ? new Date(`${expiresAt}T23:59:00Z`) : undefined;
+    const d = await this.prisma.document.update({ where: { id }, data: { status, reviewedAt: new Date(), reviewedBy: req.admin?.actor ?? "admin", ...(end ? { expiresAt: end } : {}) } });
+    await this.prisma.auditLog.create({ data: { actor: req.admin?.actor ?? "admin", action: `document.${status === "APPROVED" ? "approved" : "rejected"}`, entity: "Document", entityId: id, data: { type: d.type, driverId: d.driverId, ...(expiresAt ? { expiresAt } : {}) } } });
+    return d;
   }
 
   @Post("drivers/:id/approve")

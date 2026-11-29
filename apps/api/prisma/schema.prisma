@@ -147,30 +147,30 @@ model ApiKey {
 }
 
 model Company {
-  id              String     @id @default(uuid())
-  name            String
-  siret           String?    @unique
-  vtcRegistry     String?
-  iban            String?
-  active          Boolean    @default(true)
+  id                   String                 @id @default(uuid())
+  name                 String
+  siret                String?                @unique
+  vtcRegistry          String?
+  iban                 String?
+  active               Boolean                @default(true)
   /// Clé d'accès de l'espace société (hash SHA-256 ; la clé en clair n'est jamais stockée)
-  accessKeyHash   String?    @unique
-  accessKeyPrefix String?
+  accessKeyHash        String?                @unique
+  accessKeyPrefix      String?
   /// Mise en commun : la société accepte de confier et de recevoir des missions d'autres sociétés partenaires
-  poolOptIn       Boolean    @default(false)
-  poolsGiven      RidePool[] @relation("PoolFrom")
-  poolsTaken      RidePool[] @relation("PoolTo")
-  drivers         Driver[]
-  vehicles        Vehicle[]
-  createdAt       DateTime   @default(now())
+  poolOptIn            Boolean                @default(false)
+  poolsGiven           RidePool[]             @relation("PoolFrom")
+  poolsTaken           RidePool[]             @relation("PoolTo")
+  drivers              Driver[]
+  vehicles             Vehicle[]
+  createdAt            DateTime               @default(now())
   /// Facturation : adresse e-mail et adresse postale de la société (mentions de la facture), mandat d'autofacturation signé.
-  email           String?
-  billingAddress  Json?
+  email                String?
+  billingAddress       Json?
   selfBillingMandateAt DateTime?
   selfBillingMandateBy String?
-  payouts         Payout[]
-  paymentAccounts DriverPaymentAccount[]
-  selfBillingInvoices SelfBillingInvoice[]
+  payouts              Payout[]
+  paymentAccounts      DriverPaymentAccount[]
+  selfBillingInvoices  SelfBillingInvoice[]
 }
 
 model Driver {
@@ -230,14 +230,14 @@ model Driver {
   createdAt          DateTime           @default(now())
   supportTickets     SupportTicket[]
 
-  authCredential DriverCredential?
-  authDevices    DriverDevice[]
-  authSessions   DriverSession[]
-  pushDevices    PushDevice[]
-  DriverIntent   DriverIntent[]
-  QueueEntry     QueueEntry[]
-  evaluations    RideEvaluation[]
-  paymentAccounts DriverPaymentAccount[]
+  authCredential       DriverCredential?
+  authDevices          DriverDevice[]
+  authSessions         DriverSession[]
+  pushDevices          PushDevice[]
+  DriverIntent         DriverIntent[]
+  QueueEntry           QueueEntry[]
+  evaluations          RideEvaluation[]
+  paymentAccounts      DriverPaymentAccount[]
   /// Chauffeur indépendant (sans société) : il est sa propre société pour la recette hebdomadaire (choix de l'utilisateur).
   billingAddress       Json?
   selfBillingMandateAt DateTime?
@@ -246,19 +246,20 @@ model Driver {
 }
 
 model Vehicle {
-  id                  String          @id @default(uuid())
+  id                  String             @id @default(uuid())
+  documents           Document[]
   companyId           String?
-  company             Company?        @relation(fields: [companyId], references: [id])
+  company             Company?           @relation(fields: [companyId], references: [id])
   driverId            String?
-  driver              Driver?         @relation(fields: [driverId], references: [id])
-  plate               String          @unique
+  driver              Driver?            @relation(fields: [driverId], references: [id])
+  plate               String             @unique
   make                String
   model               String
   color               String?
   category            VehicleCategory
-  seats               Int             @default(4)
-  electric            Boolean         @default(false)
-  collector           Boolean         @default(false) // voiture de collection : exemptée de la limite d'âge
+  seats               Int                @default(4)
+  electric            Boolean            @default(false)
+  collector           Boolean            @default(false) // voiture de collection : exemptée de la limite d'âge
   firstRegistrationAt DateTime? // date de première mise en circulation (champ B de la carte grise) : sert à calculer l'âge
   fuel                VehicleFuel? // thermique, hybride ou électrique : les deux derniers sont exemptés d'âge, de puissance et de dimensions
   doors               Int?
@@ -266,7 +267,7 @@ model Vehicle {
   widthMm             Int?
   powerKw             Float?
   /// Équipements pour les besoins particuliers : CHILD_SEAT, BOOSTER, WHEELCHAIR, PET
-  features            String[]        @default([])
+  features            String[]           @default([])
   /// Véhicule adapté TPMR déclaré par le chauffeur (TPMR dans features) : courses TPMR seulement après validation par la tour.
   tpmrVerifiedAt      DateTime?
   tpmrVerifiedBy      String?
@@ -274,10 +275,10 @@ model Vehicle {
   /// REVIEW : aucune course tant que la tour n'a pas tranché. Véhicules antérieurs : CONFIRMED (classe choisie à la main).
   classCode           String?
   classStatus         VehicleClassStatus @default(CONFIRMED)
-  classReasons        String[]        @default([])
+  classReasons        String[]           @default([])
   classBy             String?
   classAt             DateTime?
-  active              Boolean         @default(true)
+  active              Boolean            @default(true)
   rides               Ride[]
 }
 
@@ -312,6 +313,11 @@ model Document {
   createdAt  DateTime       @default(now())
 
   reminders DocumentReminder[]
+  /// Fichier envoyé par le chauffeur (photo ou PDF), chiffré, dans une table à part pour ne jamais être chargé par erreur dans les listes.
+  file      DocumentFile?
+  /// Document de la voiture (carte grise, contrôle technique, assurance) : véhicule concerné.
+  vehicleId String?
+  vehicle   Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
   @@index([driverId, type])
 }
@@ -337,7 +343,7 @@ model Booking {
   createdAt          DateTime  @default(now())
   rides              Ride[]
 
-  cardPayment        CardPayment?
+  cardPayment CardPayment?
 
   @@unique([partnerId, idempotencyKey])
 }
@@ -492,29 +498,29 @@ model Rating {
 }
 
 model Payout {
-  id          String       @id @default(uuid())
+  id                 String              @id @default(uuid())
   /// Bénéficiaire : la société (un versement pour tous ses chauffeurs) OU le chauffeur indépendant.
-  driverId    String?
-  driver      Driver?      @relation(fields: [driverId], references: [id])
-  companyId   String?
-  company     Company?     @relation(fields: [companyId], references: [id])
+  driverId           String?
+  driver             Driver?             @relation(fields: [driverId], references: [id])
+  companyId          String?
+  company            Company?            @relation(fields: [companyId], references: [id])
   selfBillingInvoice SelfBillingInvoice?
-  amountCents Int
-  status      PayoutStatus @default(PENDING)
-  periodStart DateTime
-  periodEnd   DateTime
-  createdAt   DateTime     @default(now())
+  amountCents        Int
+  status             PayoutStatus        @default(PENDING)
+  periodStart        DateTime
+  periodEnd          DateTime
+  createdAt          DateTime            @default(now())
   /// Lot hebdomadaire (payments.ts) ; détail du calcul figé au moment de la préparation.
-  batchId     String?
-  batch       PayoutBatch? @relation(fields: [batchId], references: [id])
-  statement   Json?
-  provider    String?
-  externalRef String?
-  failure     String?
-  sentAt      DateTime?
-  paidAt      DateTime?
+  batchId            String?
+  batch              PayoutBatch?        @relation(fields: [batchId], references: [id])
+  statement          Json?
+  provider           String?
+  externalRef        String?
+  failure            String?
+  sentAt             DateTime?
+  paidAt             DateTime?
   /// Solde négatif d'une semaine précédente repris dans ce versement.
-  carriedFromId String?
+  carriedFromId      String?
 
   @@unique([batchId, driverId])
   @@unique([batchId, companyId])
@@ -522,15 +528,15 @@ model Payout {
 
 /// Lot de versements d'une semaine (lundi → lundi, heure de Paris). Préparé, vérifié et validé par un humain avant tout virement.
 model PayoutBatch {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   periodStart DateTime
   periodEnd   DateTime
-  status      String   @default("DRAFT")
+  status      String    @default("DRAFT")
   createdBy   String
   approvedBy  String?
   approvedAt  DateTime?
   sentAt      DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
   payouts     Payout[]
 
   @@unique([periodStart, periodEnd])
@@ -538,19 +544,19 @@ model PayoutBatch {
 
 /// Compte du chauffeur chez le prestataire de paiement (Stripe Connect ou Mangopay) : identifiants seulement, jamais d'IBAN en clair.
 model DriverPaymentAccount {
-  id         String   @id @default(uuid())
+  id        String   @id @default(uuid())
   /// Compte de versement d'un chauffeur indépendant OU d'une société.
-  driverId   String?
-  driver     Driver?  @relation(fields: [driverId], references: [id])
-  companyId  String?
-  company    Company? @relation(fields: [companyId], references: [id])
-  provider   String
-  accountId  String
+  driverId  String?
+  driver    Driver?  @relation(fields: [driverId], references: [id])
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id])
+  provider  String
+  accountId String
   /// Mangopay : identifiants du porte-monnaie et du compte bancaire ; Stripe : rien de plus.
-  extra      Json?
-  status     String   @default("PENDING")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  extra     Json?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([driverId, provider])
   @@unique([companyId, provider])
@@ -560,33 +566,33 @@ model DriverPaymentAccount {
 /// prestations de transport de la semaine. Exige le mandat signé du fournisseur et l'ouverture (SELF_BILLING_ENABLED) après
 /// accord de l'expert-comptable. Numéro dans une série propre à chaque fournisseur.
 model SelfBillingInvoice {
-  id          String    @id @default(uuid())
-  payoutId    String    @unique
-  payout      Payout    @relation(fields: [payoutId], references: [id], onDelete: Cascade)
-  companyId   String?
-  company     Company?  @relation(fields: [companyId], references: [id])
-  driverId    String?
-  driver      Driver?   @relation(fields: [driverId], references: [id])
-  number      String?   @unique
-  status      String    @default("DRAFT")
-  supplier    Json
-  lines       Json
-  deductions  Json
-  totalCents  Int
-  sentAt      DateTime?
-  sentBy      String?
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(uuid())
+  payoutId   String    @unique
+  payout     Payout    @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  companyId  String?
+  company    Company?  @relation(fields: [companyId], references: [id])
+  driverId   String?
+  driver     Driver?   @relation(fields: [driverId], references: [id])
+  number     String?   @unique
+  status     String    @default("DRAFT")
+  supplier   Json
+  lines      Json
+  deductions Json
+  totalCents Int
+  sentAt     DateTime?
+  sentBy     String?
+  createdAt  DateTime  @default(now())
 }
 
 /// Facture mensuelle d'une société (B2B). Reste un BROUILLON sans numéro tant que la facturation n'est pas ouverte
 /// (INVOICES_ENABLED, après validation de la TVA et des mentions légales par l'expert-comptable).
 model PartnerInvoice {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   partnerId   String
-  partner     Partner  @relation(fields: [partnerId], references: [id])
+  partner     Partner   @relation(fields: [partnerId], references: [id])
   month       String
-  status      String   @default("DRAFT")
-  number      String?  @unique
+  status      String    @default("DRAFT")
+  number      String?   @unique
   totalCents  Int
   lines       Json
   provider    String?
@@ -596,8 +602,8 @@ model PartnerInvoice {
   createdBy   String
   validatedBy String?
   validatedAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@unique([partnerId, month])
 }
@@ -1532,4 +1538,16 @@ model RideEvaluation {
   updatedAt  DateTime  @updatedAt
 
   @@index([driverId, createdAt])
+}
+
+/// Contenu d'un document chauffeur : AES-256-GCM, clé dérivée de TOKEN_SECRET (une copie de la base ne suffit pas à le lire).
+model DocumentFile {
+  documentId String   @id
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  mime       String
+  sizeBytes  Int
+  fileName   String?
+  sha256     String
+  content    Bytes
+  createdAt  DateTime @default(now())
 }

@@ -14,7 +14,7 @@ import { IdentityService } from "./identity.service";
 import { missingDocuments, missingIdentifiers } from "./driver-docs";
 import { buildJustificatif } from "./justificatif";
 import { haversineKm } from "./zones";
-import { AvailabilitySchema, DocumentUploadSchema, DriverLoginSchema, DriverOtpRequestSchema, LocationUpdateSchema } from "./schemas";
+import { AvailabilitySchema, DriverLoginSchema, DriverOtpRequestSchema, LocationUpdateSchema } from "./schemas";
 import { OtpService } from "./otp.service";
 import { z } from "zod";
 import { VEHICLE_NEEDS } from "@vtc/shared";
@@ -250,14 +250,6 @@ export class DriverController {
     // « live » indique au téléphone s'il doit continuer le partage en arrière-plan (mission en cours) ou l'arrêter.
     const live = await this.prisma.ride.count({ where: { driverId: req.driverId, status: { in: [...LIVE_STATUSES] } } });
     return { ok: true, live: live > 0 };
-  }
-
-  @Post("documents")
-  @UseGuards(DriverGuard)
-  async uploadDocument(@Req() req: any, @Body() body: unknown) {
-    const d = parse(DocumentUploadSchema, body);
-    // Phase 1 : on enregistre la référence. Phase 2 : URL pré-signée S3 + chiffrement.
-    return this.prisma.document.create({ data: { driverId: req.driverId, type: d.type, storageKey: d.storageKey, expiresAt: d.expiresAt ? new Date(d.expiresAt) : null } });
   }
 
   /** Prix actuellement proposé pour une mission non attribuée (échelle de prix : il monte à l'approche de la prise en charge). */

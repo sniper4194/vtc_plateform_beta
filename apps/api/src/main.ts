@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { createRequire } from "node:module";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { securityHeaders } from "./hardening";
@@ -24,6 +25,11 @@ async function bootstrap() {
   // Derrière un proxy/répartiteur : TRUST_PROXY=1 pour que req.ip soit l'IP réelle du client (limitation des connexions).
   if (process.env.TRUST_PROXY) (app as any).set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
   // Les selfies de vérification d'identité sont envoyés en base64 (400 Ko max décodés) : la limite par défaut (100 Ko) est trop basse.
+  // Documents du chauffeur (photo ou PDF jusqu'à DOCUMENT_MAX_KB, 5 Mo par défaut, envoyés en base64) : limite plus large
+  // sur cette seule adresse, enregistrée avant la limite générale de 1 Mo (le premier analyseur qui lit le corps l'emporte).
+  const express = createRequire(require.resolve("@nestjs/platform-express"))("express");
+  const docKb = Number(process.env.DOCUMENT_MAX_KB) > 0 ? Number(process.env.DOCUMENT_MAX_KB) : 5000;
+  app.use("/driver/documents", express.json({ limit: `${Math.ceil((docKb * 1024 * 4) / 3 / 1024 / 1024) + 1}mb` }));
   (app as any).useBodyParser("json", { limit: "1mb" });
   (app as any).disable?.("x-powered-by"); // ne pas annoncer la technologie du serveur
   app.use(securityHeaders());

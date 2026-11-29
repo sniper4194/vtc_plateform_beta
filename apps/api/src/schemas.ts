@@ -68,7 +68,8 @@ export const AdminUserCreateSchema = z.object({
   role: z.enum(["ADMIN", "DISPATCHER", "FINANCE"]).default("DISPATCHER"), password: z.string().min(1).max(200),
 });
 export const PasswordResetSchema = z.object({ password: z.string().min(1).max(200) });
-export const ReviewSchema = z.object({ status: z.enum(["APPROVED", "REJECTED"]) });
+/** Validation d'un document par la tour : date de fin lue sur le document (facultative ; obligatoire pour le contrôle technique). */
+export const ReviewSchema = z.object({ status: z.enum(["APPROVED", "REJECTED"]), expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
 export const AssignSchema = z.object({
   driverId: z.string().uuid(),
   priceCents: z.number().int().min(0).max(1_000_000),

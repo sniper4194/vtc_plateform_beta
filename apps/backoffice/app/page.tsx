@@ -17,6 +17,8 @@ import { Support } from "./support";
 import { DriverAuthCosts, DriverAuthPanel } from "./driver-auth";
 import "./regulator-theme.css";
 import { docLabel } from "../lib/documents";
+/** États d'un document, en français. */
+const DOC_STATUS: Record<string, string> = { PENDING: "à vérifier", APPROVED: "validé", REJECTED: "refusé", EXPIRED: "expiré" };
 import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
@@ -504,10 +506,19 @@ function Drivers({isAdmin}:{isAdmin:boolean}) {
             <div style={{ margin: "12px 0" }}>
               {d.documents.map((x: any) => (
                 <div className="doc" key={x.id}>
-                  <span className="cond">{docLabel(x.type)}</span>
-                  <span className={`chip ${x.status === "APPROVED" ? "ok" : x.status === "REJECTED" ? "bad" : ""}`}>{x.status}</span>
+                  <span className="cond">{docLabel(x.type)}{x.vehicle?.plate ? ` · ${x.vehicle.plate}` : ""}</span>
+                  <span className={`chip ${x.status === "APPROVED" ? "ok" : x.status === "REJECTED" ? "bad" : ""}`}>{DOC_STATUS[x.status] ?? x.status}</span>
+                  {x.expiresAt && <span className="muted" style={{ fontSize: 12 }}>fin {new Date(x.expiresAt).toLocaleDateString("fr-FR")}</span>}
+                  {x.file ? <button className="btn" onClick={() => adminBlobUrl(`/admin/documents/${x.id}/file`).then((u) => window.open(u, "_blank", "noopener")).catch((e) => alert(e.message))}>Voir {x.file.mime === "application/pdf" ? "le PDF" : "la photo"}</button>
+                    : <span className="muted" style={{ fontSize: 12 }}>sans fichier</span>}
                   {x.status === "PENDING" && <>
-                    <button className="btn" onClick={() => act(`/admin/documents/${x.id}/review`, { status: "APPROVED" })}>✓</button>
+                    <button className="btn" title="Valider (date de fin demandée)" onClick={() => {
+                      // Date de fin lue sur le document : facultative, obligatoire pour le contrôle technique.
+                      const end = prompt(`Date de fin de validité de « ${docLabel(x.type)} » (AAAA-MM-JJ), vide si aucune`, "");
+                      if (end === null) return;
+                      if (end.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(end.trim())) { alert("Date au format AAAA-MM-JJ"); return; }
+                      void act(`/admin/documents/${x.id}/review`, { status: "APPROVED", ...(end.trim() ? { expiresAt: end.trim() } : {}) });
+                    }}>✓</button>
                     <button className="btn danger" onClick={() => act(`/admin/documents/${x.id}/review`, { status: "REJECTED" })}>✗</button>
                   </>}
                 </div>

@@ -18,6 +18,7 @@ import { getPushState, onPushState, pushStateText, registerPushToken, type PushS
 import { IntentCard, TargetBar } from "./intent";
 import { EvaluationsCard } from "./evaluations";
 import { PayoutsCard } from "./payouts";
+import { DocumentsCard } from "./documents";
 import { LoopCard } from "./loop";
 import { QueueCard } from "./queue";
 
@@ -151,6 +152,9 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
           <Cond size={13} color={c.cream}>Vous pourrez rouler dès la validation de vos documents.</Cond>
         </Card>
       )}
+
+      {/* Documents du chauffeur et de la voiture : photo ou fichier (image, PDF), vérifiés par la tour. */}
+      <DocumentsCard notify={notify} />
 
       <Card color={c.yel}>
         <Cond size={14}>Gains de la quinzaine · net</Cond>
