@@ -17,6 +17,7 @@ import { useFetch } from "./useFetch";
 import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
 import { IntentCard, TargetBar } from "./intent";
 import { LoopCard } from "./loop";
+import { QueueCard } from "./queue";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -324,7 +325,7 @@ export function Radar({ notify }: { notify: Notify }) {
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={open.reload} tintColor={c.cream} />}
-        ListHeaderComponent={<><TargetBar /><LoopCard notify={notify} onTaken={open.reload} /><SwapBoard notify={notify} /></>}
+        ListHeaderComponent={<><QueueCard notify={notify} /><TargetBar /><LoopCard notify={notify} onTaken={open.reload} /><SwapBoard notify={notify} /></>}
         renderSectionHeader={({ section }) => section.immediate
           ? <View style={{ backgroundColor: c.red, borderWidth: 3, borderColor: c.ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, marginTop: 14, marginBottom: 6 }}>
               <Slab size={15} color={c.cream} shadow={null}>⚡ {section.title}</Slab>

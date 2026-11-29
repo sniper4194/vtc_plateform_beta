@@ -23,6 +23,7 @@ import { DriverAuthService } from "./driver-auth.service";
 import { LIVE_STATUSES } from "./live-position";
 import { PushService } from "./push";
 import { immediateWindowMin } from "./dispatch.service";
+import { zonesOf } from "./zones";
 import { intentMatch } from "./intent";
 
 const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
@@ -211,6 +212,7 @@ export class DriverController {
       if (blocked) throw new HttpException({ message: blocked, code: "IDENTITY_CHECK_REQUIRED" }, 403);
     }
     await this.prisma.driver.update({ where: { id: d.id }, data: { availability } });
+    if (availability !== "AVAILABLE") await this.prisma.queueEntry.deleteMany({ where: { driverId: d.id } }); // hors ligne : hors de la file
     return { availability };
   }
 
@@ -237,6 +239,9 @@ export class DriverController {
   async location(@Req() req: any, @Body() body: unknown) {
     const { lat, lng } = parse(LocationUpdateSchema, body);
     await this.prisma.driver.update({ where: { id: req.driverId }, data: { lastLat: lat, lastLng: lng, lastSeenAt: new Date() } });
+    // File d'attente : sortir de la zone de l'aéroport, c'est quitter la file.
+    const entry = await this.prisma.queueEntry.findUnique({ where: { driverId: req.driverId } });
+    if (entry && !zonesOf({ lat, lng }).includes(entry.zone)) await this.prisma.queueEntry.deleteMany({ where: { driverId: req.driverId } });
     // « live » indique au téléphone s'il doit continuer le partage en arrière-plan (mission en cours) ou l'arrêter.
     const live = await this.prisma.ride.count({ where: { driverId: req.driverId, status: { in: [...LIVE_STATUSES] } } });
     return { ok: true, live: live > 0 };

@@ -213,6 +213,7 @@ model Driver {
   authSessions   DriverSession[]
   pushDevices    PushDevice[]
   DriverIntent   DriverIntent[]
+  QueueEntry     QueueEntry[]
 }
 
 model Vehicle {
@@ -1299,4 +1300,16 @@ model DriverIntent {
   /// Objectif de chiffre d'affaires net du jour, en centimes (indicatif, jamais garanti).
   dailyTargetCents Int?
   updatedAt        DateTime @updatedAt
+}
+
+/// File d'attente aux aéroports (choix de l'utilisateur) : un chauffeur au plus dans une file. Place = ordre d'arrivée
+/// (joinedAt). Refuser ou laisser passer une course ne fait pas perdre sa place. Sortie : zone quittée, hors ligne,
+/// course prise, position trop ancienne, ou « Quitter la file ».
+model QueueEntry {
+  driverId String   @id
+  driver   Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  zone     String
+  joinedAt DateTime @default(now())
+
+  @@index([zone, joinedAt])
 }

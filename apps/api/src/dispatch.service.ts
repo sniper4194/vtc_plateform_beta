@@ -38,11 +38,8 @@ export const DISPATCH = {
 };
 const ACTIVE: RideStatus[] = ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"];
 
-/** Course « immédiate » : sans chauffeur à moins de N minutes du rendez-vous (choix de l'utilisateur : 30 ; 0 = rubrique et alerte désactivées). */
-export const immediateWindowMin = () => {
-  const v = Number(process.env.IMMEDIATE_WINDOW_MIN ?? 30);
-  return Number.isFinite(v) && v >= 0 ? v : 30;
-};
+export { immediateWindowMin } from "./queue-rules";
+import { immediateWindowMin, queueHolds } from "./queue-rules";
 /** Nombre maximum de courses examinées pour la liste « À attribuer » d'un chauffeur (les plus proches dans le temps). */
 const OPEN_RIDES_SCAN = 60;
 
@@ -182,6 +179,8 @@ export class DispatchService {
     if (!ride || ride.status !== "DISPATCHING") return 0;
     const done = await this.roundsDone(rideId);
     if (done >= DISPATCH.maxRounds) return 0;
+    // Départ d'un aéroport dans moins de 30 min : la file d'attente a la priorité (QueueService), pas de tour d'offres.
+    if (await queueHolds(this.prisma, ride)) return 0;
 
     const { rested, eligible, around } = await this.eligibleDrivers(ride, { requireAvailable: true });
     const start = this.slotOf(ride).start;
@@ -260,6 +259,8 @@ export class DispatchService {
     });
     const out: typeof rides = [];
     for (const ride of rides) {
+      // Course réservée à la file d'attente de l'aéroport : visible seulement par le chauffeur à qui la file la propose.
+      if (!ride.offers.length && (await queueHolds(this.prisma, ride, now))) continue;
       const { rested } = await this.eligibleDrivers(ride, { requireAvailable: false, onlyDriverId: driverId });
       if (rested.length) out.push(ride);
     }
@@ -277,9 +278,17 @@ export class DispatchService {
       const gaveBack = await tx.rideEvent.findFirst({ where: { rideId, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
       if (declined || gaveBack) throw new HttpException("Vous avez déjà refusé ou rendu cette course", 409);
       if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException("Course déjà attribuée", 409);
+      await this.assertQueueTurn(tx, ride, driverId);
       await this.claim(tx, ride, driverId, `driver:${driverId}`);
     });
     await this.confirmToDriver(driverId, rideId, false);
+  }
+
+  /** File d'attente : tant qu'elle a la main, seul le chauffeur à qui elle propose la course peut la prendre. */
+  private async assertQueueTurn(tx: Tx, ride: Ride, driverId: string) {
+    if (!(await queueHolds(tx, ride))) return;
+    const mine = await tx.dispatchOffer.findFirst({ where: { rideId: ride.id, driverId, status: "PENDING", expiresAt: { gt: new Date() } }, select: { id: true } });
+    if (!mine) throw new HttpException("Cette course est d'abord proposée à la file d'attente de l'aéroport", 409);
   }
 
   /**
@@ -299,6 +308,8 @@ export class DispatchService {
           ?? await tx.rideEvent.findFirst({ where: { rideId: id, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
         if (refused) throw new HttpException(`R-${ref} : vous avez déjà refusé ou rendu cette course`, 409);
         if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException(`R-${ref} vient d'être prise : enchaînement non pris, rien n'a changé`, 409);
+        try { await this.assertQueueTurn(tx, ride, driverId); }
+        catch (e: any) { throw new HttpException(`R-${ref} : ${e?.message ?? e} (enchaînement non pris, rien n'a changé)`, 409); }
         try { await this.claim(tx, ride, driverId, `driver:${driverId}`); }
         catch (e: any) { throw new HttpException(`R-${ref} : ${e?.message ?? e} (enchaînement non pris, rien n'a changé)`, e?.status ?? 409); }
       }
@@ -322,6 +333,8 @@ export class DispatchService {
     });
     let rang = 0;
     for (const ride of rides) {
+      // La file d'attente de l'aéroport passe d'abord ; l'alerte à tous ne part qu'une fois la file épuisée.
+      if (await queueHolds(this.prisma, ride, now)) continue;
       const { rested } = await this.eligibleDrivers(ride, { requireAvailable: true });
       await this.event(this.prisma, ride.id, "dispatch.immediate", "system", { notified: rested.length, windowMin: win });
       const mins = Math.max(0, Math.round((ride.pickupAt.getTime() - now.getTime()) / 60_000));
@@ -360,6 +373,8 @@ export class DispatchService {
     });
     if (res.count !== 1) throw new HttpException("Course déjà attribuée", 409);
     await tx.dispatchOffer.updateMany({ where: { rideId: ride.id, driverId }, data: { status: "ACCEPTED" } });
+    // Course prise : le chauffeur quitte la file d'attente où il se trouvait.
+    await tx.queueEntry.deleteMany({ where: { driverId } });
     await tx.dispatchOffer.updateMany({ where: { rideId: ride.id, status: "PENDING" }, data: { status: "CANCELLED" } });
     await this.event(tx, ride.id, "ride.assigned", actor, { driverId, capCents: cap, acceptedCents: price, ecoBonusCents: eco });
     await this.webhooks.enqueue(tx, ride.id, "driver.assigned");

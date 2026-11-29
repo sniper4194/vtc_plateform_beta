@@ -20,6 +20,7 @@ import { RANGE_KEYS, RANGES, rangeDetails, rangeOf } from "../lib/ranges";
 import { DemoDataCard } from "./demo-data";
 import { PushConfigCard } from "./push-config";
 import { FlightAwareCard } from "./flightaware";
+import { QueuesCard } from "./queues";
 import { ChannelReport, ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
 import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
 
@@ -319,6 +320,7 @@ function Board() {
   return (
     <>
       <DemoDataCard />
+      <QueuesCard />
       <div className="kpis">
         <div className="sticker s1"><span className="cond">À attribuer</span><b>{n("DISPATCHING")}</b></div>
         <div className={`sticker s2 ${alerts.data?.length ? "alert" : ""}`}><span className="cond">Alertes</span><b>{alerts.data?.length ?? 0}</b></div>
