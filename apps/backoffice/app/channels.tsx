@@ -14,7 +14,7 @@ export const ZONES = [
   { code: "CDG", label: "Aéroport CDG" }, { code: "ORLY", label: "Aéroport d'Orly" }, { code: "BEAUVAIS", label: "Aéroport de Beauvais" },
   { code: "GARE_LYON", label: "Gare de Lyon" }, { code: "GARE_NORD", label: "Gare du Nord" }, { code: "PARIS", label: "Paris" },
 ];
-const CATEGORIES = ["BERLINE", "BUSINESS", "VAN", "GREEN"];
+const CATEGORIES = ["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"];
 const zoneLabel = (z: string) => ZONES.find((x) => x.code === z)?.label ?? z;
 
 export function ChannelSelect({ partner, onChanged }: { partner: { id: string; name: string; channel?: string }; onChanged: () => void }) {

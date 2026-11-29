@@ -1,4 +1,5 @@
 import { driverInstructions, RANGE_INFO, rangeOf, type Details } from "./partner-ranges";
+import { partnerLabelForDriver } from "./trip";
 import { Booking, Driver, Ride, Vehicle } from "@prisma/client";
 import { euros } from "./http";
 import { effectivePickup, NO_SHOW_WAIT_MIN } from "./metrics";
@@ -78,7 +79,8 @@ export function driverRideView(r: RideFull & { booking: Booking & { partner?: { 
     pickupAt: r.pickupAt, effectivePickupAt: eff,
     compensationCents: r.driverCompensationCents,
     rideType: r.flatRateId ? "FORFAIT" : "COMPTEUR",
-    partner: r.booking.partner?.name ?? null,
+    partner: partnerLabelForDriver(r, r.booking.partner?.name),
+    trip: Boolean((r as any).trip),
     // Gamme du donneur d'ordre et consignes propres (dossier, service, assistance…).
     range: rangeOf(r.booking.partner?.range) ? RANGE_INFO[rangeOf(r.booking.partner?.range)!].label : null,
     instructions: driverInstructions(rangeOf(r.booking.partner?.range), r.booking.details as Details | null),

@@ -8,11 +8,12 @@ import { PrismaService } from "./prisma";
 import { RoutingService } from "./routing";
 import { zonesOf } from "./zones";
 import { activeContract, b2cCommissionRate, gridPrice, type GridRow } from "./channels";
+import { tripCategory } from "./trip";
 
 /** Config par défaut, utilisée tant qu'aucun PricingRuleSet actif n'existe en base. */
 export const DEFAULT_PRICING: PricingConfig = {
   baseFare: 5, perKm: 1.2, perMinute: 0.4, minFare: 15,
-  categoryMultiplier: { BERLINE: 1, BUSINESS: 1.3, VAN: 1.7, GREEN: 1.1 }, // van : 1,5 auparavant (valeur à confirmer)
+  categoryMultiplier: { BERLINE: 1, BUSINESS: 1.3, VAN: 1.7, GREEN: 1.1, PRESTIGE: 2 }, // van : 1,5 auparavant (valeur à confirmer) ; Prestige ×2,0 (choix de l'utilisateur)
   nightSurcharge: 0.2, weekendSurcharge: 0.1, peakSurcharge: 0.15,
   luggageFee: 3, includedLuggage: 2, waitingPerMinute: 0.5,
   partnerMultiplier: 1, commissionRate: 0.2,
@@ -20,8 +21,8 @@ export const DEFAULT_PRICING: PricingConfig = {
   categoryCommissionAdjust: { VAN: -0.05 },
 };
 export const DEFAULT_FLAT_RATES: FlatRate[] = [
-  { id: "cdg-paris", fromZone: "CDG", toZone: "PARIS", bidirectional: true, prices: { BERLINE: 55, BUSINESS: 75, VAN: 95, GREEN: 60 } },
-  { id: "orly-paris", fromZone: "ORLY", toZone: "PARIS", bidirectional: true, prices: { BERLINE: 45, BUSINESS: 65, VAN: 85, GREEN: 50 } },
+  { id: "cdg-paris", fromZone: "CDG", toZone: "PARIS", bidirectional: true, prices: { BERLINE: 55, BUSINESS: 75, VAN: 95, GREEN: 60, PRESTIGE: 110 } },
+  { id: "orly-paris", fromZone: "ORLY", toZone: "PARIS", bidirectional: true, prices: { BERLINE: 45, BUSINESS: 65, VAN: 85, GREEN: 50, PRESTIGE: 90 } },
 ];
 export const QUOTE_TTL_MIN = 15;
 
@@ -54,6 +55,8 @@ export class QuotesService {
   }
 
   async create(partner: Partner, req: QuoteRequest) {
+    // CliCab Trip : catégorie haut de gamme obligatoire (Green surclassée en Berline, au prix Berline).
+    if (partner.trip) req = { ...req, category: tripCategory(req.category) as QuoteRequest["category"] };
     const pickupAt = new Date(req.pickupAt);
     if (pickupAt.getTime() <= Date.now()) throw new HttpException({ errors: { pickupAt: ["doit être dans le futur"] } }, 422);
 
@@ -106,6 +109,7 @@ export class QuotesService {
       distanceKm: Math.round(distanceKm * 10) / 10,
       durationMin: Math.round(durationMin),
       flatRate: Boolean(flatRateId || row),
+      category: req.category,
       routing: source,
       expiresAt: expiresAt.toISOString(),
     };

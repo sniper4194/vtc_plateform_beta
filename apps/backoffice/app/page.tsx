@@ -369,6 +369,7 @@ function Board() {
                       <span className="chip">{r.booking.partner?.name ?? "—"}</span>
                       <span className="chip">Client {eur(r.priceCents).replace(",00", "")}</span>
                       {r.channel === "B2C" && <span className="chip blue">B2C</span>}
+                      {r.trip && <span className="chip" style={{ background: "#14172b", color: "#f7b30a", borderColor: "#14172b" }}>★ CliCab Trip</span>}
                       {/* CliCab Shield : accusés de réception des offres, et mission vue par le chauffeur attribué. */}
                       {r.status === "DISPATCHING" && r.offers.length > 0 && <span className="chip" title="Chauffeurs dont l'application a affiché l'offre">Offre vue {r.offers.filter((o: any) => o.seenAt).length}/{r.offers.length}</span>}
                       {r.status === "ASSIGNED" && <span className={`chip ${r.driverAckAt ? "ok" : "bad"}`}>{r.driverAckAt ? "Vue par le chauffeur" : "Pas encore vue par le chauffeur"}</span>}
@@ -654,6 +655,11 @@ function Account({ user }: { user: AdminSession | null }) {
 }
 
 function Partners() {
+  /** CliCab Trip (courses Booking.com) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
+  async function changeTrip(id: string, trip: boolean) {
+    try { await api(`/admin/channels/partners/${id}/trip`, { trip }); } catch (e: any) { alert(e.message); }
+    partners.reload();
+  }
   const [contractFor, setContractFor] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
@@ -662,7 +668,7 @@ function Partners() {
   const [err, setErr] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [statementError, setStatementError] = useState("");
-  const partners = useLoad<{ id: string; name: string; range?: string | null; active?: boolean; channel?: string }[]>("/admin/partners", 15000);
+  const partners = useLoad<{ id: string; name: string; range?: string | null; active?: boolean; channel?: string; trip?: boolean }[]>("/admin/partners", 15000);
   async function remove(pt: { id: string; name: string }) {
     if (!confirm(`Supprimer « ${pt.name} » ?\n\nSans aucune course : il est effacé avec ses clés.\nAvec des courses : il est désactivé (ses clés ne marchent plus), l'historique et les relevés sont gardés, et vous pourrez le réactiver.`)) return;
     try {
@@ -723,7 +729,7 @@ function Partners() {
         <h3>Partenaires et gammes CliCab</h3>
         <p className="muted" style={{ fontSize: 13 }}>La gamme donne une couleur aux courses du partenaire dans le tableau, et permet de les filtrer. Elle ne change ni le prix ni la commission.</p>
         <table>
-          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th>État</th><th></th></tr></thead>
+          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th title="Courses Booking.com : voitures haut de gamme seulement (Berline, Business, Van, Prestige), « CliCab Trip » côté chauffeur">CliCab Trip</th><th>État</th><th></th></tr></thead>
           <tbody>{partners.data?.map((pt) => (
             <tr key={pt.id}>
               <td><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 3, marginRight: 8, background: rangeOf(pt.range)?.color ?? "transparent", border: "1px solid var(--line, #999)" }} />{pt.name}</td>
@@ -732,6 +738,7 @@ function Partners() {
                 {RANGE_KEYS.map((k) => <option key={k} value={k}>{RANGES[k].label}</option>)}
               </select></td>
               <td><ChannelSelect partner={pt} onChanged={partners.reload} />{(pt.channel ?? "B2B") === "B2B" && <> <button className="btn" onClick={() => setContractFor(pt)}>Contrat</button></>}</td>
+              <td><label><input type="checkbox" aria-label={`CliCab Trip pour ${pt.name}`} checked={!!pt.trip} onChange={(e) => changeTrip(pt.id, e.target.checked)} /> Trip</label></td>
               <td>{pt.active === false ? <span className="chip bad">désactivé</span> : <span className="chip ok">actif</span>}</td>
               <td>{pt.active === false
                 ? <button className="btn" onClick={() => reactivate(pt.id)}>Réactiver</button>

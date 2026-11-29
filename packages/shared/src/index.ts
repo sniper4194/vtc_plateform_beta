@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const VehicleCategorySchema = z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN"]);
+export const VehicleCategorySchema = z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]);
 
 export const RideStatusSchema = z.enum([
   "CREATED", "QUOTED", "CONFIRMED", "DISPATCHING", "ASSIGNED", "EN_ROUTE",

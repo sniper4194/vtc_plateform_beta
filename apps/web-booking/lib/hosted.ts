@@ -21,8 +21,8 @@ export function parisToIso(date: string, time: string): string | null {
 }
 
 export const CATEGORY: Record<Lang, Record<string, string>> = {
-  fr: { BERLINE: "Berline (jusqu'à 3 passagers)", BUSINESS: "Affaires", VAN: "Van (jusqu'à 7 passagers)", GREEN: "Électrique ou hybride" },
-  en: { BERLINE: "Sedan (up to 3 passengers)", BUSINESS: "Business", VAN: "Van (up to 7 passengers)", GREEN: "Electric or hybrid" },
+  fr: { BERLINE: "Berline (jusqu'à 3 passagers)", BUSINESS: "Affaires", VAN: "Van (jusqu'à 7 passagers)", GREEN: "Électrique ou hybride", PRESTIGE: "Prestige (haut de gamme)" },
+  en: { BERLINE: "Sedan (up to 3 passengers)", BUSINESS: "Business", VAN: "Van (up to 7 passengers)", GREEN: "Electric or hybrid", PRESTIGE: "Prestige (luxury)" },
 };
 export const NEED: Record<Lang, Record<string, string>> = {
   fr: { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (rangé dans le coffre)", PET: "Animal", TPMR: "Véhicule adapté : le passager reste dans son fauteuil (TPMR)", WOMEN_DRIVER: "CliCab Women : je souhaite une conductrice" },

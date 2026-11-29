@@ -12,6 +12,8 @@ enum VehicleCategory {
   BUSINESS
   VAN
   GREEN
+  /// Au-dessus de Business (choix de l'utilisateur) ; prix ×2,0 la Berline, forfaits CDG 110 €, Orly 90 €.
+  PRESTIGE
 }
 
 enum RideStatus {
@@ -90,6 +92,9 @@ model Partner {
   /// Canal (doc 02/03 du porteur de projet) : B2C = commission fixe (B2C_COMMISSION_PERCENT, 20 %), sans échelle de prix ;
   /// B2B = conditions du contrat en vigueur (PartnerContract), sinon commission et multiplicateur du partenaire.
   channel          SalesChannel      @default(B2B)
+  /// CliCab Trip (choix de l'utilisateur, courses Booking.com) : le chauffeur voit « CliCab Trip » au lieu du nom du donneur
+  /// d'ordre, et ces courses sont réservées aux voitures haut de gamme (TRIP_CATEGORIES ; Green surclassée en Berline).
+  trip             Boolean           @default(false)
   contracts        PartnerContract[]
   paymentMode      PaymentMode       @default(INVOICE)
   priceMultiplier  Decimal           @default(1) @db.Decimal(5, 4)
@@ -332,6 +337,8 @@ model Ride {
   flatRateId               String?
   /// Canal et conditions appliqués au devis, conservés pour la course (trace des montants acceptés et du contrat).
   channel                  SalesChannel       @default(B2B)
+  /// Course CliCab Trip (copie de Partner.trip à la réservation).
+  trip                     Boolean            @default(false)
   /// CliCab Shield : le chauffeur attribué a vu sa mission (prise lui-même, ou affichée dans son Agenda). Null = pas encore.
   driverAckAt              DateTime?
   contractId               String?

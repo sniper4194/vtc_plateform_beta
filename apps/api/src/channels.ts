@@ -35,7 +35,7 @@ export function contributionCents(r: { channel: Channel; priceCents: number; dri
 export const GridRowSchema = z.object({
   fromZone: z.string().trim().min(1).max(30).transform((s) => s.toUpperCase()),
   toZone: z.string().trim().min(1).max(30).transform((s) => s.toUpperCase()),
-  category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN"]),
+  category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]),
   clientCents: z.number().int().min(100).max(10_000_00),
   driverCents: z.number().int().min(0).max(10_000_00),
   bidirectional: z.boolean().default(true),

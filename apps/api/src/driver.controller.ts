@@ -24,6 +24,7 @@ import { LIVE_STATUSES } from "./live-position";
 import { PushService } from "./push";
 import { immediateWindowMin } from "./dispatch.service";
 import { zonesOf } from "./zones";
+import { partnerLabelForDriver } from "./trip";
 import { intentMatch } from "./intent";
 
 const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
@@ -298,7 +299,8 @@ export class DriverController {
     const eco = ecoBonusCents(fuel, ride.priceCents, ride.priceCents - price);
     return {
       pickupAt: ride.pickupAt, category: ride.category,
-      partner: ride.booking.partner?.name ?? null,
+      partner: partnerLabelForDriver(ride, ride.booking.partner?.name),
+      trip: Boolean(ride.trip),
       range: rangeOf(ride.booking.partner?.range) ? RANGE_INFO[rangeOf(ride.booking.partner?.range)!].label : null,
       instructions: driverInstructions(rangeOf(ride.booking.partner?.range), ride.booking.details as Details | null),
       pickup: ride.pickupAddress, dropoff: ride.dropoffAddress,

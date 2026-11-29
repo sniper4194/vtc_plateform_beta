@@ -1,4 +1,4 @@
-export type VehicleCategory = "BERLINE" | "BUSINESS" | "VAN" | "GREEN";
+export type VehicleCategory = "BERLINE" | "BUSINESS" | "VAN" | "GREEN" | "PRESTIGE";
 
 export interface PricingConfig {
   /** Prix de base (€) */

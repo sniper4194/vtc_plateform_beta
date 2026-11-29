@@ -148,10 +148,12 @@ export function parsePriceCents(text: string): number | null {
 }
 
 /** Catégorie du fichier → catégorie CliCab (par défaut : berline). */
-export function parseCategory(text: string): "BERLINE" | "BUSINESS" | "VAN" | "GREEN" {
+export function parseCategory(text: string): "BERLINE" | "BUSINESS" | "VAN" | "GREEN" | "PRESTIGE" {
   const s = norm(text);
   if (/van|minivan|minibus|monospace|mpv|vito|vclass|7seat|8seat|7places|8places/.test(s)) return "VAN";
-  if (/business|premium|executive|first|luxe|luxury|eclass|sclass|prestige/.test(s)) return "BUSINESS";
+  // « Business » d'abord : « business class » collé contient « sclass » (la Classe S, Prestige).
+  if (/business|premium|executive|eclass/.test(s)) return "BUSINESS";
+  if (/prestige|first|luxe|luxury|sclass|7series|serie7/.test(s)) return "PRESTIGE";
   if (/green|electric|electrique|ev|eco/.test(s)) return "GREEN";
   return "BERLINE";
 }
@@ -168,7 +170,7 @@ export interface Draft {
   pickupCoords: { lat: number; lng: number } | null; dropoffCoords: { lat: number; lng: number } | null;
   firstName: string; lastName: string; phone: string; email: string | null;
   flightNumber: string | null; passengers: number; luggage: number; priceCents: number | null;
-  category: "BERLINE" | "BUSINESS" | "VAN" | "GREEN"; notes: string | null; signText: string | null;
+  category: "BERLINE" | "BUSINESS" | "VAN" | "GREEN" | "PRESTIGE"; notes: string | null; signText: string | null;
   errors: string[];
 }
 

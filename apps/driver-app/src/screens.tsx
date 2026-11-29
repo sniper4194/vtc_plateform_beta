@@ -203,7 +203,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
 }
 
 /* ------------------------------ LISTE : briques communes ------------------------------ */
-const catColor = (cat: string) => ({ BERLINE: c.yel, BUSINESS: c.onSky, VAN: c.red, GREEN: "#3ddc84" } as Record<string, string>)[cat] ?? c.yel;
+const catColor = (cat: string) => ({ BERLINE: c.yel, BUSINESS: c.onSky, VAN: c.red, GREEN: "#3ddc84", PRESTIGE: c.ink } as Record<string, string>)[cat] ?? c.yel;
 
 /** Une ligne de liste : heure + distance | barre de catégorie | trajet + prix. Se déplie en carte. */
 function Row({ time, dist, category, from, to, price, rising, flight, badge, expanded, onPress, children }: {
@@ -364,7 +364,7 @@ export function Radar({ notify }: { notify: Notify }) {
                 {o.priceRising ? <Chip label="Prix en hausse ↗" color={c.cream} /> : null}
                 {o.ecoBonusCents > 0 ? <Chip label={`⚡ dont ${eurShort(o.ecoBonusCents)} prime électrique`} color="#3ddc84" /> : null}
                 <Chip label={`${o.durationMin} min · ${o.distanceKm} km`} />
-                {o.partner ? <Chip label={o.partner} color={c.blue} text={c.cream} /> : null}
+                {o.partner ? <Chip label={o.trip ? `★ ${o.partner}` : o.partner} color={o.trip ? c.ink : c.blue} text={o.trip ? c.yel : c.cream} /> : null}
                 {o.flightNumber ? <Chip label={`Vol ${o.flightNumber}`} color={c.red} text={c.cream} /> : null}
               </View>
               {o.priceRising ? <Cond size={12} color={c.muted} style={{ marginBottom: 8 }}>Le prix augmente à l'approche de la mission. Il est fixé au moment où vous acceptez.</Cond> : null}

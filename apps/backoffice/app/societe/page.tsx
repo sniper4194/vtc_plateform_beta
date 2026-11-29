@@ -64,7 +64,7 @@ function Drivers() {
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <input placeholder="Plaque (optionnel)" value={f.plate} onChange={set("plate")} /><input placeholder="Marque" value={f.make} onChange={set("make")} /><input placeholder="Modèle" value={f.model} onChange={set("model")} />
-          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option></select>
+          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
           <button className="btn" disabled={!f.firstName || !f.phone || !f.email}>Ajouter</button>
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>Le chauffeur dépose ses documents depuis l'app ; la plateforme les valide.</p>
@@ -110,7 +110,7 @@ function Vehicles() {
         <h3>Ajouter un véhicule</h3>
         <div className="row">
           <input placeholder="Plaque" value={f.plate} onChange={set("plate")} /><input placeholder="Marque" value={f.make} onChange={set("make")} /><input placeholder="Modèle" value={f.model} onChange={set("model")} />
-          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option></select>
+          <select value={f.category} onChange={set("category")}><option>BERLINE</option><option>BUSINESS</option><option>VAN</option><option>GREEN</option><option>PRESTIGE</option></select>
           <input type="number" min={1} max={9} value={f.seats} onChange={set("seats")} style={{ width: 80 }} aria-label="Places" />
           <select value={f.driverId} onChange={set("driverId")}><option value="">Sans chauffeur</option>{drivers.data?.map((d) => <option key={d.id} value={d.id}>{d.firstName} {d.lastName}</option>)}</select>
           <button className="btn" disabled={!f.plate || !f.make || !f.model}>Ajouter</button>

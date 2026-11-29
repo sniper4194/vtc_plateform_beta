@@ -92,7 +92,7 @@ export class BookingsService {
             passengers: r.passengers, luggage: r.luggage ?? 0, needs: req.needs ?? [], payOnBoard: req.payOnBoard ?? false,
             priceCents: quote.priceCents, commissionCents: quote.commissionCents,
             driverNetCents: quote.driverNetCents, driverCapCents: quote.driverNetCents, flatRateId: quote.flatRateId,
-            channel: quote.channel, contractId: quote.contractId, commissionBps: quote.commissionBps, flightBufferMin: r.flightNumber ? req.flightBufferMin ?? 0 : 0,
+            channel: quote.channel, contractId: quote.contractId, commissionBps: quote.commissionBps, trip: partner.trip, flightBufferMin: r.flightNumber ? req.flightBufferMin ?? 0 : 0,
           },
         });
         await tx.rideEvent.create({ data: { rideId: ride.id, type: "booking.confirmed", actor: `partner:${partner.id}`, payload: { sandbox } } });

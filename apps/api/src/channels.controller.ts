@@ -87,6 +87,17 @@ export class AdminChannelsController {
     return { channel };
   }
 
+  /** CliCab Trip (courses Booking.com) : voitures haut de gamme seulement, nom « CliCab Trip » côté chauffeur. Prochains devis. */
+  @Post("partners/:id/trip")
+  @AdminOnly()
+  async setTrip(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const { trip } = parse(z.object({ trip: z.boolean() }).strict(), body);
+    const res = await this.prisma.partner.updateMany({ where: { id }, data: { trip } });
+    if (res.count !== 1) throw new HttpException("Partenaire introuvable", 404);
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "partner.trip", entity: "Partner", entityId: id, data: { trip } } });
+    return { trip };
+  }
+
   @Get("partners/:id/contracts")
   @AdminOnly()
   async contracts(@Param("id") id: string) {
