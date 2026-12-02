@@ -12,7 +12,7 @@ describe("thème clair / sombre", () => {
     const { yel, red, cream, ink } = c;
     applyTheme("dark");
     expect(c.sky).toBe("#151827");
-    expect(c.onSky).toBe(PALETTES.dark.onSky);
+    expect(c.onSky).toBe(cream);
     expect({ yel: c.yel, red: c.red, cream: c.cream, ink: c.ink }).toEqual({ yel, red, cream, ink });
     applyTheme("light");
     expect(c.sky).toBe("#f1ede5");
