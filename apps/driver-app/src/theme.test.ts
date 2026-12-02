@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTheme, c, font, PALETTES, parseTheme, parseThemeStyle } from "./theme";
+import { applyTheme, c, font, parseTheme, parseThemeStyle } from "./theme";
 
 describe("thème clair / sombre", () => {
   it("n'accepte que « dark » comme valeur sombre", () => {
@@ -11,17 +11,17 @@ describe("thème clair / sombre", () => {
   it("applyTheme change le fond et le texte, mais pas les couleurs de marque", () => {
     const { yel, red, cream, ink } = c;
     applyTheme("dark");
-    expect(c.sky).toBe(PALETTES.dark.sky);
+    expect(c.sky).toBe("#151827");
     expect(c.onSky).toBe(PALETTES.dark.onSky);
     expect({ yel: c.yel, red: c.red, cream: c.cream, ink: c.ink }).toEqual({ yel, red, cream, ink });
     applyTheme("light");
-    expect(c.sky).toBe(PALETTES.light.sky);
+    expect(c.sky).toBe("#f1ede5");
   });
 });
 
 describe("styles d'affichage", () => {
   it("demande un choix tant qu'aucun style valide n'a été enregistré", () => {
-    expect(parseThemeStyle("original")).toBe("original");
+    expect(parseThemeStyle("original")).toBe("classic");
     expect(parseThemeStyle("classic")).toBe("classic");
     expect(parseThemeStyle("dark")).toBeNull();
     expect(parseThemeStyle(null)).toBeNull();
@@ -36,11 +36,11 @@ describe("styles d'affichage", () => {
       applyTheme("dark", "classic");
       expect(c.sky).toBe("#151827");
       expect(c.cream).toBe("#fdf7e8");
-      applyTheme("light", "original");
+      applyTheme("light", "classic");
       expect(c).toEqual(original);
-      expect(font.slab).toBe("AlfaSlabOne_400Regular");
+      expect(font.slab).toBeUndefined();
     } finally {
-      applyTheme("light", "original");
+      applyTheme("light", "classic");
     }
   });
 });
@@ -53,6 +53,6 @@ it.each(["nuit", "prestige", "aeroport"] as const)("restaure le style %s dans le
     applyTheme("dark", style);
     expect(c.sky).not.toBe(light);
   } finally {
-    applyTheme("light", "original");
+    applyTheme("light", "classic");
   }
 });

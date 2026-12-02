@@ -256,7 +256,7 @@ const TABS: { key: Tab; label: string; glyph: string }[] = [
 function Root() {
   const [mode, setMode] = useState<ThemeMode>("light");
   // Style d'affichage choisi par le chauffeur : « Original » (affiche rétro) par défaut, « Classique » en option.
-  const [style, setStyle] = useState<ThemeStyle>("original");
+  const [style, setStyle] = useState<ThemeStyle>("classic");
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [fontsLoaded] = useFonts({ RozhaOne_400Regular, AlfaSlabOne_400Regular, Anton_400Regular, KaushanScript_400Regular });
   const [ready, setReady] = useState(false);
@@ -275,7 +275,7 @@ function Root() {
 
   useEffect(() => {
     Promise.all([loadThemeMode(), loadThemeStyle(), loadApiUrl().then(() => loadToken())]).then(async ([m, st, saved]) => {
-      const chosen = st ?? "original";
+      const chosen = st ?? "classic";
       applyTheme(m, chosen);
       setMode(m);
       setStyle(chosen);
@@ -316,7 +316,7 @@ function Root() {
       <ThemeChoice selected={style} onSelect={selectTheme} onClose={() => setChoosingTheme(false)} />
     </Modal>
   );
-  const classic = style !== "original";
+  const classic = true;
   const themeKey = `${style}:${mode}`;
   const barStyle = classic && !dark && style !== "nuit" && style !== "prestige" ? "dark" : "light";
 
