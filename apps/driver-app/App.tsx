@@ -247,10 +247,10 @@ function Login({ onDone, dark, onToggleTheme, onChooseTheme, sessionExpired }: {
 }
 
 const TABS: { key: Tab; label: string; glyph: string }[] = [
-  { key: "radar", label: "Radar", glyph: "◎" },
-  { key: "cap", label: "Cap", glyph: "★" },
-  { key: "revenus", label: "Revenus", glyph: "€" },
-  { key: "agenda", label: "Agenda", glyph: "▦" },
+  { key: "radar", label: "Radar", glyph: "⌁" },
+  { key: "cap", label: "Accueil", glyph: "⌂" },
+  { key: "revenus", label: "Revenus", glyph: "◉" },
+  { key: "agenda", label: "Agenda", glyph: "□" },
 ];
 
 function Root() {
@@ -398,7 +398,7 @@ function Root() {
   }
   return (
     <SafeAreaView key={themeKey} style={{ flex: 1, backgroundColor: c.sky }}>
-      <StatusBar style={barStyle} />
+      <StatusBar style={tab === "cap" ? "light" : barStyle} />
       <View style={{ flex: 1 }}>
         {tab === "radar" && <Radar notify={toast.show} />}
         {tab === "cap" && <Cap dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { await unregisterPushToken((path, body) => api(path, body)); try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
@@ -407,11 +407,13 @@ function Root() {
         {toast.node}
         <SpotPrompt notify={toast.show} />
       </View>
-      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: classic ? 1 : 3, borderColor: c.line, paddingVertical: 8 }}>
+      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: "#d8e0e6", paddingTop: 9, paddingBottom: 8 }}>
         {TABS.map((t) => (
-          <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 2 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
-            <Sticker size={38} color={tab === t.key ? c.yel : c.cream} rot={tab === t.key ? -8 : 0}><Slab size={17} color={tab === t.key ? c.ink : c.muted} shadow={null}>{t.glyph}</Slab></Sticker>
-            <Cond size={12} color={tab === t.key ? (classic ? c.blue : c.red) : c.muted}>{t.label}</Cond>
+          <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 3 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
+            <View style={{ minWidth: 56, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: tab === t.key ? "#bff4fa" : "transparent", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: tab === t.key ? c.ink : "#64717c", fontSize: 24, fontWeight: "900" }}>{t.glyph}</Text>
+            </View>
+            <Text style={{ color: tab === t.key ? "#067995" : "#596671", fontSize: 12, fontWeight: tab === t.key ? "800" : "600" }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>
