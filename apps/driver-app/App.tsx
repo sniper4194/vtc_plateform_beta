@@ -1,10 +1,5 @@
 import { StatusBar } from "expo-status-bar";
-import { useFonts } from "expo-font";
 import * as Location from "expo-location";
-import { AlfaSlabOne_400Regular } from "@expo-google-fonts/alfa-slab-one";
-import { Anton_400Regular } from "@expo-google-fonts/anton";
-import { KaushanScript_400Regular } from "@expo-google-fonts/kaushan-script";
-import { RozhaOne_400Regular } from "@expo-google-fonts/rozha-one";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Modal, Platform, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { api, ApiError, BiometricError, biometricAvailable, biometricUnavailableMessage, clearSession, getApiUrl, loadApiUrl, loadDevice, loadToken, logout, saveApiUrl, saveDevice, saveHybridToken, unlockBiometric, verifySession } from "./src/api";
@@ -255,10 +250,9 @@ const TABS: { key: Tab; label: string; glyph: string }[] = [
 
 function Root() {
   const [mode, setMode] = useState<ThemeMode>("light");
-  // Style d'affichage choisi par le chauffeur : « Original » (affiche rétro) par défaut, « Classique » en option.
+  // Style d'affichage choisi par le chauffeur : Classique par défaut, Nuit, Prestige ou Aéroport en option.
   const [style, setStyle] = useState<ThemeStyle>("classic");
   const [choosingTheme, setChoosingTheme] = useState(false);
-  const [fontsLoaded] = useFonts({ RozhaOne_400Regular, AlfaSlabOne_400Regular, Anton_400Regular, KaushanScript_400Regular });
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -294,13 +288,13 @@ function Root() {
     }).catch(() => {}).finally(() => setReady(true));
   }, []);
   useEffect(() => {
-    if (!ready || !fontsLoaded) return;
+    if (!ready) return;
     let active = true;
     void requestDriverNotifications().finally(() => {
       if (active) setNotificationsReady(true);
     });
     return () => { active = false; };
-  }, [ready, fontsLoaded]);
+  }, [ready]);
   // Les couleurs sont lues à chaque rendu : on change la palette puis on remonte l'arbre (clé = thème) pour tout repeindre.
   const dark = mode === "dark";
   function toggleTheme() {
@@ -316,9 +310,9 @@ function Root() {
       <ThemeChoice selected={style} onSelect={selectTheme} onClose={() => setChoosingTheme(false)} />
     </Modal>
   );
-  const classic = true;
   const themeKey = `${style}:${mode}`;
-  const barStyle = classic && !dark && style !== "nuit" && style !== "prestige" ? "dark" : "light";
+  // Texte de la barre d'état : sombre seulement sur un fond clair (Classique et Aéroport en mode clair).
+  const barStyle = !dark && style !== "nuit" && style !== "prestige" ? "dark" : "light";
 
   useEffect(() => {
     if (!authed) return;
@@ -371,7 +365,7 @@ function Root() {
     return () => { stop = true; clearInterval(t); };
   }, [authed, notificationsReady]);
 
-  if (!ready || !fontsLoaded) return <View style={{ flex: 1, backgroundColor: c.sky, justifyContent: "center" }}><ActivityIndicator color={c.onSky} /></View>;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.sky, justifyContent: "center" }}><ActivityIndicator color={c.onSky} /></View>;
   if (!authed) return <>
     <Login key={themeKey} onDone={() => { setSessionExpired(false); setAuthed(true); }} sessionExpired={sessionExpired} dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} />
     {themePicker}
@@ -407,11 +401,11 @@ function Root() {
         {toast.node}
         <SpotPrompt notify={toast.show} />
       </View>
-      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: classic ? 1 : 3, borderColor: c.line, paddingVertical: 8 }}>
+      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: c.line, paddingVertical: 8 }}>
         {TABS.map((t) => (
           <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 2 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
             <Sticker size={38} color={tab === t.key ? c.yel : c.cream} rot={tab === t.key ? -8 : 0}><Slab size={17} color={tab === t.key ? c.ink : c.muted} shadow={null}>{t.glyph}</Slab></Sticker>
-            <Cond size={12} color={tab === t.key ? (classic ? c.blue : c.red) : c.muted}>{t.label}</Cond>
+            <Cond size={12} color={tab === t.key ? c.blue : c.muted}>{t.label}</Cond>
           </Pressable>
         ))}
       </View>

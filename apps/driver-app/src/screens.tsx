@@ -64,7 +64,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
   const online = me.data?.availability === "AVAILABLE";
   const active = me.data?.status === "ACTIVE";
   async function toggle() {
-    if (!active) return notify("Votre compte n'est pas encore validé");
+    if (!active) return notify(me.data?.status === "SUSPENDED" ? "Votre compte est suspendu : contactez la tour de contrôle" : "Votre compte n'est pas encore validé", "bad");
     setBusy(true);
     try { await api("/driver/availability", { availability: online ? "SUSPENDED" : "AVAILABLE" }); await me.reload(); notify(online ? "Vous êtes hors ligne" : "Vous êtes en ligne", "ok"); }
     catch (e: any) { notify(e.message); if (e.code === "IDENTITY_CHECK_REQUIRED") setShowId(true); if (e.code === "DOCUMENTS_EXPIRED") setShowDl(true); } finally { setBusy(false); }
@@ -96,11 +96,13 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
           <Pressable
             testID="driver-availability-toggle"
             onPress={toggle}
-            disabled={busy || !active}
+            // Reste touchable quand le compte n'est pas validé : le chauffeur reçoit l'explication au lieu d'un bouton muet.
+            disabled={busy}
             accessibilityRole="switch"
             accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
-            accessibilityState={{ checked: online, disabled: busy || !active }}
-            style={{ minWidth: 190, minHeight: 54, paddingHorizontal: 22, borderRadius: 28, borderWidth: 3, borderColor: c.cream, backgroundColor: online ? "#157347" : c.ink, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 6, elevation: 7 }}
+            accessibilityHint={active ? undefined : "Compte non validé : affiche la raison"}
+            accessibilityState={{ checked: online, disabled: busy }}
+            style={{ minWidth: 190, minHeight: 54, paddingHorizontal: 22, borderRadius: 28, borderWidth: 3, borderColor: c.cream, backgroundColor: online ? "#157347" : c.ink, opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 6, elevation: 7 }}
           >
             {busy ? <ActivityIndicator color={c.cream} /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
               <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: online ? "#36ef8b" : c.muted }} />
