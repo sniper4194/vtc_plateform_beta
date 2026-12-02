@@ -44,3 +44,15 @@ describe("styles d'affichage", () => {
     }
   });
 });
+
+it.each(["nuit", "prestige", "aeroport"] as const)("restaure le style %s dans les deux modes", style => {
+  try {
+    expect(parseThemeStyle(style)).toBe(style);
+    applyTheme("light", style);
+    const light = c.sky;
+    applyTheme("dark", style);
+    expect(c.sky).not.toBe(light);
+  } finally {
+    applyTheme("light", "original");
+  }
+});

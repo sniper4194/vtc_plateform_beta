@@ -5,6 +5,9 @@ import type { ThemeStyle } from "./theme";
 const styles = [
   { id: "original", label: "Original", background: "#96d3ed", surface: "#f4efdc", ink: "#19172a", blue: "#1a66c2", yellow: "#ffbc00", weight: "800" },
   { id: "classic", label: "Classique", background: "#151827", surface: "#fdf7e8", ink: "#142239", blue: "#1552a0", yellow: "#f9ae00", weight: "700" },
+  { id: "nuit", label: "Nuit", background: "#071321", surface: "#10243a", ink: "#f4f8fc", blue: "#58b7ff", yellow: "#ffbd2e", weight: "700" },
+  { id: "prestige", label: "Prestige", background: "#0d0b08", surface: "#211a0d", ink: "#fff5d8", blue: "#e1b54a", yellow: "#f4cd67", weight: "700" },
+  { id: "aeroport", label: "Aéroport", background: "#dceeff", surface: "#eef7ff", ink: "#0b2540", blue: "#0077c8", yellow: "#ffb900", weight: "700" },
 ] as const;
 
 export function ThemeChoice({ selected, onSelect, onClose }: {

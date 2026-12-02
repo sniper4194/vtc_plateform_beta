@@ -6,7 +6,7 @@ import { c, currentStyle, font } from "./theme";
 export function Display({ children, size = 32, color = c.onSky, shadow = c.cream, style, family = font.display, lines }: {
   children: ReactNode; size?: number; color?: string; shadow?: string | null; style?: StyleProp<TextStyle>; family?: string; lines?: number;
 }) {
-  const classic = currentStyle === "classic";
+  const classic = currentStyle !== "original";
   return (
     <Text numberOfLines={lines} style={[{ fontFamily: family, fontWeight: classic ? "700" : undefined, fontSize: size, color, lineHeight: size * (classic ? 1.18 : 1.1) },
       shadow && !classic ? { textShadowColor: shadow, textShadowOffset: { width: size * 0.06, height: size * 0.06 }, textShadowRadius: 0 } : null, style]}>
@@ -16,16 +16,16 @@ export function Display({ children, size = 32, color = c.onSky, shadow = c.cream
 }
 export const Slab = (p: Parameters<typeof Display>[0]) => <Display family={font.slab} {...p} />;
 export const Cond = ({ children, size = 14, color = c.ink, style }: { children: ReactNode; size?: number; color?: string; style?: StyleProp<TextStyle> }) => (
-  <Text style={[{ fontFamily: font.cond, fontWeight: currentStyle === "classic" ? "600" : undefined, fontSize: size, color, letterSpacing: currentStyle === "classic" ? 0.45 : 1.5, textTransform: "uppercase" }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: font.cond, fontWeight: currentStyle !== "original" ? "600" : undefined, fontSize: size, color, letterSpacing: currentStyle !== "original" ? 0.45 : 1.5, textTransform: "uppercase" }, style]}>{children}</Text>
 );
 export const Script = ({ children, size = 28, color = c.onSky, style }: { children: ReactNode; size?: number; color?: string; style?: StyleProp<TextStyle> }) => (
-  <Text style={[{ fontFamily: font.script, fontWeight: currentStyle === "classic" ? "600" : undefined, fontSize: size, color }, style]}>{children}</Text>
+  <Text style={[{ fontFamily: font.script, fontWeight: currentStyle !== "original" ? "600" : undefined, fontSize: size, color }, style]}>{children}</Text>
 );
 
 export function Card({ children, color = c.cream, shadow = c.ink, offset = 5, style, onPress }: {
   children: ReactNode; color?: string; shadow?: string; offset?: number; style?: StyleProp<ViewStyle>; onPress?: () => void;
 }) {
-  const classic = currentStyle === "classic";
+  const classic = currentStyle !== "original";
   const shadowOffset = classic ? 0 : offset;
   const body = (
     <View style={{ marginRight: shadowOffset, marginBottom: shadowOffset }}>
@@ -38,8 +38,8 @@ export function Card({ children, color = c.cream, shadow = c.ink, offset = 5, st
 
 export function Sticker({ size, color, rot = 0, children, style }: { size: number; color: string; rot?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: currentStyle === "classic" ? 1 : 2.5, borderColor: c.line,
-      alignItems: "center", justifyContent: "center", transform: [{ rotate: `${currentStyle === "classic" ? 0 : rot}deg` }] }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: currentStyle !== "original" ? 1 : 2.5, borderColor: c.line,
+      alignItems: "center", justifyContent: "center", transform: [{ rotate: `${currentStyle !== "original" ? 0 : rot}deg` }] }, style]}>
       {children}
     </View>
   );
@@ -47,7 +47,7 @@ export function Sticker({ size, color, rot = 0, children, style }: { size: numbe
 
 export function Chip({ label, color = c.cream, text = c.ink }: { label: string; color?: string; text?: string }) {
   return (
-    <View style={{ backgroundColor: color, borderWidth: currentStyle === "classic" ? 1 : 2, borderColor: c.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+    <View style={{ backgroundColor: color, borderWidth: currentStyle !== "original" ? 1 : 2, borderColor: c.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
       <Cond size={13} color={text}>{label}</Cond>
     </View>
   );
@@ -57,7 +57,7 @@ export function Chip({ label, color = c.cream, text = c.ink }: { label: string; 
 export function HoldButton({ label, hint = "Maintenir", onComplete, color = c.yel, fill = c.red, disabled, ms = 650 }: {
   label: string; hint?: string; onComplete: () => void; color?: string; fill?: string; disabled?: boolean; ms?: number;
 }) {
-  const classic = currentStyle === "classic";
+  const classic = currentStyle !== "original";
   const p = useRef(new Animated.Value(0)).current;
   const done = useRef(false);
   const start = () => {
@@ -83,7 +83,7 @@ export function HoldButton({ label, hint = "Maintenir", onComplete, color = c.ye
 }
 
 export function Btn({ label, onPress, color = c.cream, text = c.ink, disabled }: { label: string; onPress: () => void; color?: string; text?: string; disabled?: boolean }) {
-  const classic = currentStyle === "classic";
+  const classic = currentStyle !== "original";
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button">
       <View style={{ marginRight: classic ? 0 : 4, marginBottom: classic ? 0 : 4, opacity: disabled ? 0.45 : 1 }}>

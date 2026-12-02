@@ -316,9 +316,9 @@ function Root() {
       <ThemeChoice selected={style} onSelect={selectTheme} onClose={() => setChoosingTheme(false)} />
     </Modal>
   );
-  const classic = style === "classic";
+  const classic = style !== "original";
   const themeKey = `${style}:${mode}`;
-  const barStyle = classic && !dark ? "dark" : "light";
+  const barStyle = classic && !dark && style !== "nuit" && style !== "prestige" ? "dark" : "light";
 
   useEffect(() => {
     if (!authed) return;
