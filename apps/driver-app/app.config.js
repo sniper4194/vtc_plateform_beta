@@ -11,12 +11,17 @@ module.exports = ({ config }) => {
   // GOOGLE_SERVICES_JSON ; il n'est jamais dans le dépôt. Sans lui, l'APK fonctionne sans notifications push.
   const googleServices = fs.existsSync(path.join(__dirname, 'google-services.json')) ? './google-services.json' : undefined;
   const test = process.env.EXPO_PUBLIC_CLICAB_TEST === '1';
-  const key = test ? undefined : process.env.GOOGLE_MAPS_API_KEY;
+  // Les APK production et préproduction utilisent chacun une clé injectée par la CI.
+  // La restriction Android (nom de package + empreinte de signature) reste configurée côté Google Cloud.
+  const key = process.env.GOOGLE_MAPS_API_KEY;
   // APK de test : autorise le HTTP simple (serveur d'un PC sur le même Wi-Fi). À ne PAS activer pour une version publiée.
   const cleartext = !test && process.env.ALLOW_CLEARTEXT === "1";
   return {
     ...config,
     ...(test ? { name: 'CliCab TEST', slug: 'clicab-driver-test' } : {}),
+    // Expo masque la valeur de la clé dans Constants.expoConfig. Cet indicateur non secret
+    // permet seulement à l'interface de savoir si la carte a été incluse dans l'APK.
+    extra: { ...(config.extra ?? {}), mapsEnabled: Boolean(key) },
     plugins: [
       ...(config.plugins ?? []),
       // Kotlin 1.9.25 : le compilateur Compose de expo-modules-core l'exige (Expo SDK 52 fournit 1.9.24 : « requires Kotlin version 1.9.25 »).

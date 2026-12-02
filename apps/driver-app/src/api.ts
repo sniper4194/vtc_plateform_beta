@@ -72,12 +72,14 @@ export async function saveHybridToken(value: string, biometric: boolean) {
   } else if (Platform.OS === "web") {
     await store.set(value);
   } else {
-    // Un ancien coffre biométrique ne peut être détecté sans demander son déverrouillage.
-    // La connexion classique mobile reste en mémoire et laisse ce coffre intact.
+    // La session classique est conservée dans le Keystore/Keychain afin qu'une fermeture
+    // normale ou un redémarrage du téléphone ne force pas une nouvelle identification.
+    // Le coffre biométrique reste séparé et n'est supprimé qu'après déverrouillage explicite
+    // ou révocation, car sa lecture déclencherait une demande biométrique.
     try {
-      await store.del();
+      await store.set(value);
     } catch {
-      throw new Error("Impossible de préparer la connexion sur cet appareil. Réessayez.");
+      throw new Error("Impossible de mémoriser la session sur cet appareil. Réessayez.");
     }
   }
   token = value;

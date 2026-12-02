@@ -7,7 +7,7 @@ import { MissionSchema, type MissionMapProps } from "./MissionSchema";
 export type { MapPoint, MissionMapProps } from "./MissionSchema";
 
 /** Vrai si l'APK a été construit avec une clé Google Maps (GOOGLE_MAPS_API_KEY). */
-export const hasGoogleMapsKey = () => Boolean((Constants.expoConfig as any)?.android?.config?.googleMaps?.apiKey);
+export const hasGoogleMapsKey = () => Boolean((Constants.expoConfig as any)?.extra?.mapsEnabled);
 
 /** Carte Google Maps (SDK mobile). Le tracé est une ligne droite vers l'étape en cours : pas d'itinéraire routier ici. */
 export function MissionMap(props: MissionMapProps) {

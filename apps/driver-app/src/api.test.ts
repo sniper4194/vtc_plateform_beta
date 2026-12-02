@@ -50,16 +50,23 @@ describe("session biométrique Android", () => {
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBeUndefined();
   });
 
-  it("ouvre une session classique distincte en mémoire et conserve le jeton protégé", async () => {
+  it("mémorise la session classique et conserve le jeton protégé", async () => {
     await saveHybridToken("classique", false);
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("driver_token", "classique");
     await api("/driver/auth/session");
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer classique");
     await clearSession();
-    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-    expect(vi.mocked(SecureStore.deleteItemAsync).mock.calls).toEqual([["driver_token"], ["driver_token"]]);
+    expect(vi.mocked(SecureStore.deleteItemAsync).mock.calls).toEqual([["driver_token"]]);
     vi.mocked(SecureStore.getItemAsync).mockResolvedValueOnce("protégé");
     await expect(unlockBiometric()).resolves.toBe(true);
     expect(fetchMock.mock.calls[1][1].headers.authorization).toBe("Bearer protégé");
+  });
+
+  it("restaure une session classique après redémarrage de l'application", async () => {
+    vi.mocked(SecureStore.getItemAsync).mockResolvedValueOnce("session-persistante");
+    await expect(loadToken()).resolves.toBe("session-persistante");
+    await api("/driver/auth/session");
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer session-persistante");
   });
 
   it("conserve le jeton protégé après annulation du déverrouillage", async () => {

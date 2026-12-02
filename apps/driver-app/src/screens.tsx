@@ -21,6 +21,7 @@ import { PayoutsCard } from "./payouts";
 import { DocumentsCard } from "./documents";
 import { LoopCard } from "./loop";
 import { QueueCard } from "./queue";
+import { DriverHomeMap } from "./DriverHomeMap";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -88,6 +89,29 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       </View>
 
       <ThemePickerButton onPress={onChooseTheme} />
+
+      <View style={{ height: 430, marginHorizontal: -20, overflow: "hidden", borderTopWidth: 2, borderBottomWidth: 2, borderColor: c.ink }}>
+        <DriverHomeMap />
+        <View style={{ position: "absolute", top: 14, left: 16, right: 16, flexDirection: "row", justifyContent: "center" }}>
+          <Pressable
+            testID="driver-availability-toggle"
+            onPress={toggle}
+            disabled={busy || !active}
+            accessibilityRole="switch"
+            accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
+            accessibilityState={{ checked: online, disabled: busy || !active }}
+            style={{ minWidth: 190, minHeight: 54, paddingHorizontal: 22, borderRadius: 28, borderWidth: 3, borderColor: c.cream, backgroundColor: online ? "#157347" : c.ink, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 6, elevation: 7 }}
+          >
+            {busy ? <ActivityIndicator color={c.cream} /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: online ? "#36ef8b" : c.muted }} />
+              <Text style={{ color: c.cream, fontSize: 17, fontWeight: "900" }}>{online ? "EN LIGNE" : "HORS LIGNE"}</Text>
+            </View>}
+          </Pressable>
+        </View>
+        <View style={{ position: "absolute", left: 16, bottom: 16, maxWidth: "72%", paddingHorizontal: 13, paddingVertical: 9, borderRadius: 14, backgroundColor: "rgba(11,42,74,.88)" }}>
+          <Text style={{ color: c.cream, fontSize: 12, fontWeight: "700" }}>{online ? "Vous recevez les propositions de courses" : "Passez en ligne pour recevoir des courses"}</Text>
+        </View>
+      </View>
 
       <PushCard />
 
@@ -197,16 +221,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
         </Sticker>
       </View>
 
-      <View style={{ alignItems: "center", gap: 8 }}>
-        <Pressable onPress={toggle} disabled={busy} accessibilityRole="switch" accessibilityState={{ checked: online }}>
-          <Sticker size={176} color={online ? c.yel : c.cream} rot={-3}>
-            <Cond size={13}>Statut</Cond>
-            <Display size={34} color={online ? c.ink : c.muted} shadow={online ? c.red : null}>{online ? "EN LIGNE" : "HORS LIGNE"}</Display>
-            <Cond size={11} style={{ opacity: 0.7 }}>Toucher pour {online ? "couper" : "rouler"}</Cond>
-          </Sticker>
-        </Pressable>
-        {v ? <Chip label={`${v.make} ${v.model} · ${v.plate}`} /> : null}
-      </View>
+      {v ? <View style={{ alignItems: "center" }}><Chip label={`${v.make} ${v.model} · ${v.plate}`} /></View> : null}
       <View style={{ alignItems: "center" }}><Btn label="Quitter" onPress={onQuit} /></View>
     </ScrollView>
   );
