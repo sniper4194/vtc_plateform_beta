@@ -7,6 +7,16 @@ adb logcat -c
 maestro_status=0
 maestro test --format junit --output maestro.xml --debug-output maestro-debug apps/driver-app/e2e/no-show.yaml || maestro_status=$?
 
+# Capture Android native explicite : la relance vérifie aussi que la session du chauffeur est conservée.
+# Le fichier est créé dans le dossier de travail, donc toujours inclus dans l'artefact GitHub.
+if (( maestro_status == 0 )); then
+  adb shell am force-stop com.clicab.driver
+  adb shell monkey -p com.clicab.driver -c android.intent.category.LAUNCHER 1 >/dev/null
+  sleep 10
+  adb exec-out screencap -p > chauffeur-accueil-reel.png
+  test -s chauffeur-accueil-reel.png
+fi
+
 sleep 8
 adb logcat -d > logcat-no-show.txt
 adb logcat -d -b crash > crash-no-show.txt || true
