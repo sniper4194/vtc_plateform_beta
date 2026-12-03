@@ -16,7 +16,14 @@ if (( maestro_status == 0 )); then
   adb exec-out screencap -p > chauffeur-accueil-reel.png
   test -s chauffeur-accueil-reel.png
   # Captures de l'accueil dans les 3 thèmes pour le site (facultatif : n'échoue jamais le parcours).
+  # Écran agrandi seulement ici, après le parcours : un téléphone virtuel Pixel 6 dès le départ démarrait trop
+  # lentement et faisait échouer le parcours no-show (passage du commit 3c0f68a).
+  adb shell wm size 1080x2400 || true
+  adb shell wm density 420 || true
+  sleep 3
   maestro test --debug-output maestro-themes apps/driver-app/e2e/themes.yaml || echo "::warning::Captures des thèmes non prises"
+  adb shell wm size reset || true
+  adb shell wm density reset || true
 fi
 
 sleep 8
