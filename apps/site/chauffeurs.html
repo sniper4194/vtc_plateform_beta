@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="classique">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,6 +21,7 @@
   <nav aria-label="Navigation principale"><ul>
     <li><a href="partenaires.html">Partenaires</a></li>
     <li><a href="chauffeurs.html" aria-current="page">Chauffeurs et sociétés</a></li>
+    <li><label class="theme-control"><span>Thème</span><select data-theme-select><option value="classique">Classique</option><option value="nuit">Nuit</option><option value="prestige">Prestige</option><option value="aeroport">Aéroport</option></select></label></li>
     <li><a class="cta" href="mailto:contact@clicab.fr">Nous écrire</a></li>
   </ul></nav>
 </div></header>
@@ -39,7 +40,7 @@
    <div class="stage tall">
     <div class="sticker y"><b>9 €</b><span>Net minimum par course</span></div>
     <div class="phone-showcase solo-phone">
-     <img src="img/clicab-driver-iphone.png" width="887" height="1774" alt="Application chauffeur CliCab sur iPhone avec carte OpenStreetMap" loading="eager">
+     <img data-theme-phone src="img/clicab-driver-classique.png" width="887" height="1774" alt="Application chauffeur CliCab sur iPhone avec carte OpenStreetMap" loading="eager">
      <div class="moving-cars" aria-hidden="true"><i class="car car-a">●</i><i class="car car-b">●</i><i class="car car-c">●</i></div>
     </div>
     <div class="sticker r"><b>JAMAIS SEUL</b></div>
@@ -139,5 +140,6 @@
   <div><strong>Découvrir</strong><br><a href="partenaires.html">Pour les partenaires</a><br><a href="chauffeurs.html">Pour les chauffeurs et sociétés VTC</a></div>
   <div><strong>Contact</strong><br><a href="mailto:contact@clicab.fr">contact@clicab.fr</a><br><br><a href="mentions-legales.html">Mentions légales</a><br><a href="confidentialite.html">Confidentialité</a></div>
 </div></footer>
+<script src="theme.js" defer></script>
 </body>
 </html>
