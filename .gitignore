@@ -11,3 +11,6 @@ next-env.d.ts
 apps/driver-app/android
 apps/driver-app/ios
 marketing/.tmp/
+
+# Fichier Firebase de l'application chauffeur : écrit par la CI depuis un secret GitHub, jamais commité
+google-services.json

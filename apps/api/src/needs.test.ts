@@ -1,3 +1,4 @@
+import { manualAssignment } from "../test/manual-assignment";
 import { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { PrismaClient } from "@prisma/client";
@@ -57,6 +58,13 @@ describe("équipements du véhicule", () => {
     expect(hasNeeds({ features: [] }, [])).toBe(true);
     expect(hasNeeds({}, ["WHEELCHAIR"])).toBe(false);
   });
+  it("TPMR : la déclaration ne suffit pas, il faut la validation de la tour", () => {
+    expect(hasNeeds({ features: ["TPMR"] }, ["TPMR"])).toBe(false);
+    expect(hasNeeds({ features: ["TPMR"], tpmrVerifiedAt: new Date() }, ["TPMR"])).toBe(true);
+    expect(hasNeeds({ features: [], tpmrVerifiedAt: new Date() }, ["TPMR"])).toBe(false);
+    // le fauteuil pliable (coffre) reste une simple déclaration
+    expect(hasNeeds({ features: ["WHEELCHAIR"] }, ["WHEELCHAIR"])).toBe(true);
+  });
 });
 
 describe("besoins particuliers", () => {
@@ -72,10 +80,10 @@ describe("besoins particuliers", () => {
     expect(await prisma.dispatchOffer.count({ where: { rideId: ride.id, driverId: plain.id } })).toBe(0);
     const offers = (await call("/driver/offers", { token: equipped.token })).json;
     expect(offers[0].needs).toEqual(["CHILD_SEAT"]); // le chauffeur le voit avant d'accepter
-    const bad = await call(`/admin/rides/${ride.id}/assign`, { admin: true, body: { driverId: plain.id } });
+    const bad = await call(`/admin/rides/${ride.id}/assign`, await manualAssignment(prisma, ride.id, plain.id));
     expect(bad.status).toBe(409);
     expect(bad.json.message).toMatch(/équipé/);
-    expect((await call(`/admin/rides/${ride.id}/assign`, { admin: true, body: { driverId: equipped.id } })).status).toBe(201);
+    expect((await call(`/admin/rides/${ride.id}/assign`, await manualAssignment(prisma, ride.id, equipped.id))).status).toBe(201);
     const view = (await call(`/driver/rides/${ride.id}`, { token: equipped.token })).json;
     expect(view.needs).toEqual(["CHILD_SEAT"]);
   });
@@ -91,6 +99,61 @@ describe("besoins particuliers", () => {
     // un équipement inconnu sur un véhicule est refusé aussi
     const r = await call("/admin/drivers", { admin: true, body: { firstName: "X", lastName: "Y", phone: "+33600039999", email: "xy@test.fr", vehicle: { plate: "ZZ-999-ZZ", make: "A", model: "B", category: "BERLINE", features: ["JACUZZI"] } } });
     expect(r.status).toBe(422);
+  });
+});
+
+describe("véhicule adapté TPMR", () => {
+  it("déclaré par le chauffeur, validé par la tour ; course TPMR proposée seulement après validation", async () => {
+    const p = (await call("/admin/partners", { admin: true, body: { name: "P" } })).json;
+    const d = await mkDriver();
+    const v = (await call("/driver/me", { token: d.token })).json.vehicles[0];
+    // La tour ne peut pas valider un véhicule que le chauffeur n'a pas déclaré.
+    expect((await call(`/admin/vehicles/${v.id}/tpmr`, { admin: true, body: { verified: true } })).status).toBe(409);
+    const decl = await call(`/driver/vehicles/${v.id}/features`, { token: d.token, body: { features: ["TPMR"] } });
+    expect(decl.json).toEqual({ features: ["TPMR"], tpmrVerified: false });
+    const first = await book(p, ["TPMR"]);
+    expect(first.status).toBe(201);
+    expect((await call("/driver/offers", { token: d.token })).json).toHaveLength(0);
+    expect((await call(`/admin/vehicles/${v.id}/tpmr`, { admin: true, body: { verified: true } })).status).toBe(201);
+    expect((await call("/driver/me", { token: d.token })).json.vehicles[0].tpmrVerifiedAt).toBeTruthy();
+    await book(p, ["TPMR"]);
+    expect((await call("/driver/offers", { token: d.token })).json).toHaveLength(1);
+    // Le chauffeur retire TPMR : la validation tombe ; s'il le redéclare, il faut revalider.
+    await call(`/driver/vehicles/${v.id}/features`, { token: d.token, body: { features: [] } });
+    const again = await call(`/driver/vehicles/${v.id}/features`, { token: d.token, body: { features: ["TPMR"] } });
+    expect(again.json.tpmrVerified).toBe(false);
+    expect((await prisma.vehicle.findUniqueOrThrow({ where: { id: v.id } })).tpmrVerifiedAt).toBeNull();
+    expect(await prisma.auditLog.count({ where: { action: "vehicle.tpmr_verified", entityId: v.id } })).toBe(1);
+  });
+});
+
+describe("CliCab Women : conductrice demandée", () => {
+  it("course proposée seulement aux conductrices validées par la tour ; attribution manuelle refusée sinon", async () => {
+    const p = (await call("/admin/partners", { admin: true, body: { name: "P" } })).json;
+    const her = await mkDriver(), him = await mkDriver();
+    // La tour ne valide qu'une conductrice qui s'est déclarée.
+    expect((await call(`/admin/drivers/${her.id}/women`, { admin: true, body: { verified: true } })).status).toBe(409);
+    expect((await call("/driver/women", { token: her.token, body: { enabled: true } })).json).toEqual({ womanDeclared: true, womanVerified: false });
+    const first = await book(p, ["WOMEN_DRIVER"]);
+    expect(first.status).toBe(201);
+    expect((await call("/driver/offers", { token: her.token })).json).toHaveLength(0); // déclarée mais pas encore validée
+    expect((await call(`/admin/drivers/${her.id}/women`, { admin: true, body: { verified: true } })).status).toBe(201);
+    expect((await call("/driver/me", { token: her.token })).json).toMatchObject({ womanDeclared: true, womanVerified: true });
+    const b = await book(p, ["WOMEN_DRIVER"]);
+    expect((await call("/driver/offers", { token: her.token })).json).toHaveLength(1);
+    expect((await call("/driver/offers", { token: him.token })).json).toHaveLength(0);
+    const ride = await prisma.ride.findFirstOrThrow({ where: { bookingId: b.json.id } });
+    expect((await call(`/admin/rides/${ride.id}/assign`, await manualAssignment(prisma, ride.id, him.id))).status).toBe(409);
+    // Les courses normales restent proposées à tout le monde.
+    await book(p);
+    expect((await call("/driver/offers", { token: him.token })).json).toHaveLength(1);
+    // « Conductrice » n'est pas un équipement de véhicule.
+    const v = (await call("/driver/me", { token: him.token })).json.vehicles[0];
+    expect((await call(`/driver/vehicles/${v.id}/features`, { token: him.token, body: { features: ["WOMEN_DRIVER"] } })).status).toBe(422);
+    // Retirer sa déclaration fait tomber la validation.
+    await call("/driver/women", { token: her.token, body: { enabled: false } });
+    expect((await prisma.driver.findUniqueOrThrow({ where: { id: her.id } })).womanVerifiedAt).toBeNull();
+    expect(await prisma.auditLog.count({ where: { action: "driver.women_verified", entityId: her.id } })).toBe(1);
   });
 });
 

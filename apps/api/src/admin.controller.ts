@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpException, Inject, Param, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpException, Inject, Param, Post, Query, Req, Res, UseGuards, Delete } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { DispatchService } from "./dispatch.service";
@@ -6,13 +6,17 @@ import { missingDocuments, missingIdentifiers, REQUIRED_DOCS } from "./driver-do
 import { FlightsService } from "./flights.service";
 import { period } from "./company.controller";
 import { checkVehicle } from "./vehicle-rules";
+import { classFields } from "./vehicle-class";
 import { PerformanceService } from "./performance.service";
 import { NotificationsService } from "./notifications";
 import { csvCell } from "./metrics";
 import { parse } from "./http";
+import { z } from "zod";
 import { PrismaService } from "./prisma";
-import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PartnerCreateSchema, ReviewSchema } from "./schemas";
-import { AdminGuard, AdminOnly, generateApiKey, generateCompanyKey } from "./security";
+import { AdminUserCreateSchema, PasswordResetSchema, AssignSchema, CompanyCreateSchema, DriverCreateSchema, FlightUpdateSchema, PARTNER_RANGES, PartnerCreateSchema } from "./schemas";
+import { AdminGuard, AdminIdentity, AdminOnly, generateApiKey, generateCompanyKey } from "./security";
+import { deficitRides } from "./channels.controller";
+import { ShieldService } from "./shield";
 import { AuthService, publicUser } from "./auth.service";
 import { WebhooksService } from "./webhooks.service";
 
@@ -27,6 +31,7 @@ export class AdminController {
     @Inject(PerformanceService) private perf: PerformanceService,
     @Inject(AuthService) private auth: AuthService,
     @Inject(NotificationsService) private notifications: NotificationsService,
+    @Inject(ShieldService) private shield: ShieldService,
   ) {}
 
   // ---- équipe (comptes du back-office) : administrateurs uniquement ----
@@ -66,7 +71,7 @@ export class AdminController {
   @Get("partners")
   @AdminOnly()
   partners() {
-    return this.prisma.partner.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+    return this.prisma.partner.findMany({ select: { id: true, name: true, range: true, channel: true }, orderBy: { name: "asc" } });
   }
 
   /** Crée un partenaire ; la clé API et le secret webhook ne sont affichés QU'UNE FOIS. */
@@ -76,11 +81,55 @@ export class AdminController {
     const p = parse(PartnerCreateSchema, body);
     const webhookSecret = p.webhookUrl ? `whsec_${randomBytes(24).toString("hex")}` : null;
     const partner = await this.prisma.partner.create({
-      data: { name: p.name, webhookUrl: p.webhookUrl, webhookSecret, priceMultiplier: p.priceMultiplier, commissionRate: p.commissionRate, paymentMode: p.paymentMode, notifyPassenger: p.notifyPassenger },
+      data: { name: p.name, webhookUrl: p.webhookUrl, webhookSecret, priceMultiplier: p.priceMultiplier, commissionRate: p.commissionRate, paymentMode: p.paymentMode, notifyPassenger: p.notifyPassenger, range: p.range ?? null, trip: p.trip ?? false },
     });
     const k = generateApiKey(true);
     await this.prisma.apiKey.create({ data: { partnerId: partner.id, keyHash: k.hash, prefix: k.prefix, sandbox: true } });
     return { partnerId: partner.id, apiKey: k.key, webhookSecret };
+  }
+
+  /**
+   * Supprimer un partenaire. Sans aucune réservation : effacé avec ses clés et devis. Avec des réservations :
+   * désactivé (clés refusées, page de réservation fermée), l'historique et les relevés restent ; réactivable.
+   */
+  @Delete("partners/:id")
+  @AdminOnly()
+  async deletePartner(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) {
+    const p = await this.prisma.partner.findUnique({ where: { id }, include: { _count: { select: { bookings: true } } } });
+    if (!p) throw new HttpException("Partenaire introuvable", 404);
+    if (p._count.bookings === 0) {
+      await this.prisma.$transaction([
+        this.prisma.webhookDelivery.deleteMany({ where: { partnerId: id } }),
+        this.prisma.quote.deleteMany({ where: { partnerId: id } }),
+        this.prisma.apiKey.deleteMany({ where: { partnerId: id } }),
+        this.prisma.partner.delete({ where: { id } }),
+        this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "partner.deleted", entity: "Partner", entityId: id, data: { name: p.name } } }),
+      ]);
+      return { result: "DELETED" };
+    }
+    await this.prisma.partner.update({ where: { id }, data: { active: false } });
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "partner.deactivated", entity: "Partner", entityId: id, data: { bookings: p._count.bookings } } });
+    return { result: "DEACTIVATED", bookings: p._count.bookings };
+  }
+
+  @Post("partners/:id/reactivate")
+  @AdminOnly()
+  async reactivatePartner(@Req() req: { admin: AdminIdentity }, @Param("id") id: string) {
+    const res = await this.prisma.partner.updateMany({ where: { id, active: false }, data: { active: true } });
+    if (res.count !== 1) throw new HttpException("Partenaire introuvable ou déjà actif", 409);
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "partner.reactivated", entity: "Partner", entityId: id } });
+    return { active: true };
+  }
+
+  /** Gamme CliCab du partenaire (null = autre donneur d'ordre) : seulement une étiquette et une couleur pour l'instant. */
+  @Post("partners/:id/range")
+  @AdminOnly()
+  async partnerRange(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const { range } = parse(z.object({ range: z.enum(PARTNER_RANGES).nullable() }).strict(), body);
+    const res = await this.prisma.partner.updateMany({ where: { id }, data: { range } });
+    if (res.count !== 1) throw new HttpException("Partenaire introuvable", 404);
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: "partner.range", entity: "Partner", entityId: id, data: { range } } });
+    return { range };
   }
 
   /** Relevé de rapprochement du pilote B2B, à partir des courses réelles du partenaire. */
@@ -122,14 +171,15 @@ export class AdminController {
 
   @Post("drivers")
   @AdminOnly()
-  async createDriver(@Body() body: unknown) {
+  async createDriver(@Req() req: { admin: AdminIdentity }, @Body() body: unknown) {
     const d = parse(DriverCreateSchema, body);
     try {
       return await this.prisma.driver.create({
         data: {
           firstName: d.firstName, lastName: d.lastName, phone: d.phone, email: d.email,
           businessName: d.businessName, siret: d.siret, revtcNumber: d.revtcNumber, proCardNumber: d.proCardNumber,
-          vehicles: d.vehicle ? { create: d.vehicle } : undefined,
+          // Classe choisie par la tour = décision humaine ; sans classe, classement automatique.
+          vehicles: d.vehicle ? { create: { ...d.vehicle, ...(await classFields(this.prisma, d.vehicle, req.admin.actor)) } } : undefined,
         },
         include: { vehicles: true },
       });
@@ -144,17 +194,57 @@ export class AdminController {
   drivers(@Query("status") status?: string) {
     return this.prisma.driver.findMany({
       where: status ? { status: status as any } : {},
-      include: { vehicles: true, documents: true },
+      // Documents sans leur contenu (table à part) : seulement le type de fichier, pour le bouton « Voir ».
+      include: { vehicles: true, documents: { orderBy: { createdAt: "desc" }, include: { file: { select: { mime: true, sizeBytes: true } }, vehicle: { select: { plate: true } } } } },
       orderBy: { createdAt: "desc" },
       take: 200,
     }).then((list) => list.map((d) => ({ ...d, vehicles: d.vehicles.map((v) => ({ ...v, compliance: checkVehicle(v) })) })));
   }
 
-  @Post("documents/:id/review")
+  /**
+   * Badge d'accès aéroport vérifié par l'équipe (facture de parking ADP vue par un humain) : le chauffeur ne peut pas encore
+   * envoyer sa facture depuis l'application. Retirer le badge le refuse ; les départs d'aéroport se ferment aussitôt.
+   */
+  /** Véhicule adapté TPMR : la tour valide après contrôle (carte grise, photos de la rampe ou de l'élévateur) ; ou retire la validation. */
+  @Post("vehicles/:id/tpmr")
   @AdminOnly()
-  async reviewDocument(@Param("id") id: string, @Body() body: unknown) {
-    const { status } = parse(ReviewSchema, body);
-    return this.prisma.document.update({ where: { id }, data: { status, reviewedAt: new Date(), reviewedBy: "admin" } });
+  async tpmr(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const { verified } = parse(z.object({ verified: z.boolean() }).strict(), body);
+    const v = await this.prisma.vehicle.findUnique({ where: { id } });
+    if (!v) throw new HttpException("Véhicule introuvable", 404);
+    if (verified && !v.features.includes("TPMR")) throw new HttpException("Le chauffeur n'a pas déclaré ce véhicule comme adapté TPMR", 409);
+    await this.prisma.vehicle.update({ where: { id }, data: verified ? { tpmrVerifiedAt: new Date(), tpmrVerifiedBy: req.admin.actor } : { tpmrVerifiedAt: null, tpmrVerifiedBy: null } });
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: verified ? "vehicle.tpmr_verified" : "vehicle.tpmr_revoked", entity: "Vehicle", entityId: id } });
+    return { tpmrVerified: verified };
+  }
+
+  /** CliCab Women : la tour valide une conductrice déclarée (après contrôle de la pièce d'identité), ou retire la validation. */
+  @Post("drivers/:id/women")
+  @AdminOnly()
+  async women(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const { verified } = parse(z.object({ verified: z.boolean() }).strict(), body);
+    const d = await this.prisma.driver.findUnique({ where: { id } });
+    if (!d) throw new HttpException("Chauffeur introuvable", 404);
+    if (verified && !d.womanDeclaredAt) throw new HttpException("La conductrice ne s'est pas déclarée dans l'application", 409);
+    await this.prisma.driver.update({ where: { id }, data: verified ? { womanVerifiedAt: new Date(), womanVerifiedBy: req.admin.actor } : { womanVerifiedAt: null, womanVerifiedBy: null } });
+    await this.prisma.auditLog.create({ data: { actor: req.admin.actor, action: verified ? "driver.women_verified" : "driver.women_revoked", entity: "Driver", entityId: id } });
+    return { womanVerified: verified };
+  }
+
+  @Post("drivers/:id/airport-badge")
+  @AdminOnly()
+  async airportBadge(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const b = parse(z.object({ verified: z.boolean(), expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict(), body);
+    await this.prisma.driver.findUniqueOrThrow({ where: { id } }).catch(() => { throw new HttpException("Chauffeur introuvable", 404); });
+    if (!b.verified) {
+      await this.prisma.document.updateMany({ where: { driverId: id, type: "AIRPORT_BADGE", status: { in: ["APPROVED", "PENDING"] } }, data: { status: "REJECTED", reviewedAt: new Date(), reviewedBy: req.admin.actor } });
+      return { airportBadge: false };
+    }
+    // Fin de validité de la facture (facultative) : fin de journée, heure de Paris approximée par 23:59 UTC.
+    const expiresAt = b.expiresAt ? new Date(`${b.expiresAt}T23:59:00Z`) : null;
+    if (expiresAt && expiresAt <= new Date()) throw new HttpException("Date de fin déjà passée", 422);
+    await this.prisma.document.create({ data: { driverId: id, type: "AIRPORT_BADGE", storageKey: `verifie-par-equipe:${req.admin.actor}`, status: "APPROVED", reviewedAt: new Date(), reviewedBy: req.admin.actor, expiresAt } });
+    return { airportBadge: true, expiresAt };
   }
 
   @Post("drivers/:id/approve")
@@ -199,10 +289,38 @@ export class AdminController {
     return { queued: result.count };
   }
 
+  /**
+   * Carte en direct de la tour : chauffeurs vus depuis moins de 10 minutes, avec leur mission en cours s'il y en a une.
+   * Uniquement la dernière position connue (pas d'historique).
+   */
+  @Get("live")
+  async live() {
+    const since = new Date(Date.now() - 10 * 60_000);
+    const drivers = await this.prisma.driver.findMany({
+      where: { lastSeenAt: { gte: since }, lastLat: { not: null }, lastLng: { not: null }, status: "ACTIVE" },
+      select: { id: true, firstName: true, lastName: true, availability: true, lastLat: true, lastLng: true, lastSeenAt: true,
+        rides: { where: { status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } }, orderBy: { pickupAt: "asc" }, take: 1,
+          select: { id: true, ref: true, status: true, pickupAddress: true, dropoffAddress: true, pickupAt: true, pickupLat: true, pickupLng: true, dropoffLat: true, dropoffLng: true } } },
+      take: 500,
+    });
+    const now = Date.now();
+    return drivers.map((d) => ({
+      id: d.id, name: `${d.firstName} ${d.lastName}`, availability: d.availability,
+      lat: d.lastLat, lng: d.lastLng, at: d.lastSeenAt, ageSec: Math.round((now - d.lastSeenAt!.getTime()) / 1000),
+      ride: d.rides[0] ?? null,
+    }));
+  }
+
+  /** Correction d'étape par le dispatcheur (glisser-déposer au tableau), avec motif obligatoire. */
+  @Post("rides/:id/revert")
+  async revert(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const b = parse(z.object({ to: z.enum(["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"]), reason: z.string().trim().min(3, "motif obligatoire").max(300) }).strict(), body);
+    return this.dispatch.adminRevertStatus(id, req.admin, b.to, b.reason);
+  }
+
   @Post("rides/:id/assign")
-  async assign(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
-    const { driverId, priceCents } = parse(AssignSchema, body);
-    await this.dispatch.adminAssign(id, driverId, req.admin.actor, priceCents);
+  async assign(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    await this.dispatch.adminAssign(id, req.admin, parse(AssignSchema, body));
     return { status: "ASSIGNED" };
   }
 
@@ -260,11 +378,34 @@ export class AdminController {
       include: { booking: { include: { partner: true } } },
       orderBy: { pickupAt: "asc" },
     });
+    // Courses payées à bord non encaissées (signalées par le chauffeur) : la tour décide (relance, facturation au donneur d'ordre…).
+    const unpaid = await this.prisma.ride.findMany({
+      where: { onBoardPayment: "ISSUE", onBoardPaymentResolvedAt: null },
+      include: { booking: { include: { partner: true } }, driver: true },
+      orderBy: { onBoardPaymentAt: "desc" },
+    });
+    const deficit = await deficitRides(this.prisma);
+    const shield = await this.shield.alerts();
     return [
+      ...unpaid.map((r) => ({ reason: "UNPAID_ON_BOARD", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, amountCents: r.priceCents, issue: r.onBoardPaymentReason, note: r.onBoardPaymentNote, driver: r.driver ? `${r.driver.firstName} ${r.driver.lastName}` : null })),
       ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...rides.map((r) => ({ reason: "NO_DRIVER", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...cancelledFlights.map((r) => ({ reason: "FLIGHT_CANCELLED", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, flight: r.booking.flightNumber })),
+      // CliCab Shield : mission jamais vue par le chauffeur, ou chauffeur pas en route à l'approche du rendez-vous.
+      ...shield,
+      // Courses à contribution négative (document 03 : alerter sur les missions déficitaires).
+      ...deficit,
     ];
+  }
+
+  /** Impayé à bord traité par la tour : motif obligatoire (relance du client, facturé au donneur d'ordre, geste commercial…). */
+  @Post("rides/:id/payment-resolve")
+  async resolvePayment(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
+    const b = parse(z.object({ resolution: z.string().trim().min(3).max(300) }), body);
+    const res = await this.prisma.ride.updateMany({ where: { id, onBoardPayment: "ISSUE", onBoardPaymentResolvedAt: null }, data: { onBoardPaymentResolvedAt: new Date(), onBoardPaymentResolvedBy: req.admin.actor, onBoardPaymentResolution: b.resolution } });
+    if (res.count !== 1) throw new HttpException("Aucun impayé en attente sur cette course", 409);
+    await this.prisma.rideEvent.create({ data: { rideId: id, type: "payment.on_board_resolved", actor: req.admin.actor, payload: { resolution: b.resolution } } });
+    return { ok: true };
   }
 
   @Get("webhooks")

@@ -1,5 +1,6 @@
+import { addPing, type PositionTrack } from "./evaluation";
 import { Body, Controller, Get, HttpException, Inject, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { DispatchService, DriverAction } from "./dispatch.service";
+import { DispatchService, DriverAction, OnBoardPaymentSchema } from "./dispatch.service";
 import { parse } from "./http";
 import { PrismaService } from "./prisma";
 import { driverRideView } from "./views";
@@ -13,10 +14,21 @@ import { IdentityService } from "./identity.service";
 import { missingDocuments, missingIdentifiers } from "./driver-docs";
 import { buildJustificatif } from "./justificatif";
 import { haversineKm } from "./zones";
-import { AvailabilitySchema, DocumentUploadSchema, DriverLoginSchema, DriverOtpRequestSchema, LocationUpdateSchema } from "./schemas";
+import { AvailabilitySchema, DriverLoginSchema, DriverOtpRequestSchema, LocationUpdateSchema } from "./schemas";
 import { OtpService } from "./otp.service";
 import { z } from "zod";
-import { config, DriverGuard, signToken } from "./security";
+import { VEHICLE_NEEDS } from "@vtc/shared";
+import { driverInstructions, RANGE_INFO, rangeOf, type Details } from "./partner-ranges";
+import { DriverGuard } from "./security";
+import { DriverAuthService } from "./driver-auth.service";
+import { LIVE_STATUSES } from "./live-position";
+import { PushService } from "./push";
+import { immediateWindowMin } from "./dispatch.service";
+import { zonesOf } from "./zones";
+import { partnerLabelForDriver } from "./trip";
+import { intentMatch } from "./intent";
+
+const PushTokenSchema = z.object({ token: z.string().trim().min(20).max(4096), platform: z.enum(["android", "ios"]) });
 
 const ACTION_SET = new Set<DriverAction>(["en-route", "arrived", "start", "complete", "no-show"]);
 
@@ -30,8 +42,10 @@ export class DriverController {
     @Inject(PrismaService) private prisma: PrismaService,
     @Inject(DispatchService) private dispatch: DispatchService,
     @Inject(OtpService) private otp: OtpService,
+    @Inject(DriverAuthService) private auth: DriverAuthService,
     @Inject(IdentityService) private identityChecks: IdentityService,
     @Inject(DeadlinesService) private deadlines: DeadlinesService,
+    @Inject(PushService) private push: PushService,
   ) {}
 
   /** Envoie un code à usage unique par SMS (réponse identique que le numéro soit connu ou non). */
@@ -43,8 +57,42 @@ export class DriverController {
   @Post("login")
   async login(@Req() req: any, @Body() body: unknown) {
     const { phone, code } = parse(DriverLoginSchema, body);
-    const driverId = await this.otp.verify(phone, code, req.ip ?? "unknown");
-    return { token: signToken({ sub: driverId, role: "driver" }, config.tokenSecret, 12 * 3600), driverId };
+    return this.auth.legacyLogin(phone,code,req.ip??"unknown");
+  }
+
+  /** Terminal de paiement par carte : simple déclaration du chauffeur, requise pour les courses payées à bord. */
+  @Post("card-terminal")
+  @UseGuards(DriverGuard)
+  async cardTerminal(@Req() req: any, @Body() body: unknown) {
+    const { enabled } = parse(z.object({ enabled: z.boolean() }).strict(), body);
+    await this.prisma.driver.update({ where: { id: req.driverId }, data: { cardTerminal: enabled } });
+    return { cardTerminal: enabled };
+  }
+
+  /**
+   * Équipements d'un véhicule (siège enfant, rehausseur, fauteuil roulant, animal) : simple déclaration du chauffeur.
+   * Seuls les véhicules équipés reçoivent les courses qui en ont besoin.
+   */
+  @Post("vehicles/:id/features")
+  @UseGuards(DriverGuard)
+  async vehicleFeatures(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
+    const { features } = parse(z.object({ features: z.array(z.enum(VEHICLE_NEEDS)).max(VEHICLE_NEEDS.length) }).strict(), body);
+    const v = await this.prisma.vehicle.findFirst({ where: { id, driverId: req.driverId, active: true } });
+    if (!v) throw new HttpException("Véhicule introuvable", 404);
+    const next = [...new Set(features)];
+    // TPMR retiré par le chauffeur : la validation de la tour tombe (à refaire s'il le redéclare).
+    const dropTpmr = !next.includes("TPMR") && (v.tpmrVerifiedAt || v.features.includes("TPMR"));
+    await this.prisma.vehicle.update({ where: { id }, data: { features: next, ...(dropTpmr ? { tpmrVerifiedAt: null, tpmrVerifiedBy: null } : {}) } });
+    return { features: next, tpmrVerified: next.includes("TPMR") && !dropTpmr && !!v.tpmrVerifiedAt };
+  }
+
+  /** CliCab Women : la conductrice se déclare ; la tour valide (pièce d'identité déjà fournie). Retirer = validation à refaire. */
+  @Post("women")
+  @UseGuards(DriverGuard)
+  async women(@Req() req: any, @Body() body: unknown) {
+    const { enabled } = parse(z.object({ enabled: z.boolean() }).strict(), body);
+    const d = await this.prisma.driver.update({ where: { id: req.driverId }, data: enabled ? { womanDeclaredAt: new Date() } : { womanDeclaredAt: null, womanVerifiedAt: null, womanVerifiedBy: null } });
+    return { womanDeclared: !!d.womanDeclaredAt, womanVerified: !!d.womanVerifiedAt };
   }
 
   @Get("me")
@@ -56,7 +104,7 @@ export class DriverController {
     });
     return {
       id: d.id, firstName: d.firstName, lastName: d.lastName, status: d.status, availability: d.availability,
-      rating: d.rating, vehicles: d.vehicles.map((v) => ({ ...v, compliance: checkVehicle(v) })), documents: d.documents.map((x) => ({ id: x.id, type: x.type, status: x.status, expiresAt: x.expiresAt })),
+      rating: d.rating, cardTerminal: d.cardTerminal, womanDeclared: !!d.womanDeclaredAt, womanVerified: !!d.womanVerifiedAt, vehicles: d.vehicles.map((v) => ({ ...v, compliance: checkVehicle(v) })), documents: d.documents.map((x) => ({ id: x.id, type: x.type, status: x.status, expiresAt: x.expiresAt })),
     };
   }
 
@@ -166,7 +214,26 @@ export class DriverController {
       if (blocked) throw new HttpException({ message: blocked, code: "IDENTITY_CHECK_REQUIRED" }, 403);
     }
     await this.prisma.driver.update({ where: { id: d.id }, data: { availability } });
+    if (availability !== "AVAILABLE") await this.prisma.queueEntry.deleteMany({ where: { driverId: d.id } }); // hors ligne : hors de la file
     return { availability };
+  }
+
+  /** Le téléphone donne son jeton Firebase pour recevoir les offres même application fermée. */
+  @Post("push")
+  @UseGuards(DriverGuard)
+  async pushRegister(@Req() req: any, @Body() body: unknown) {
+    const { token, platform } = parse(PushTokenSchema, body);
+    await this.push.register(req.driverId, token, platform);
+    return { ok: true, enabled: await this.push.isEnabled() };
+  }
+
+  /** À la déconnexion : ce téléphone ne reçoit plus rien. */
+  @Post("push/remove")
+  @UseGuards(DriverGuard)
+  async pushRemove(@Req() req: any, @Body() body: unknown) {
+    const { token } = parse(PushTokenSchema.pick({ token: true }), body);
+    await this.push.unregister(req.driverId, token);
+    return { ok: true };
   }
 
   @Post("location")
@@ -174,20 +241,22 @@ export class DriverController {
   async location(@Req() req: any, @Body() body: unknown) {
     const { lat, lng } = parse(LocationUpdateSchema, body);
     await this.prisma.driver.update({ where: { id: req.driverId }, data: { lastLat: lat, lastLng: lng, lastSeenAt: new Date() } });
-    return { ok: true };
-  }
-
-  @Post("documents")
-  @UseGuards(DriverGuard)
-  async uploadDocument(@Req() req: any, @Body() body: unknown) {
-    const d = parse(DocumentUploadSchema, body);
-    // Phase 1 : on enregistre la référence. Phase 2 : URL pré-signée S3 + chiffrement.
-    return this.prisma.document.create({ data: { driverId: req.driverId, type: d.type, storageKey: d.storageKey, expiresAt: d.expiresAt ? new Date(d.expiresAt) : null } });
+    // File d'attente : sortir de la zone de l'aéroport, c'est quitter la file.
+    const entry = await this.prisma.queueEntry.findUnique({ where: { driverId: req.driverId } });
+    if (entry && !zonesOf({ lat, lng }).includes(entry.zone)) await this.prisma.queueEntry.deleteMany({ where: { driverId: req.driverId } });
+    // Évaluation : compteurs de partage de position pendant l'approche (en route) et le trajet (à bord), sans coordonnées.
+    const active = await this.prisma.ride.findFirst({ where: { driverId: req.driverId, status: { in: ["EN_ROUTE", "IN_PROGRESS"] } }, select: { id: true, status: true, positionTrack: true } });
+    if (active) await this.prisma.ride.update({ where: { id: active.id }, data: { positionTrack: addPing(active.positionTrack as PositionTrack | null, active.status === "EN_ROUTE" ? "approach" : "trip", Date.now()) as any } });
+    // « live » indique au téléphone s'il doit continuer le partage en arrière-plan (mission en cours) ou l'arrêter.
+    const live = await this.prisma.ride.count({ where: { driverId: req.driverId, status: { in: [...LIVE_STATUSES] } } });
+    return { ok: true, live: live > 0 };
   }
 
   /** Prix actuellement proposé pour une mission non attribuée (échelle de prix : il monte à l'approche de la prise en charge). */
-  private currentPrice(ride: { driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number }, now: Date) {
+  private currentPrice(ride: { driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number; channel?: string }, now: Date) {
     const cap = ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents;
+    // B2C : commission fixe, pas d'échelle (même règle que l'attribution).
+    if (ride.channel === "B2C") return cap;
     return driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), now);
   }
 
@@ -196,42 +265,93 @@ export class DriverController {
   @UseGuards(DriverGuard)
   async offers(@Req() req: any) {
     const now = new Date();
-    const me = await this.prisma.driver.findUnique({ where: { id: req.driverId }, select: { lastLat: true, lastLng: true, vehicles: { where: { active: true } } } });
-    const distTo = (lat: number, lng: number) =>
-      me?.lastLat != null && me.lastLng != null ? Math.round(haversineKm({ lat: me.lastLat, lng: me.lastLng }, { lat, lng }) * 10) / 10 : null;
+    const me = await this.prisma.driver.findUnique({ where: { id: req.driverId }, select: { lastLat: true, lastLng: true, womanVerifiedAt: true, vehicles: { where: { active: true } } } });
     const offers = await this.prisma.dispatchOffer.findMany({
       where: { driverId: req.driverId, status: "PENDING", expiresAt: { gt: now }, ride: { status: "DISPATCHING" } },
       include: { ride: { include: { booking: { include: { partner: true } } } } },
       orderBy: { ride: { pickupAt: "asc" } },
     });
+    // CliCab Shield : l'application ouverte a reçu ces offres (elle sonne à leur arrivée).
+    if (offers.some((o) => !o.seenAt)) await this.prisma.dispatchOffer.updateMany({ where: { id: { in: offers.filter((o) => !o.seenAt).map((o) => o.id) } }, data: { seenAt: now } });
     // Missions de retour : offres qui partent près de la fin d'une mission déjà prévue, peu après.
     const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
     const planned = this.dispatch.planned(mine);
-    const list = offers.map((o) => {
-      // Prime écologique : annoncée avant l'acceptation, avec le véhicule qui servirait à la mission.
-      const price = this.currentPrice(o.ride, now);
-      const fuel = firstCompliant(me?.vehicles ?? [], o.ride.category, o.ride.needs)?.fuel;
-      const eco = ecoBonusCents(fuel, o.ride.priceCents, o.ride.priceCents - price);
-      return {
+    const list = offers.map((o) => ({
       offerId: o.id,
       expiresAt: o.expiresAt,
       secondsLeft: Math.max(0, Math.round((o.expiresAt.getTime() - now.getTime()) / 1000)),
-      pickupAt: o.ride.pickupAt, category: o.ride.category,
-      partner: o.ride.booking.partner?.name ?? null,
-      pickup: o.ride.pickupAddress, dropoff: o.ride.dropoffAddress,
-      pickupDistanceKm: distTo(o.ride.pickupLat, o.ride.pickupLng),
-      distanceKm: Math.round(o.ride.distanceKm * 10) / 10, durationMin: Math.round(o.ride.durationMin),
+      ...this.rideCard(o.ride, me, planned, now),
+    }));
+    return [...list.filter((o) => o.returnTrip), ...list.filter((o) => !o.returnTrip)];
+  }
+
+  /** Carte d'une course à prendre (offre ou liste « À attribuer ») : le passager n'est PAS divulgué avant l'acceptation. */
+  private rideCard(ride: any, me: any, planned: ReturnType<DispatchService["planned"]>, now: Date) {
+    const distTo = (lat: number, lng: number) =>
+      me?.lastLat != null && me.lastLng != null ? Math.round(haversineKm({ lat: me.lastLat, lng: me.lastLng }, { lat, lng }) * 10) / 10 : null;
+    // Prime écologique : annoncée avant l'acceptation, avec le véhicule qui servirait à la mission.
+    const price = this.currentPrice(ride, now);
+    const fuel = firstCompliant(me?.vehicles ?? [], ride.category, ride.needs, me, ride.passengers)?.fuel;
+    const eco = ecoBonusCents(fuel, ride.priceCents, ride.priceCents - price);
+    return {
+      pickupAt: ride.pickupAt, category: ride.category,
+      partner: partnerLabelForDriver(ride, ride.booking.partner?.name),
+      trip: Boolean(ride.trip),
+      range: rangeOf(ride.booking.partner?.range) ? RANGE_INFO[rangeOf(ride.booking.partner?.range)!].label : null,
+      instructions: driverInstructions(rangeOf(ride.booking.partner?.range), ride.booking.details as Details | null),
+      pickup: ride.pickupAddress, dropoff: ride.dropoffAddress,
+      pickupDistanceKm: distTo(ride.pickupLat, ride.pickupLng),
+      distanceKm: Math.round(ride.distanceKm * 10) / 10, durationMin: Math.round(ride.durationMin),
       // Prix du moment : il peut monter d'ici l'acceptation, jamais baisser. Le prix accepté est celui de l'instant de l'acceptation.
       netCents: price + eco,
       ecoBonusCents: eco,
-      priceRising: price < (o.ride.driverCapCents > 0 ? o.ride.driverCapCents : o.ride.driverNetCents),
-      netPerHourCents: Math.round((price + eco) / Math.max(o.ride.durationMin / 60, 0.25)),
-      flightNumber: o.ride.booking.flightNumber,
-      needs: o.ride.needs,
-      returnTrip: returnMatch(planned, { pickupLat: o.ride.pickupLat, pickupLng: o.ride.pickupLng, startAt: this.dispatch.slotOf(o.ride).start }),
+      priceRising: price < (ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents),
+      netPerHourCents: Math.round((price + eco) / Math.max(ride.durationMin / 60, 0.25)),
+      flightNumber: ride.booking.flightNumber,
+      needs: ride.needs,
+      payOnBoard: ride.payOnBoard ? { collectCents: ride.priceCents } : null,
+      returnTrip: returnMatch(planned, { pickupLat: ride.pickupLat, pickupLng: ride.pickupLng, startAt: this.dispatch.slotOf(ride).start }),
     };
-    });
-    return [...list.filter((o) => o.returnTrip), ...list.filter((o) => !o.returnTrip)];
+  }
+
+  /**
+   * Radar : « Immédiat » (sans chauffeur à moins de IMMEDIATE_WINDOW_MIN du rendez-vous) et « À attribuer » (les autres),
+   * seulement les courses que ce chauffeur peut faire. offerId : une offre du dispatch lui est aussi adressée.
+   */
+  @Get("open-rides")
+  @UseGuards(DriverGuard)
+  async openRides(@Req() req: any) {
+    const now = new Date();
+    const me = await this.prisma.driver.findUnique({ where: { id: req.driverId }, select: { lastLat: true, lastLng: true, womanVerifiedAt: true, vehicles: { where: { active: true } } } });
+    const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
+    const planned = this.dispatch.planned(mine);
+    const win = immediateWindowMin();
+    const rides = await this.dispatch.openRidesFor(req.driverId, now);
+    // CliCab Intent : mise en avant seulement (ni filtre ni ordre imposé par le dispatch).
+    const intent = await this.prisma.driverIntent.findUnique({ where: { driverId: req.driverId } });
+    // CliCab Shield : accusé de réception, les offres qui lui sont adressées viennent de s'afficher.
+    await this.prisma.dispatchOffer.updateMany({ where: { driverId: req.driverId, status: "PENDING", seenAt: null }, data: { seenAt: now } });
+    return {
+      windowMin: win,
+      rides: rides.map((r) => {
+        const minutesToPickup = Math.round((r.pickupAt.getTime() - now.getTime()) / 60_000);
+        const offer = r.offers[0];
+        return {
+          rideId: r.id, offerId: offer?.id ?? null,
+          secondsLeft: offer ? Math.max(0, Math.round((offer.expiresAt.getTime() - now.getTime()) / 1000)) : null,
+          minutesToPickup, immediate: win > 0 && minutesToPickup <= win,
+          intent: intentMatch(intent, r),
+          ...this.rideCard(r, me, planned, now),
+        };
+      }),
+    };
+  }
+
+  @Post("open-rides/:id/take")
+  @UseGuards(DriverGuard)
+  async take(@Req() req: any, @Param("id") id: string) {
+    await this.dispatch.take(req.driverId, id);
+    return { status: "ASSIGNED" };
   }
 
   @Post("offers/:id/accept")
@@ -252,6 +372,8 @@ export class DriverController {
   @UseGuards(DriverGuard)
   async rides(@Req() req: any, @Query("scope") scope = "upcoming") {
     const upcoming = scope !== "history";
+    // CliCab Shield : les missions attribuées par la tour ou une société sont « vues » quand elles s'affichent dans l'Agenda.
+    if (upcoming) await this.prisma.ride.updateMany({ where: { driverId: req.driverId, status: "ASSIGNED", driverAckAt: null }, data: { driverAckAt: new Date() } });
     const rides = await this.prisma.ride.findMany({
       where: {
         driverId: req.driverId,
@@ -304,9 +426,10 @@ export class DriverController {
 
   @Post("rides/:id/:action")
   @UseGuards(DriverGuard)
-  async act(@Req() req: any, @Param("id") id: string, @Param("action") action: string) {
+  async act(@Req() req: any, @Param("id") id: string, @Param("action") action: string, @Body() body: unknown) {
     if (!ACTION_SET.has(action as DriverAction)) throw new HttpException("Action inconnue", 404);
-    await this.dispatch.transition(req.driverId, id, action as DriverAction);
+    const b = parse(z.object({ payment: OnBoardPaymentSchema.optional() }).passthrough(), body ?? {});
+    await this.dispatch.transition(req.driverId, id, action as DriverAction, action === "complete" ? b.payment : undefined);
     return { ok: true };
   }
 }

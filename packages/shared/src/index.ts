@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const VehicleCategorySchema = z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN"]);
+export const VehicleCategorySchema = z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]);
 
 export const RideStatusSchema = z.enum([
   "CREATED", "QUOTED", "CONFIRMED", "DISPATCHING", "ASSIGNED", "EN_ROUTE",
@@ -50,7 +50,11 @@ export const QuoteRequestSchema = z.object({
 export type QuoteRequest = z.infer<typeof QuoteRequestSchema>;
 
 /** Besoins particuliers du voyageur : la mission n'est proposée qu'aux véhicules équipés en conséquence. */
-export const NEEDS = ["CHILD_SEAT", "BOOSTER", "WHEELCHAIR", "PET"] as const;
+/** WHEELCHAIR : fauteuil pliable rangé dans le coffre. TPMR : véhicule adapté (rampe ou élévateur, le passager reste dans son fauteuil), validé par la tour. */
+/** WOMEN_DRIVER (CliCab Women) : une conductrice est demandée ; seules les conductrices validées par la tour reçoivent la course. */
+export const NEEDS = ["CHILD_SEAT", "BOOSTER", "WHEELCHAIR", "PET", "TPMR", "WOMEN_DRIVER"] as const;
+/** Besoins liés au véhicule (équipements) ; WOMEN_DRIVER concerne la personne, pas le véhicule. */
+export const VEHICLE_NEEDS = ["CHILD_SEAT", "BOOSTER", "WHEELCHAIR", "PET", "TPMR"] as const;
 export const NeedSchema = z.enum(NEEDS);
 export type Need = z.infer<typeof NeedSchema>;
 
@@ -65,6 +69,8 @@ export const BookingRequestSchema = z.object({
   flightBufferMin: z.number().int().min(0).max(180).optional(),
   /** Besoins particuliers (siège enfant, rehausseur, fauteuil roulant, animal). */
   needs: z.array(NeedSchema).max(NEEDS.length).optional(),
+  /** Paiement à bord par carte : le voyageur paie le chauffeur, équipé d'un terminal ; seuls ces chauffeurs reçoivent la course. */
+  payOnBoard: z.boolean().optional(),
   passenger: z.object({
     firstName: z.string().min(1),
     lastName: z.string().min(1),
@@ -77,5 +83,5 @@ export type BookingRequest = z.infer<typeof BookingRequestSchema>;
 
 export const WEBHOOK_EVENTS = [
   "booking.confirmed", "driver.assigned", "driver.en_route", "driver.arrived",
-  "ride.started", "ride.completed", "booking.cancelled", "flight.delayed", "flight.updated", "booking.at_risk", "ride.proof_added",
+  "ride.started", "ride.completed", "booking.cancelled", "flight.delayed", "flight.updated", "booking.at_risk", "ride.proof_added", "ride.status_corrected",
 ] as const;

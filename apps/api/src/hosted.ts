@@ -9,6 +9,7 @@ import { parse } from "./http";
 import { PrismaService } from "./prisma";
 import { QuotesService } from "./quotes.service";
 import { AdminGuard, AdminOnly } from "./security";
+import { RequireService } from "./services";
 
 /**
  * Page de réservation clé en main. Pourquoi : beaucoup de petits hôtels et agences n'ont personne pour brancher une API.
@@ -39,7 +40,7 @@ export function codeMatches(storedHex: string | null, given: string | undefined)
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const TripSchema = z.object({
+export const TripSchema = z.object({
   hub: z.enum(HUB_IDS),
   direction: z.enum(["FROM_HUB", "TO_HUB"]),
   pickupAt: z.string().datetime(),
@@ -49,11 +50,12 @@ const TripSchema = z.object({
   flightNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2}\d{1,4}$/, "numéro de vol au format AF1234").optional(),
   code: z.string().max(64).optional(),
 });
-const BookSchema = z.object({
+export const BookSchema = z.object({
   quoteId: z.string().uuid(),
   code: z.string().max(64).optional(),
   notes: z.string().max(300).optional(),
   needs: z.array(z.enum(NEEDS)).max(NEEDS.length).optional(),
+  payOnBoard: z.boolean().optional(),
   passenger: z.object({
     firstName: z.string().trim().min(1).max(60), lastName: z.string().trim().min(1).max(60),
     phone: z.string().trim().regex(/^\+?[0-9 .-]{6,20}$/, "numéro de téléphone invalide"), email: z.string().email().optional(),
@@ -90,6 +92,12 @@ export class HostedService {
     const p = await this.partner(slug);
     const t = parse(TripSchema, body);
     this.checkCode(p, t.code);
+    return this.tripQuote(p, t);
+  }
+
+  /** Devis entre l'adresse du partenaire et un aéroport ou une gare (page publique et espace hôtel). */
+  async tripQuote(p: Partner, t: z.infer<typeof TripSchema>) {
+    if (p.hostedLat == null || p.hostedLng == null || !p.hostedAddress) throw new HttpException("Adresse de l'établissement non renseignée : à saisir dans la tour de contrôle (Partenaires, pages de réservation)", 409);
     const hub = HUBS.find((h) => h.id === t.hub)!;
     if (t.flightNumber && !hub.airport) throw new HttpException({ errors: { flightNumber: ["seulement pour un aéroport"] } }, 422);
     const home = { address: p.hostedAddress!, lat: p.hostedLat!, lng: p.hostedLng! };
@@ -104,12 +112,16 @@ export class HostedService {
     const b = parse(BookSchema, body);
     this.checkCode(p, b.code);
     // Clé d'idempotence propre à chaque envoi : un double clic reste protégé par le devis à usage unique.
-    const res = await this.bookings.create(p, `page-${randomBytes(12).toString("hex")}`, {
-      quoteId: b.quoteId, externalReference: "PAGE", notes: b.notes, needs: b.needs,
-      passenger: { firstName: b.passenger.firstName, lastName: b.passenger.lastName, phone: b.passenger.phone, email: b.passenger.email, language: b.passenger.language },
-    }, false);
-    const v = res.booking as any;
+    const v = await this.createBooking(p, `page-${randomBytes(12).toString("hex")}`, b, "PAGE", false);
     return { reference: v.reference, pickupAt: v.pickupAt, pickup: v.pickup.address, dropoff: v.dropoff.address, total: v.total, currency: v.currency, trackingUrl: v.trackingUrl };
+  }
+
+  async createBooking(p: Partner, key: string, b: z.infer<typeof BookSchema>, externalReference: string, sandbox: boolean) {
+    const res = await this.bookings.create(p, key, {
+      quoteId: b.quoteId, externalReference, notes: b.notes, needs: b.needs, payOnBoard: b.payOnBoard,
+      passenger: { firstName: b.passenger.firstName, lastName: b.passenger.lastName, phone: b.passenger.phone, email: b.passenger.email, language: b.passenger.language },
+    }, sandbox);
+    return res.booking as any;
   }
 
   /** Liste pour l'équipe, avec l'adresse publique de la page (même domaine que le suivi voyageur). */
@@ -117,7 +129,7 @@ export class HostedService {
     const base = (process.env.TRACKING_BASE_URL ?? "http://localhost:3002").replace(/\/$/, "");
     const rows = await this.prisma.partner.findMany({ orderBy: { createdAt: "desc" }, take: 200 });
     return rows.map((p) => ({
-      id: p.id, name: p.name, active: p.active, hosted: {
+      id: p.id, name: p.name, active: p.active, range: p.range, channel: p.channel, trip: p.trip, hosted: {
         enabled: p.hostedEnabled, slug: p.hostedSlug, placeLabel: p.hostedPlaceLabel, address: p.hostedAddress, lat: p.hostedLat, lng: p.hostedLng, needsCode: !!p.hostedCodeHash,
         url: p.hostedSlug ? `${base}/reserver/${p.hostedSlug}` : null,
       },
@@ -141,6 +153,7 @@ export class HostedService {
 
 /** Public, sans compte : limité par adresse IP (devis et réservations). */
 @Controller("public/book")
+@RequireService("B2C")
 export class PublicBookingController {
   private limiter = new SlidingLimiter();
   constructor(@Inject(HostedService) private svc: HostedService) {}
@@ -154,6 +167,7 @@ export class PublicBookingController {
 
 @Controller("admin/partners")
 @UseGuards(AdminGuard)
+@RequireService("B2C", { writesOnly: true })
 export class AdminHostedController {
   constructor(@Inject(HostedService) private svc: HostedService) {}
   @Get() list() { return this.svc.list(); }

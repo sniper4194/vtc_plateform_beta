@@ -1,4 +1,4 @@
-import { NEEDS } from "@vtc/shared";
+import { VEHICLE_NEEDS } from "@vtc/shared";
 import { z } from "zod";
 import { normalizePhone } from "./phone";
 
@@ -9,10 +9,12 @@ export const phoneField = z.string().min(6).max(30).transform((v, ctx) => { cons
 export const AvailabilitySchema = z.object({ availability: z.enum(["AVAILABLE", "SUSPENDED"]) });
 export const LocationUpdateSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 export const DocumentUploadSchema = z.object({
-  type: z.enum(["VTC_CARD", "DRIVING_LICENSE", "KBIS", "INSURANCE", "REGISTRATION_CERT", "TECHNICAL_INSPECTION", "ID"]),
+  type: z.enum(["VTC_CARD", "DRIVING_LICENSE", "KBIS", "INSURANCE", "REGISTRATION_CERT", "TECHNICAL_INSPECTION", "AIRPORT_BADGE", "ID"]),
   storageKey: z.string().min(1),
   expiresAt: z.string().datetime().optional(),
 });
+/** Gammes CliCab : Hôtel (hôtels, restaurants), Dépannage (garages, assurances), Association, Care (établissements de santé). */
+export const PARTNER_RANGES = ["HOTEL", "DEPANNAGE", "ASSOCIATION", "CARE"] as const;
 export const PartnerCreateSchema = z.object({
   name: z.string().min(1),
   webhookUrl: z.string().url().optional(),
@@ -20,6 +22,9 @@ export const PartnerCreateSchema = z.object({
   commissionRate: z.number().min(0).max(0.9).default(0.2),
   paymentMode: z.enum(["PREPAID", "INVOICE"]).default("INVOICE"),
   notifyPassenger: z.boolean().default(true),
+  range: z.enum(PARTNER_RANGES).nullable().optional(),
+  /** CliCab Trip : plateforme de voyage (Booking.com, Transferz, Mozio…), voitures haut de gamme seulement. */
+  trip: z.boolean().optional(),
 });
 /** Caractéristiques contrôlées à l'admission du véhicule (voir vehicle-rules.ts). */
 const vehicleFacts = {
@@ -31,7 +36,7 @@ const vehicleFacts = {
   widthMm: z.number().int().min(1000).max(3000).optional(),
   powerKw: z.number().min(10).max(1000).optional(),
   /** Équipements pour les besoins particuliers (siège enfant, rehausseur, fauteuil roulant, animal). */
-  features: z.array(z.enum(NEEDS)).max(NEEDS.length).optional(),
+  features: z.array(z.enum(VEHICLE_NEEDS)).max(VEHICLE_NEEDS.length).optional(),
 };
 export const DriverCreateSchema = z.object({
   businessName: z.string().min(1).max(200).optional(), siret: z.string().regex(/^(\d{9}|\d{14})$/).optional(),
@@ -40,13 +45,15 @@ export const DriverCreateSchema = z.object({
   phone: phoneField, email: z.string().email(),
   vehicle: z.object({
     plate: z.string().min(4), make: z.string(), model: z.string(),
-    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN"]), seats: z.number().int().min(1).max(9).default(4),
+    /** Facultative : sans elle, classement automatique (vehicle-class.ts). */
+    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]).optional(), seats: z.number().int().min(1).max(9).default(4),
     ...vehicleFacts,
   }).optional(),
 });
 export const VehicleCreateSchema = z.object({
   plate: z.string().min(4), make: z.string().min(1), model: z.string().min(1),
-  category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN"]), seats: z.number().int().min(1).max(9).default(4),
+  /** Facultative : sans elle, classement automatique (vehicle-class.ts). */
+    category: z.enum(["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"]).optional(), seats: z.number().int().min(1).max(9).default(4),
   ...vehicleFacts,
   driverId: z.string().uuid().optional(),
 });
@@ -58,8 +65,11 @@ export const FlightUpdateSchema = z.object({
 export const RatingSchema = z.object({ score: z.number().int().min(1).max(5), comment: z.string().max(500).optional() });
 export const AdminUserCreateSchema = z.object({
   email: z.string().email().max(200), name: z.string().min(1).max(100),
-  role: z.enum(["ADMIN", "DISPATCHER"]).default("DISPATCHER"), password: z.string().min(1).max(200),
+  role: z.enum(["ADMIN", "DISPATCHER", "FINANCE"]).default("DISPATCHER"), password: z.string().min(1).max(200),
 });
 export const PasswordResetSchema = z.object({ password: z.string().min(1).max(200) });
-export const ReviewSchema = z.object({ status: z.enum(["APPROVED", "REJECTED"]) });
-export const AssignSchema = z.object({ driverId: z.string().uuid(), priceCents: z.number().int().min(0).max(1_000_000).optional() });
+export const AssignSchema = z.object({
+  driverId: z.string().uuid(),
+  priceCents: z.number().int().min(0).max(1_000_000),
+  verbalConsentConfirmed: z.literal(true),
+});

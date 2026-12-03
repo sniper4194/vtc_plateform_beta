@@ -8,7 +8,7 @@ import { PrismaService } from "./prisma";
 import { normalizePhone } from "./phone";
 
 type Db = Prisma.TransactionClient | PrismaService;
-const WEIGHT: Record<PenaltyKind, number> = { GIVE_BACK: 1, RESCUE: 0.5 };
+const WEIGHT: Record<PenaltyKind, number> = { GIVE_BACK: 1, RESCUE: 0.5, ABANDONED: 1 };
 export const minutesBefore = (ride: { pickupAt: Date; flightDelayMin: number }, now = new Date()) =>
   Math.floor((effectivePickup(ride.pickupAt, ride.flightDelayMin).getTime() - now.getTime()) / 60_000);
 
@@ -46,8 +46,9 @@ export class PenaltiesService {
   }
 
   /** Enregistre la pénalité et, en cas de récidive, suspend le compte. À appeler dans la transaction qui libère la mission. */
-  async apply(db: Db, driverId: string, ride: { id: string; driverNetCents: number }, kind: PenaltyKind, minutes: number): Promise<Applied> {
-    const amountCents = kind === "GIVE_BACK" ? giveBackPenaltyCents(ride.driverNetCents, minutes) : rescuePenaltyCents(ride.driverNetCents, minutes);
+  async apply(db: Db, driverId: string, ride: { id: string; driverNetCents: number }, kind: PenaltyKind, minutes: number, amountOverrideCents?: number): Promise<Applied> {
+    // Montant imposé : secours externe, surcoût réel plafonné par le barème (external-cover.ts).
+    const amountCents = amountOverrideCents ?? (kind === "RESCUE" ? rescuePenaltyCents(ride.driverNetCents, minutes) : giveBackPenaltyCents(ride.driverNetCents, minutes));
     const score = (await this.score(db, driverId)) + WEIGHT[kind];
     const sanction = sanctionFor(score);
     const p = await db.driverPenalty.create({ data: { driverId, rideId: ride.id, kind, amountCents, minutesBefore: minutes, weight: WEIGHT[kind], sanction: sanction === "NONE" ? null : sanction } });
@@ -64,7 +65,7 @@ export class PenaltiesService {
   /** Message au chauffeur : montant, motif, sanction éventuelle. Ne lève jamais. */
   async tell(driverId: string, ref: number, kind: PenaltyKind, a: Applied) {
     const lines = [
-      kind === "GIVE_BACK" ? `Vous avez rendu la mission R-${ref}.` : `Un sauveteur a repris votre mission R-${ref}.`,
+      kind === "GIVE_BACK" ? `Vous avez rendu la mission R-${ref}.` : kind === "ABANDONED" ? `Vous ne vous êtes pas présenté à la mission R-${ref} : la tour a dû commander un autre transport pour le client.` : `Un sauveteur a repris votre mission R-${ref}.`,
       `Pénalité : ${money(a.amountCents)}, déduite de votre prochain relevé.`,
       "Plus l'annulation est proche de la prise en charge, plus la pénalité est élevée : prévenez tôt.",
     ];

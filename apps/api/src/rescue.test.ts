@@ -1,3 +1,4 @@
+import { manualAssignment } from "../test/manual-assignment";
 import { NotificationsService } from "./notifications";
 import { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -521,6 +522,276 @@ describe("pénalités : restitution, sauveteur, récidive", () => {
   });
 });
 
+describe("badge d'accès aéroport (facture de parking ADP)", () => {
+  afterEach(() => { process.env.AIRPORT_BADGE_ENABLED = "0"; });
+
+  it("sans badge : reste en ligne, ne reçoit pas les départs d'aéroport et ne peut pas les prendre ; avec badge validé, oui", async () => {
+    process.env.AIRPORT_BADGE_ENABLED = "1";
+    const p = await mkPartner();
+    const d = await mkDriver({ lat: 49.0097, lng: 2.5479 }); // en ligne, à CDG, sans badge : la mise en ligne n'est pas bloquée
+    const rideOf = async (b: { res: { json: any } }) => (await prisma.ride.findFirstOrThrow({ where: { bookingId: b.res.json.id } })).id;
+    const fromCdg = { rideId: await rideOf(await mkBooking(p)) }; // départ CDG ; la création lance une première vague d'offres
+    expect(await prisma.dispatchOffer.count({ where: { rideId: fromCdg.rideId, driverId: d.id } })).toBe(0);
+    const forced = await call(`/admin/rides/${fromCdg.rideId}/assign`, await manualAssignment(prisma, fromCdg.rideId, d.id));
+    expect(forced.status).toBe(409);
+    expect(forced.json.message).toMatch(/Badge d'accès aéroport/);
+    // Une course qui ne part pas d'un aéroport reste accessible.
+    const fromParis = { rideId: await rideOf(await mkBooking(p, { pickup: PARIS, dropoff: CDG })) };
+    expect(await prisma.dispatchOffer.count({ where: { rideId: fromParis.rideId, driverId: d.id } })).toBe(1);
+    // Facture envoyée puis validée par un humain : les départs d'aéroport s'ouvrent.
+    const up = await call("/driver/documents", { token: d.token, body: { type: "AIRPORT_BADGE", storageKey: "factures/adp-2026-11.pdf" } });
+    expect(up.status).toBe(201);
+    expect((await call(`/admin/rides/${fromCdg.rideId}/assign`, await manualAssignment(prisma, fromCdg.rideId, d.id))).status).toBe(409); // pas encore validée
+    const pending = await call("/driver/deadlines", { token: d.token });
+    expect(pending.json.find((x: any) => x.type === "AIRPORT_BADGE")?.label).toBe("Badge d'accès aéroport (facture parking ADP)");
+    expect((await call(`/admin/documents/${up.json.id}/review`, { admin: true, body: { status: "APPROVED" } })).status).toBe(201);
+    await dispatch.round(fromCdg.rideId);
+    expect(await prisma.dispatchOffer.count({ where: { rideId: fromCdg.rideId, driverId: d.id } })).toBe(1);
+  });
+
+  it("la tour peut marquer le badge vérifié puis le retirer", async () => {
+    process.env.AIRPORT_BADGE_ENABLED = "1";
+    const p = await mkPartner();
+    const d = await mkDriver({ lat: 49.0097, lng: 2.5479 });
+    const ok = await call(`/admin/drivers/${d.id}/airport-badge`, { admin: true, body: { verified: true, expiresAt: new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10) } });
+    expect(ok.status).toBe(201);
+    const doc = await prisma.document.findFirstOrThrow({ where: { driverId: d.id, type: "AIRPORT_BADGE" } });
+    expect(doc).toMatchObject({ status: "APPROVED", storageKey: expect.stringMatching(/^verifie-par-equipe:/) });
+    const b1 = await mkBooking(p);
+    const r1 = (await prisma.ride.findFirstOrThrow({ where: { bookingId: b1.res.json.id } })).id;
+    expect(await prisma.dispatchOffer.count({ where: { rideId: r1, driverId: d.id } })).toBe(1);
+    expect((await call(`/admin/drivers/${d.id}/airport-badge`, { admin: true, body: { verified: false } })).status).toBe(201);
+    const b2 = await mkBooking(p);
+    const r2 = (await prisma.ride.findFirstOrThrow({ where: { bookingId: b2.res.json.id } })).id;
+    expect(await prisma.dispatchOffer.count({ where: { rideId: r2, driverId: d.id } })).toBe(0);
+    expect((await call(`/admin/drivers/${d.id}/airport-badge`, { admin: true, body: { verified: true, expiresAt: "2020-01-01" } })).status).toBe(422);
+  });
+
+  it("une facture échue ne compte plus", async () => {
+    process.env.AIRPORT_BADGE_ENABLED = "1";
+    const p = await mkPartner();
+    const d = await mkDriver({ lat: 49.0097, lng: 2.5479 });
+    await prisma.document.create({ data: { driverId: d.id, type: "AIRPORT_BADGE", storageKey: "k", status: "APPROVED", expiresAt: new Date(Date.now() - 86400_000) } });
+    const b = await mkBooking(p);
+    const rideId = (await prisma.ride.findFirstOrThrow({ where: { bookingId: b.res.json.id } })).id;
+    expect(await prisma.dispatchOffer.count({ where: { rideId, driverId: d.id } })).toBe(0);
+  });
+});
+
+describe("position du chauffeur en direct", () => {
+  it("partagée avec le voyageur seulement pendant la course et si elle est récente ; carte de la tour ; arrêt du partage en fin de mission", async () => {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    await mkBooking(p);
+    const offers = await call("/driver/offers", { token: d.token });
+    expect((await call(`/driver/offers/${offers.json[0].offerId}/accept`, { token: d.token, body: {} })).status).toBe(201);
+    const ride = await prisma.ride.findFirstOrThrow({ where: { driverId: d.id }, include: { booking: true } });
+    const track = async () => (await call(`/track/${ride.booking.trackingToken}`)).json;
+
+    // Attribuée : le voyageur voit le chauffeur, pas sa position ; le téléphone n'a pas à partager en continu.
+    const loc1 = await call("/driver/location", { token: d.token, body: { lat: 48.87, lng: 2.33 } });
+    expect(loc1.json).toEqual({ ok: true, live: false });
+    expect((await track()).driver.position).toBeNull();
+
+    expect((await call(`/driver/rides/${ride.id}/en-route`, { token: d.token, body: {} })).status).toBe(201);
+    const loc2 = await call("/driver/location", { token: d.token, body: { lat: 48.88, lng: 2.34 } });
+    expect(loc2.json).toEqual({ ok: true, live: true });
+    expect((await track()).driver.position).toMatchObject({ lat: 48.88, lng: 2.34 });
+
+    const live = (await call("/admin/live", { admin: true })).json.find((x: any) => x.id === d.id);
+    expect(live).toMatchObject({ lat: 48.88, lng: 2.34, ride: { id: ride.id, status: "EN_ROUTE" } });
+
+    // Position trop ancienne (le téléphone n'émet plus) : plus montrée au voyageur.
+    await prisma.driver.update({ where: { id: d.id }, data: { lastSeenAt: new Date(Date.now() - 10 * 60_000) } });
+    expect((await track()).driver.position).toBeNull();
+  });
+});
+
+describe("correction d'étape par la tour de contrôle", () => {
+  it("remet une course terminée trop tôt à l'étape « à bord », avec motif, trace, message au chauffeur et webhook", async () => {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    await mkBooking(p);
+    const offers = await call("/driver/offers", { token: d.token });
+    expect((await call(`/driver/offers/${offers.json[0].offerId}/accept`, { token: d.token, body: {} })).status).toBe(201);
+    const ride = await prisma.ride.findFirstOrThrow({ where: { driverId: d.id } });
+    await prisma.ride.update({ where: { id: ride.id }, data: { status: "COMPLETED" } });
+
+    expect((await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "IN_PROGRESS" } })).status).toBe(422); // motif obligatoire
+    const ok = await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "IN_PROGRESS", reason: "Terminée avant l'arrivée à destination" } });
+    expect(ok.status).toBe(201);
+    expect(ok.json).toEqual({ from: "COMPLETED", to: "IN_PROGRESS" });
+    expect((await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).status).toBe("IN_PROGRESS");
+    const ev = await prisma.rideEvent.findFirstOrThrow({ where: { rideId: ride.id, type: "ride.status_corrected" } });
+    expect(ev.payload).toMatchObject({ from: "COMPLETED", to: "IN_PROGRESS", reason: "Terminée avant l'arrivée à destination" });
+    expect(await prisma.notification.count({ where: { driverId: d.id, type: "status_corrected" } })).toBe(1);
+    expect(await prisma.webhookDelivery.count({ where: { eventType: "ride.status_corrected" } })).toBeGreaterThanOrEqual(1);
+    // Le chauffeur reprend normalement depuis l'étape corrigée.
+    expect((await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: {} })).status).toBe(201);
+
+    // Jamais vers une étape postérieure ou égale, ni « à attribuer ».
+    expect((await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "DISPATCHING", reason: "test" } })).status).toBe(422);
+    await prisma.ride.update({ where: { id: ride.id }, data: { status: "EN_ROUTE" } });
+    expect((await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "IN_PROGRESS", reason: "avancer" } })).status).toBe(409);
+  });
+
+  it("annule un « client absent » déclaré à tort et la prime de parrainage d'une course qui n'est plus terminée", async () => {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    await mkBooking(p);
+    const offers = await call("/driver/offers", { token: d.token });
+    expect((await call(`/driver/offers/${offers.json[0].offerId}/accept`, { token: d.token, body: {} })).status).toBe(201);
+    const ride = await prisma.ride.findFirstOrThrow({ where: { driverId: d.id } });
+    await prisma.ride.update({ where: { id: ride.id }, data: { status: "NO_SHOW" } });
+    expect((await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "ARRIVED", reason: "Le client était là" } })).json).toEqual({ from: "NO_SHOW", to: "ARRIVED" });
+    const sponsor = await mkDriver();
+    await prisma.ride.update({ where: { id: ride.id }, data: { status: "COMPLETED" } });
+    await prisma.referralReward.create({ data: { sponsorId: sponsor.id, filleulId: d.id, rideId: ride.id, amountCents: 100 } });
+    expect((await call(`/admin/rides/${ride.id}/revert`, { admin: true, body: { to: "ASSIGNED", reason: "Mauvaise manipulation" } })).status).toBe(201);
+    expect(await prisma.referralReward.count({ where: { rideId: ride.id } })).toBe(0);
+  });
+});
+
+describe("import de courses CSV d'un donneur d'ordre", () => {
+  const day = new Date(Date.now() + 4 * 86400_000);
+  const dmy = `${String(day.getUTCDate()).padStart(2, "0")}/${String(day.getUTCMonth() + 1).padStart(2, "0")}/${day.getUTCFullYear()}`;
+  const csv = [
+    "Booking ID;Date;Heure;Pickup;Dropoff;Passenger;Phone;Flight;Pax;Price",
+    `TZ-100;${dmy};10:30;Paris CDG Terminal 2E;Gare de Lyon, Paris;Inès Moreau;+33 6 11 22 33 44;AF1234;2;68,00 €`,
+    `TZ-101;${dmy};11:00;12 rue Inconnue, Nulle-Part;Orly;Jonas Weber;+49 151 2345678;;1;`,
+    `TZ-102;01/01/2020;10:00;Orly;Paris;Li Wei;+33 6 00 00 00 00;;1;`,
+  ].join("\n");
+
+  it("aperçu, attente hors Radar, puis mise au Radar par le dispatcheur, une course à la fois", async () => {
+    const p = await mkPartner();
+    const pv = await call("/admin/imports/preview", { admin: true, body: { partnerId: p.partnerId, csv } });
+    expect(pv.status).toBe(201);
+    expect(pv.json.mapping).toMatchObject({ reference: 0, pickupDate: 1, pickupTime: 2, pickupAddress: 3, dropoffAddress: 4, passengerName: 5, passengerPhone: 6, flightNumber: 7, passengers: 8, price: 9 });
+    expect(pv.json.rows[0]).toMatchObject({ reference: "TZ-100", priceCents: 6800, flightNumber: "AF1234", errors: [] });
+    expect(pv.json.rows[2].errors).toContain("prise en charge déjà passée");
+
+    const imp = await call("/admin/imports", { admin: true, body: { partnerId: p.partnerId, fileName: "transferz.csv", csv } });
+    expect(imp.json).toEqual({ created: 3, updated: 0, skipped: 0 });
+    // Rien au Radar tant que le dispatcheur n'a rien publié.
+    expect(await prisma.ride.count({ where: { booking: { partnerId: p.partnerId } } })).toBe(0);
+    const list = (await call("/admin/imports/rides", { admin: true })).json.filter((r: any) => r.partner === "Booking (test)");
+    const row = (ref: string) => list.find((r: any) => r.reference === ref);
+
+    // Ligne en erreur : refusée avec la raison.
+    const late = await call(`/admin/imports/rides/${row("TZ-102").id}/publish`, { admin: true, body: {} });
+    expect(late.status).toBe(422);
+    // Adresse inconnue (service d'adresses coupé en test) : refusée, la ligne reste en attente.
+    const unknown = await call(`/admin/imports/rides/${row("TZ-101").id}/publish`, { admin: true, body: {} });
+    expect(unknown.status).toBe(422);
+    expect(unknown.json.message).toMatch(/Adresse introuvable : départ/);
+
+    const ok = await call(`/admin/imports/rides/${row("TZ-100").id}/publish`, { admin: true, body: {} });
+    expect(ok.status).toBe(201);
+    const ride = await prisma.ride.findUniqueOrThrow({ where: { id: ok.json.rideId }, include: { booking: true } });
+    expect(ride).toMatchObject({ status: "DISPATCHING", priceCents: 6800, pickupAddress: "Paris CDG Terminal 2E" });
+    expect(ride.booking).toMatchObject({ externalReference: "TZ-100", passengerFirstName: "Inès", passengerLastName: "Moreau", flightNumber: "AF1234" });
+    expect(ride.commissionCents + ride.driverNetCents).toBe(6800);
+    expect((await call(`/admin/imports/rides/${row("TZ-100").id}/publish`, { admin: true, body: {} })).status).toBe(409); // pas deux fois
+
+    // Réimport du même fichier : la course publiée n'est pas recréée.
+    expect((await call("/admin/imports", { admin: true, body: { partnerId: p.partnerId, csv } })).json).toEqual({ created: 0, updated: 2, skipped: 1 });
+    // Écarter efface les données du voyageur.
+    expect((await call(`/admin/imports/rides/${row("TZ-102").id}/discard`, { admin: true, body: {} })).status).toBe(201);
+    const gone = await prisma.importedRide.findUniqueOrThrow({ where: { id: row("TZ-102").id } });
+    expect(gone).toMatchObject({ status: "DISCARDED", data: {} });
+  });
+});
+
+describe("paiement à bord par carte", () => {
+  it("réservé aux chauffeurs qui déclarent un terminal ; les autres gardent leurs autres courses", async () => {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    const rideOf = async (b: { res: { json: any } }) => prisma.ride.findFirstOrThrow({ where: { bookingId: b.res.json.id } });
+    const onBoard = await rideOf(await mkBooking(p, {}, `k-${Math.random()}`, { payOnBoard: true }));
+    expect(onBoard.payOnBoard).toBe(true);
+    expect(await prisma.dispatchOffer.count({ where: { rideId: onBoard.id, driverId: d.id } })).toBe(0);
+    const refused = await call(`/admin/rides/${onBoard.id}/assign`, await manualAssignment(prisma, onBoard.id, d.id));
+    expect(refused.status).toBe(409);
+    expect(refused.json.message).toMatch(/terminal de paiement/);
+    const normal = await rideOf(await mkBooking(p));
+    expect(await prisma.dispatchOffer.count({ where: { rideId: normal.id, driverId: d.id } })).toBe(1);
+    // Simple déclaration du chauffeur : la course payée à bord lui est alors proposée, avec le montant à encaisser.
+    expect((await call("/driver/card-terminal", { token: d.token, body: { enabled: true } })).status).toBe(201);
+    expect((await call("/driver/me", { token: d.token })).json.cardTerminal).toBe(true);
+    await dispatch.round(onBoard.id);
+    const offerRow = await prisma.dispatchOffer.findFirstOrThrow({ where: { rideId: onBoard.id, driverId: d.id, status: "PENDING" } });
+    const offer = (await call("/driver/offers", { token: d.token })).json.find((o: any) => o.offerId === offerRow.id);
+    expect(offer.payOnBoard).toEqual({ collectCents: onBoard.priceCents });
+    expect((await call(`/driver/offers/${offer.offerId}/accept`, { token: d.token, body: {} })).status).toBe(201);
+    const mission = await call(`/driver/rides/${onBoard.id}`, { token: d.token });
+    expect(mission.json.payOnBoard).toEqual({ collectCents: onBoard.priceCents, commissionCents: expect.any(Number), status: null });
+  });
+
+  async function onBoardRideAt(status: "IN_PROGRESS") {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    await call("/driver/card-terminal", { token: d.token, body: { enabled: true } });
+    const b = await mkBooking(p, {}, `k-${Math.random()}`, { payOnBoard: true });
+    const ride = await prisma.ride.findFirstOrThrow({ where: { bookingId: b.res.json.id } });
+    await prisma.ride.update({ where: { id: ride.id }, data: { driverId: d.id, status } });
+    return { p, d, ride, bookingId: b.res.json.id as string };
+  }
+
+  it("pas de fin de course sans réponse sur l'encaissement ; « encaissé » visible par la tour et le partenaire", async () => {
+    const { p, d, ride, bookingId } = await onBoardRideAt("IN_PROGRESS");
+    const blocked = await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: {} });
+    expect(blocked.status).toBe(422);
+    expect(blocked.json.code).toBe("PAYMENT_CONFIRMATION_REQUIRED");
+    expect((await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).status).toBe("IN_PROGRESS");
+    expect((await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: { payment: { status: "PAYE" } } })).status).toBe(422);
+    expect((await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: { payment: { status: "PAID" } } })).status).toBe(201);
+    const done = await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } });
+    expect(done).toMatchObject({ status: "COMPLETED", onBoardPayment: "PAID", onBoardPaymentReason: null });
+    expect(done.onBoardPaymentAt).toBeInstanceOf(Date);
+    expect((await call(`/v1/bookings/${bookingId}`, { token: p.apiKey })).json.onBoardPayment).toEqual({ status: "PAID", reason: null, resolved: false });
+    expect((await call("/admin/alerts", { admin: true })).json.some((a: any) => a.reason === "UNPAID_ON_BOARD")).toBe(false);
+  });
+
+  it("impayé signalé : la course se termine, alerte à la tour jusqu'à traitement avec motif", async () => {
+    const { d, ride } = await onBoardRideAt("IN_PROGRESS");
+    expect((await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: { payment: { status: "ISSUE" } } })).status).toBe(422);
+    const r = await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: { payment: { status: "ISSUE", reason: "DECLINED", note: "Carte refusée deux fois" } } });
+    expect(r.status).toBe(201);
+    const alert = (await call("/admin/alerts", { admin: true })).json.find((a: any) => a.reason === "UNPAID_ON_BOARD");
+    expect(alert).toMatchObject({ rideId: ride.id, issue: "DECLINED", note: "Carte refusée deux fois", amountCents: ride.priceCents });
+    expect((await call(`/admin/rides/${ride.id}/payment-resolve`, { admin: true, body: { resolution: "" } })).status).toBe(422);
+    expect((await call(`/admin/rides/${ride.id}/payment-resolve`, { admin: true, body: { resolution: "Facturé à l'hôtel" } })).status).toBe(201);
+    expect((await call(`/admin/rides/${ride.id}/payment-resolve`, { admin: true, body: { resolution: "encore" } })).status).toBe(409);
+    expect((await call("/admin/alerts", { admin: true })).json.some((a: any) => a.reason === "UNPAID_ON_BOARD")).toBe(false);
+    expect(await prisma.rideEvent.count({ where: { rideId: ride.id, type: { in: ["payment.on_board_issue", "payment.on_board_resolved"] } } })).toBe(2);
+  });
+
+  it("le chauffeur déclare les équipements de son véhicule ; seulement les siens", async () => {
+    const d = await mkDriver(), other = await mkDriver();
+    const v = (await call("/driver/me", { token: d.token })).json.vehicles[0];
+    const ok = await call(`/driver/vehicles/${v.id}/features`, { token: d.token, body: { features: ["CHILD_SEAT", "PET", "PET"] } });
+    expect(ok.status).toBe(201);
+    expect((await prisma.vehicle.findUniqueOrThrow({ where: { id: v.id } })).features).toEqual(["CHILD_SEAT", "PET"]);
+    expect((await call(`/driver/vehicles/${v.id}/features`, { token: other.token, body: { features: [] } })).status).toBe(404);
+    expect((await call(`/driver/vehicles/${v.id}/features`, { token: d.token, body: { features: ["JACUZZI"] } })).status).toBe(422);
+    // Une course avec siège enfant n'est proposée qu'au véhicule équipé.
+    const p = await mkPartner();
+    await mkBooking(p, {}, `k-${Math.random()}`, { needs: ["CHILD_SEAT"] });
+    expect((await call("/driver/offers", { token: d.token })).json).toHaveLength(1);
+    expect((await call("/driver/offers", { token: other.token })).json).toHaveLength(0);
+  });
+
+  it("course normale : terminée sans question de paiement (anciennes versions de l'application comprises)", async () => {
+    const p = await mkPartner();
+    const d = await mkDriver();
+    const b = await mkBooking(p);
+    const ride = await prisma.ride.findFirstOrThrow({ where: { bookingId: b.res.json.id } });
+    await prisma.ride.update({ where: { id: ride.id }, data: { driverId: d.id, status: "IN_PROGRESS" } });
+    expect((await call(`/driver/rides/${ride.id}/complete`, { token: d.token, body: {} })).status).toBe(201);
+    expect((await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).onBoardPayment).toBeNull();
+  });
+});
+
 describe("critères du véhicule à l'admission et à l'attribution", () => {
   afterEach(() => { process.env.VEHICLE_RULES = "0"; });
   const goodFacts = { fuel: "THERMAL" as const, firstRegistrationAt: new Date(Date.now() - 365 * 86400_000), doors: 4, lengthMm: 4800, widthMm: 1850, powerKw: 120 };
@@ -561,8 +832,8 @@ describe("critères du véhicule à l'admission et à l'attribution", () => {
     expect((await call("/driver/offers", { token: requester.token })).json).toHaveLength(1);
     // la même règle protège l'attribution manuelle
     const ride = await prisma.ride.findFirstOrThrow();
-    expect((await call(`/admin/rides/${ride.id}/assign`, { admin: true, body: { driverId: d.id } })).status).toBe(409);
-    expect((await call(`/admin/rides/${ride.id}/assign`, { admin: true, body: { driverId: requester.id } })).status).toBe(201);
+    expect((await call(`/admin/rides/${ride.id}/assign`, await manualAssignment(prisma, ride.id, d.id))).status).toBe(409);
+    expect((await call(`/admin/rides/${ride.id}/assign`, await manualAssignment(prisma, ride.id, requester.id))).status).toBe(201);
   });
 });
 

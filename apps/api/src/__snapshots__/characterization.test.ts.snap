@@ -1,0 +1,314 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caractérisation : annulations et pénalités inchangées > frais d'annulation, part du chauffeur, pénalités de restitution et d'appel à un sauveteur, sanctions 1`] = `
+{
+  "annulation -1 h avant, 80 €": 8000,
+  "annulation 0.5 h avant, 80 €": 8000,
+  "annulation 1.9 h avant, 80 €": 8000,
+  "annulation 2 h avant, 80 €": 4000,
+  "annulation 23.9 h avant, 80 €": 4000,
+  "annulation 24 h avant, 80 €": 0,
+  "annulation 48 h avant, 80 €": 0,
+  "part chauffeur de 40 € de frais (course 80 €, commission 16 €)": 3200,
+  "restitution -10 min avant, 50 €": 7500,
+  "restitution 0 min avant, 50 €": 7500,
+  "restitution 1440 min avant, 50 €": 2000,
+  "restitution 180 min avant, 50 €": 7500,
+  "restitution 1800 min avant, 50 €": 2000,
+  "restitution 2880 min avant, 50 €": 1000,
+  "restitution 360 min avant, 50 €": 5000,
+  "restitution 4320 min avant, 50 €": 1000,
+  "restitution 720 min avant, 50 €": 5000,
+  "récidive 0": "NONE (0 h)",
+  "récidive 0.5": "NONE (0 h)",
+  "récidive 1": "NONE (0 h)",
+  "récidive 1.5": "NONE (0 h)",
+  "récidive 2": "NONE (0 h)",
+  "récidive 2.5": "NONE (0 h)",
+  "récidive 3": "SUSPEND_48H (48 h)",
+  "récidive 4": "SUSPEND_7D (168 h)",
+  "récidive 5": "REVIEW (null h)",
+  "sauveteur -10 min avant, 50 €": 3750,
+  "sauveteur 0 min avant, 50 €": 3750,
+  "sauveteur 1440 min avant, 50 €": 1000,
+  "sauveteur 180 min avant, 50 €": 3750,
+  "sauveteur 1800 min avant, 50 €": 1000,
+  "sauveteur 2880 min avant, 50 €": 1000,
+  "sauveteur 360 min avant, 50 €": 2500,
+  "sauveteur 4320 min avant, 50 €": 1000,
+  "sauveteur 720 min avant, 50 €": 2500,
+}
+`;
+
+exports[`caractérisation : prix et commissions inchangés > devis par canal, type de partenaire, catégorie, trajet et moment 1`] = `
+"b2b CDG→Paris semaine GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2b CDG→Paris semaine GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2b CDG→Paris semaine BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2b CDG→Paris semaine BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2b CDG→Paris semaine BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2b CDG→Paris semaine BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2b CDG→Paris semaine VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+b2b CDG→Paris semaine VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+b2b CDG→Paris semaine PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2b CDG→Paris semaine PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2b CDG→Paris nuit GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2b CDG→Paris nuit GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2b CDG→Paris nuit BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2b CDG→Paris nuit BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2b CDG→Paris nuit BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2b CDG→Paris nuit BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2b CDG→Paris nuit VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+b2b CDG→Paris nuit VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+b2b CDG→Paris nuit PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2b CDG→Paris nuit PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2b CDG→Paris samedi GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2b CDG→Paris samedi GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2b CDG→Paris samedi BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2b CDG→Paris samedi BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2b CDG→Paris samedi BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2b CDG→Paris samedi BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2b CDG→Paris samedi VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+b2b CDG→Paris samedi VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+b2b CDG→Paris samedi PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2b CDG→Paris samedi PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2b Paris→Orly semaine GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2b Paris→Orly semaine GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2b Paris→Orly semaine BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2b Paris→Orly semaine BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2b Paris→Orly semaine BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2b Paris→Orly semaine BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2b Paris→Orly semaine VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+b2b Paris→Orly semaine VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+b2b Paris→Orly semaine PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2b Paris→Orly semaine PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2b Paris→Orly nuit GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2b Paris→Orly nuit GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2b Paris→Orly nuit BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2b Paris→Orly nuit BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2b Paris→Orly nuit BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2b Paris→Orly nuit BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2b Paris→Orly nuit VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+b2b Paris→Orly nuit VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+b2b Paris→Orly nuit PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2b Paris→Orly nuit PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2b Paris→Orly samedi GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2b Paris→Orly samedi GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2b Paris→Orly samedi BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2b Paris→Orly samedi BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2b Paris→Orly samedi BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2b Paris→Orly samedi BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2b Paris→Orly samedi VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+b2b Paris→Orly samedi VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+b2b Paris→Orly samedi PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2b Paris→Orly samedi PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2b Paris→Boulogne semaine GREEN 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=GREEN forfait=non
+b2b Paris→Boulogne semaine GREEN 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=GREEN forfait=non
+b2b Paris→Boulogne semaine BERLINE 1p/0b → 201 client=2566 commission=513 chauffeur=2053 total=25.66 cat=BERLINE forfait=non
+b2b Paris→Boulogne semaine BERLINE 3p/4b → 201 client=3166 commission=633 chauffeur=2533 total=31.66 cat=BERLINE forfait=non
+b2b Paris→Boulogne semaine BUSINESS 1p/0b → 201 client=3336 commission=667 chauffeur=2669 total=33.36 cat=BUSINESS forfait=non
+b2b Paris→Boulogne semaine BUSINESS 3p/4b → 201 client=3936 commission=787 chauffeur=3149 total=39.36 cat=BUSINESS forfait=non
+b2b Paris→Boulogne semaine VAN 1p/0b → 201 client=4363 commission=654 chauffeur=3709 total=43.63 cat=VAN forfait=non
+b2b Paris→Boulogne semaine VAN 3p/4b → 201 client=4963 commission=744 chauffeur=4219 total=49.63 cat=VAN forfait=non
+b2b Paris→Boulogne semaine PRESTIGE 1p/0b → 201 client=5133 commission=1027 chauffeur=4106 total=51.33 cat=PRESTIGE forfait=non
+b2b Paris→Boulogne semaine PRESTIGE 3p/4b → 201 client=5733 commission=1147 chauffeur=4586 total=57.33 cat=PRESTIGE forfait=non
+b2b Paris→Boulogne nuit GREEN 1p/0b → 201 client=3388 commission=678 chauffeur=2710 total=33.88 cat=GREEN forfait=non
+b2b Paris→Boulogne nuit GREEN 3p/4b → 201 client=3988 commission=798 chauffeur=3190 total=39.88 cat=GREEN forfait=non
+b2b Paris→Boulogne nuit BERLINE 1p/0b → 201 client=3080 commission=616 chauffeur=2464 total=30.8 cat=BERLINE forfait=non
+b2b Paris→Boulogne nuit BERLINE 3p/4b → 201 client=3680 commission=736 chauffeur=2944 total=36.8 cat=BERLINE forfait=non
+b2b Paris→Boulogne nuit BUSINESS 1p/0b → 201 client=4004 commission=801 chauffeur=3203 total=40.04 cat=BUSINESS forfait=non
+b2b Paris→Boulogne nuit BUSINESS 3p/4b → 201 client=4604 commission=921 chauffeur=3683 total=46.04 cat=BUSINESS forfait=non
+b2b Paris→Boulogne nuit VAN 1p/0b → 201 client=5235 commission=785 chauffeur=4450 total=52.35 cat=VAN forfait=non
+b2b Paris→Boulogne nuit VAN 3p/4b → 201 client=5835 commission=875 chauffeur=4960 total=58.35 cat=VAN forfait=non
+b2b Paris→Boulogne nuit PRESTIGE 1p/0b → 201 client=6159 commission=1232 chauffeur=4927 total=61.59 cat=PRESTIGE forfait=non
+b2b Paris→Boulogne nuit PRESTIGE 3p/4b → 201 client=6759 commission=1352 chauffeur=5407 total=67.59 cat=PRESTIGE forfait=non
+b2b Paris→Boulogne samedi GREEN 1p/0b → 201 client=3105 commission=621 chauffeur=2484 total=31.05 cat=GREEN forfait=non
+b2b Paris→Boulogne samedi GREEN 3p/4b → 201 client=3705 commission=741 chauffeur=2964 total=37.05 cat=GREEN forfait=non
+b2b Paris→Boulogne samedi BERLINE 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=BERLINE forfait=non
+b2b Paris→Boulogne samedi BERLINE 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=BERLINE forfait=non
+b2b Paris→Boulogne samedi BUSINESS 1p/0b → 201 client=3670 commission=734 chauffeur=2936 total=36.7 cat=BUSINESS forfait=non
+b2b Paris→Boulogne samedi BUSINESS 3p/4b → 201 client=4270 commission=854 chauffeur=3416 total=42.7 cat=BUSINESS forfait=non
+b2b Paris→Boulogne samedi VAN 1p/0b → 201 client=4799 commission=720 chauffeur=4079 total=47.99 cat=VAN forfait=non
+b2b Paris→Boulogne samedi VAN 3p/4b → 201 client=5399 commission=810 chauffeur=4589 total=53.99 cat=VAN forfait=non
+b2b Paris→Boulogne samedi PRESTIGE 1p/0b → 201 client=5646 commission=1129 chauffeur=4517 total=56.46 cat=PRESTIGE forfait=non
+b2b Paris→Boulogne samedi PRESTIGE 3p/4b → 201 client=6246 commission=1249 chauffeur=4997 total=62.46 cat=PRESTIGE forfait=non
+trip CDG→Paris semaine GREEN 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris semaine GREEN 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris semaine BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris semaine BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris semaine BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+trip CDG→Paris semaine BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+trip CDG→Paris semaine VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+trip CDG→Paris semaine VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+trip CDG→Paris semaine PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+trip CDG→Paris semaine PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+trip CDG→Paris nuit GREEN 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris nuit GREEN 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris nuit BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris nuit BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris nuit BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+trip CDG→Paris nuit BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+trip CDG→Paris nuit VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+trip CDG→Paris nuit VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+trip CDG→Paris nuit PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+trip CDG→Paris nuit PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+trip CDG→Paris samedi GREEN 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris samedi GREEN 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris samedi BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+trip CDG→Paris samedi BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+trip CDG→Paris samedi BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+trip CDG→Paris samedi BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+trip CDG→Paris samedi VAN 1p/0b → 201 client=9500 commission=1425 chauffeur=8075 total=95 cat=VAN forfait=oui
+trip CDG→Paris samedi VAN 3p/4b → 201 client=10100 commission=1515 chauffeur=8585 total=101 cat=VAN forfait=oui
+trip CDG→Paris samedi PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+trip CDG→Paris samedi PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+trip Paris→Orly semaine GREEN 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly semaine GREEN 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly semaine BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly semaine BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly semaine BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+trip Paris→Orly semaine BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+trip Paris→Orly semaine VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+trip Paris→Orly semaine VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+trip Paris→Orly semaine PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+trip Paris→Orly semaine PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+trip Paris→Orly nuit GREEN 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly nuit GREEN 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly nuit BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly nuit BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly nuit BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+trip Paris→Orly nuit BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+trip Paris→Orly nuit VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+trip Paris→Orly nuit VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+trip Paris→Orly nuit PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+trip Paris→Orly nuit PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+trip Paris→Orly samedi GREEN 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly samedi GREEN 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly samedi BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+trip Paris→Orly samedi BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+trip Paris→Orly samedi BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+trip Paris→Orly samedi BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+trip Paris→Orly samedi VAN 1p/0b → 201 client=8500 commission=1275 chauffeur=7225 total=85 cat=VAN forfait=oui
+trip Paris→Orly samedi VAN 3p/4b → 201 client=9100 commission=1365 chauffeur=7735 total=91 cat=VAN forfait=oui
+trip Paris→Orly samedi PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+trip Paris→Orly samedi PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+trip Paris→Boulogne semaine GREEN 1p/0b → 201 client=2566 commission=513 chauffeur=2053 total=25.66 cat=BERLINE forfait=non
+trip Paris→Boulogne semaine GREEN 3p/4b → 201 client=3166 commission=633 chauffeur=2533 total=31.66 cat=BERLINE forfait=non
+trip Paris→Boulogne semaine BERLINE 1p/0b → 201 client=2566 commission=513 chauffeur=2053 total=25.66 cat=BERLINE forfait=non
+trip Paris→Boulogne semaine BERLINE 3p/4b → 201 client=3166 commission=633 chauffeur=2533 total=31.66 cat=BERLINE forfait=non
+trip Paris→Boulogne semaine BUSINESS 1p/0b → 201 client=3336 commission=667 chauffeur=2669 total=33.36 cat=BUSINESS forfait=non
+trip Paris→Boulogne semaine BUSINESS 3p/4b → 201 client=3936 commission=787 chauffeur=3149 total=39.36 cat=BUSINESS forfait=non
+trip Paris→Boulogne semaine VAN 1p/0b → 201 client=4363 commission=654 chauffeur=3709 total=43.63 cat=VAN forfait=non
+trip Paris→Boulogne semaine VAN 3p/4b → 201 client=4963 commission=744 chauffeur=4219 total=49.63 cat=VAN forfait=non
+trip Paris→Boulogne semaine PRESTIGE 1p/0b → 201 client=5133 commission=1027 chauffeur=4106 total=51.33 cat=PRESTIGE forfait=non
+trip Paris→Boulogne semaine PRESTIGE 3p/4b → 201 client=5733 commission=1147 chauffeur=4586 total=57.33 cat=PRESTIGE forfait=non
+trip Paris→Boulogne nuit GREEN 1p/0b → 201 client=3080 commission=616 chauffeur=2464 total=30.8 cat=BERLINE forfait=non
+trip Paris→Boulogne nuit GREEN 3p/4b → 201 client=3680 commission=736 chauffeur=2944 total=36.8 cat=BERLINE forfait=non
+trip Paris→Boulogne nuit BERLINE 1p/0b → 201 client=3080 commission=616 chauffeur=2464 total=30.8 cat=BERLINE forfait=non
+trip Paris→Boulogne nuit BERLINE 3p/4b → 201 client=3680 commission=736 chauffeur=2944 total=36.8 cat=BERLINE forfait=non
+trip Paris→Boulogne nuit BUSINESS 1p/0b → 201 client=4004 commission=801 chauffeur=3203 total=40.04 cat=BUSINESS forfait=non
+trip Paris→Boulogne nuit BUSINESS 3p/4b → 201 client=4604 commission=921 chauffeur=3683 total=46.04 cat=BUSINESS forfait=non
+trip Paris→Boulogne nuit VAN 1p/0b → 201 client=5235 commission=785 chauffeur=4450 total=52.35 cat=VAN forfait=non
+trip Paris→Boulogne nuit VAN 3p/4b → 201 client=5835 commission=875 chauffeur=4960 total=58.35 cat=VAN forfait=non
+trip Paris→Boulogne nuit PRESTIGE 1p/0b → 201 client=6159 commission=1232 chauffeur=4927 total=61.59 cat=PRESTIGE forfait=non
+trip Paris→Boulogne nuit PRESTIGE 3p/4b → 201 client=6759 commission=1352 chauffeur=5407 total=67.59 cat=PRESTIGE forfait=non
+trip Paris→Boulogne samedi GREEN 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=BERLINE forfait=non
+trip Paris→Boulogne samedi GREEN 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=BERLINE forfait=non
+trip Paris→Boulogne samedi BERLINE 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=BERLINE forfait=non
+trip Paris→Boulogne samedi BERLINE 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=BERLINE forfait=non
+trip Paris→Boulogne samedi BUSINESS 1p/0b → 201 client=3670 commission=734 chauffeur=2936 total=36.7 cat=BUSINESS forfait=non
+trip Paris→Boulogne samedi BUSINESS 3p/4b → 201 client=4270 commission=854 chauffeur=3416 total=42.7 cat=BUSINESS forfait=non
+trip Paris→Boulogne samedi VAN 1p/0b → 201 client=4799 commission=720 chauffeur=4079 total=47.99 cat=VAN forfait=non
+trip Paris→Boulogne samedi VAN 3p/4b → 201 client=5399 commission=810 chauffeur=4589 total=53.99 cat=VAN forfait=non
+trip Paris→Boulogne samedi PRESTIGE 1p/0b → 201 client=5646 commission=1129 chauffeur=4517 total=56.46 cat=PRESTIGE forfait=non
+trip Paris→Boulogne samedi PRESTIGE 3p/4b → 201 client=6246 commission=1249 chauffeur=4997 total=62.46 cat=PRESTIGE forfait=non
+b2c CDG→Paris semaine GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2c CDG→Paris semaine GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2c CDG→Paris semaine BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2c CDG→Paris semaine BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2c CDG→Paris semaine BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2c CDG→Paris semaine BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2c CDG→Paris semaine VAN 1p/0b → 201 client=9500 commission=1900 chauffeur=7600 total=95 cat=VAN forfait=oui
+b2c CDG→Paris semaine VAN 3p/4b → 201 client=10100 commission=2020 chauffeur=8080 total=101 cat=VAN forfait=oui
+b2c CDG→Paris semaine PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2c CDG→Paris semaine PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2c CDG→Paris nuit GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2c CDG→Paris nuit GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2c CDG→Paris nuit BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2c CDG→Paris nuit BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2c CDG→Paris nuit BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2c CDG→Paris nuit BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2c CDG→Paris nuit VAN 1p/0b → 201 client=9500 commission=1900 chauffeur=7600 total=95 cat=VAN forfait=oui
+b2c CDG→Paris nuit VAN 3p/4b → 201 client=10100 commission=2020 chauffeur=8080 total=101 cat=VAN forfait=oui
+b2c CDG→Paris nuit PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2c CDG→Paris nuit PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2c CDG→Paris samedi GREEN 1p/0b → 201 client=6000 commission=1200 chauffeur=4800 total=60 cat=GREEN forfait=oui
+b2c CDG→Paris samedi GREEN 3p/4b → 201 client=6600 commission=1320 chauffeur=5280 total=66 cat=GREEN forfait=oui
+b2c CDG→Paris samedi BERLINE 1p/0b → 201 client=5500 commission=1100 chauffeur=4400 total=55 cat=BERLINE forfait=oui
+b2c CDG→Paris samedi BERLINE 3p/4b → 201 client=6100 commission=1220 chauffeur=4880 total=61 cat=BERLINE forfait=oui
+b2c CDG→Paris samedi BUSINESS 1p/0b → 201 client=7500 commission=1500 chauffeur=6000 total=75 cat=BUSINESS forfait=oui
+b2c CDG→Paris samedi BUSINESS 3p/4b → 201 client=8100 commission=1620 chauffeur=6480 total=81 cat=BUSINESS forfait=oui
+b2c CDG→Paris samedi VAN 1p/0b → 201 client=9500 commission=1900 chauffeur=7600 total=95 cat=VAN forfait=oui
+b2c CDG→Paris samedi VAN 3p/4b → 201 client=10100 commission=2020 chauffeur=8080 total=101 cat=VAN forfait=oui
+b2c CDG→Paris samedi PRESTIGE 1p/0b → 201 client=11000 commission=2200 chauffeur=8800 total=110 cat=PRESTIGE forfait=oui
+b2c CDG→Paris samedi PRESTIGE 3p/4b → 201 client=11600 commission=2320 chauffeur=9280 total=116 cat=PRESTIGE forfait=oui
+b2c Paris→Orly semaine GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2c Paris→Orly semaine GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2c Paris→Orly semaine BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2c Paris→Orly semaine BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2c Paris→Orly semaine BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2c Paris→Orly semaine BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2c Paris→Orly semaine VAN 1p/0b → 201 client=8500 commission=1700 chauffeur=6800 total=85 cat=VAN forfait=oui
+b2c Paris→Orly semaine VAN 3p/4b → 201 client=9100 commission=1820 chauffeur=7280 total=91 cat=VAN forfait=oui
+b2c Paris→Orly semaine PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2c Paris→Orly semaine PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2c Paris→Orly nuit GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2c Paris→Orly nuit GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2c Paris→Orly nuit BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2c Paris→Orly nuit BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2c Paris→Orly nuit BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2c Paris→Orly nuit BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2c Paris→Orly nuit VAN 1p/0b → 201 client=8500 commission=1700 chauffeur=6800 total=85 cat=VAN forfait=oui
+b2c Paris→Orly nuit VAN 3p/4b → 201 client=9100 commission=1820 chauffeur=7280 total=91 cat=VAN forfait=oui
+b2c Paris→Orly nuit PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2c Paris→Orly nuit PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2c Paris→Orly samedi GREEN 1p/0b → 201 client=5000 commission=1000 chauffeur=4000 total=50 cat=GREEN forfait=oui
+b2c Paris→Orly samedi GREEN 3p/4b → 201 client=5600 commission=1120 chauffeur=4480 total=56 cat=GREEN forfait=oui
+b2c Paris→Orly samedi BERLINE 1p/0b → 201 client=4500 commission=900 chauffeur=3600 total=45 cat=BERLINE forfait=oui
+b2c Paris→Orly samedi BERLINE 3p/4b → 201 client=5100 commission=1020 chauffeur=4080 total=51 cat=BERLINE forfait=oui
+b2c Paris→Orly samedi BUSINESS 1p/0b → 201 client=6500 commission=1300 chauffeur=5200 total=65 cat=BUSINESS forfait=oui
+b2c Paris→Orly samedi BUSINESS 3p/4b → 201 client=7100 commission=1420 chauffeur=5680 total=71 cat=BUSINESS forfait=oui
+b2c Paris→Orly samedi VAN 1p/0b → 201 client=8500 commission=1700 chauffeur=6800 total=85 cat=VAN forfait=oui
+b2c Paris→Orly samedi VAN 3p/4b → 201 client=9100 commission=1820 chauffeur=7280 total=91 cat=VAN forfait=oui
+b2c Paris→Orly samedi PRESTIGE 1p/0b → 201 client=9000 commission=1800 chauffeur=7200 total=90 cat=PRESTIGE forfait=oui
+b2c Paris→Orly samedi PRESTIGE 3p/4b → 201 client=9600 commission=1920 chauffeur=7680 total=96 cat=PRESTIGE forfait=oui
+b2c Paris→Boulogne semaine GREEN 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=GREEN forfait=non
+b2c Paris→Boulogne semaine GREEN 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=GREEN forfait=non
+b2c Paris→Boulogne semaine BERLINE 1p/0b → 201 client=2566 commission=513 chauffeur=2053 total=25.66 cat=BERLINE forfait=non
+b2c Paris→Boulogne semaine BERLINE 3p/4b → 201 client=3166 commission=633 chauffeur=2533 total=31.66 cat=BERLINE forfait=non
+b2c Paris→Boulogne semaine BUSINESS 1p/0b → 201 client=3336 commission=667 chauffeur=2669 total=33.36 cat=BUSINESS forfait=non
+b2c Paris→Boulogne semaine BUSINESS 3p/4b → 201 client=3936 commission=787 chauffeur=3149 total=39.36 cat=BUSINESS forfait=non
+b2c Paris→Boulogne semaine VAN 1p/0b → 201 client=4363 commission=873 chauffeur=3490 total=43.63 cat=VAN forfait=non
+b2c Paris→Boulogne semaine VAN 3p/4b → 201 client=4963 commission=993 chauffeur=3970 total=49.63 cat=VAN forfait=non
+b2c Paris→Boulogne semaine PRESTIGE 1p/0b → 201 client=5133 commission=1027 chauffeur=4106 total=51.33 cat=PRESTIGE forfait=non
+b2c Paris→Boulogne semaine PRESTIGE 3p/4b → 201 client=5733 commission=1147 chauffeur=4586 total=57.33 cat=PRESTIGE forfait=non
+b2c Paris→Boulogne nuit GREEN 1p/0b → 201 client=3388 commission=678 chauffeur=2710 total=33.88 cat=GREEN forfait=non
+b2c Paris→Boulogne nuit GREEN 3p/4b → 201 client=3988 commission=798 chauffeur=3190 total=39.88 cat=GREEN forfait=non
+b2c Paris→Boulogne nuit BERLINE 1p/0b → 201 client=3080 commission=616 chauffeur=2464 total=30.8 cat=BERLINE forfait=non
+b2c Paris→Boulogne nuit BERLINE 3p/4b → 201 client=3680 commission=736 chauffeur=2944 total=36.8 cat=BERLINE forfait=non
+b2c Paris→Boulogne nuit BUSINESS 1p/0b → 201 client=4004 commission=801 chauffeur=3203 total=40.04 cat=BUSINESS forfait=non
+b2c Paris→Boulogne nuit BUSINESS 3p/4b → 201 client=4604 commission=921 chauffeur=3683 total=46.04 cat=BUSINESS forfait=non
+b2c Paris→Boulogne nuit VAN 1p/0b → 201 client=5235 commission=1047 chauffeur=4188 total=52.35 cat=VAN forfait=non
+b2c Paris→Boulogne nuit VAN 3p/4b → 201 client=5835 commission=1167 chauffeur=4668 total=58.35 cat=VAN forfait=non
+b2c Paris→Boulogne nuit PRESTIGE 1p/0b → 201 client=6159 commission=1232 chauffeur=4927 total=61.59 cat=PRESTIGE forfait=non
+b2c Paris→Boulogne nuit PRESTIGE 3p/4b → 201 client=6759 commission=1352 chauffeur=5407 total=67.59 cat=PRESTIGE forfait=non
+b2c Paris→Boulogne samedi GREEN 1p/0b → 201 client=3105 commission=621 chauffeur=2484 total=31.05 cat=GREEN forfait=non
+b2c Paris→Boulogne samedi GREEN 3p/4b → 201 client=3705 commission=741 chauffeur=2964 total=37.05 cat=GREEN forfait=non
+b2c Paris→Boulogne samedi BERLINE 1p/0b → 201 client=2823 commission=565 chauffeur=2258 total=28.23 cat=BERLINE forfait=non
+b2c Paris→Boulogne samedi BERLINE 3p/4b → 201 client=3423 commission=685 chauffeur=2738 total=34.23 cat=BERLINE forfait=non
+b2c Paris→Boulogne samedi BUSINESS 1p/0b → 201 client=3670 commission=734 chauffeur=2936 total=36.7 cat=BUSINESS forfait=non
+b2c Paris→Boulogne samedi BUSINESS 3p/4b → 201 client=4270 commission=854 chauffeur=3416 total=42.7 cat=BUSINESS forfait=non
+b2c Paris→Boulogne samedi VAN 1p/0b → 201 client=4799 commission=960 chauffeur=3839 total=47.99 cat=VAN forfait=non
+b2c Paris→Boulogne samedi VAN 3p/4b → 201 client=5399 commission=1080 chauffeur=4319 total=53.99 cat=VAN forfait=non
+b2c Paris→Boulogne samedi PRESTIGE 1p/0b → 201 client=5646 commission=1129 chauffeur=4517 total=56.46 cat=PRESTIGE forfait=non
+b2c Paris→Boulogne samedi PRESTIGE 3p/4b → 201 client=6246 commission=1249 chauffeur=4997 total=62.46 cat=PRESTIGE forfait=non"
+`;

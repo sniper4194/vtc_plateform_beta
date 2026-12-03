@@ -87,8 +87,12 @@ export class CompanyGuard implements CanActivate {
 export const ROLES_KEY = "admin_roles";
 /** Réserve une route (ou un contrôleur) aux administrateurs ; sans cette marque, un régulateur y a accès. */
 export const AdminOnly = () => SetMetadata(ROLES_KEY, ["ADMIN"]);
+/** Comptabilité : financier et administrateurs (choix de l'utilisateur : les administrateurs gardent un accès complet). */
+export const FinanceAccess = () => SetMetadata(ROLES_KEY, ["ADMIN", "FINANCE"]);
+/** Tout compte de la tour (mon compte, mot de passe), financier compris. */
+export const AnyStaff = () => SetMetadata(ROLES_KEY, ["ADMIN", "DISPATCHER", "FINANCE"]);
 
-export interface AdminIdentity { id: string | null; email: string; role: "ADMIN" | "DISPATCHER"; actor: string }
+export interface AdminIdentity { id: string | null; email: string; role: "ADMIN" | "DISPATCHER" | "FINANCE"; actor: string }
 
 /**
  * Accepte soit une session de compte nominatif (`Authorization: Bearer`), soit le token de service `x-admin-token`
@@ -113,6 +117,8 @@ export class AdminGuard implements CanActivate {
     // tokenVersion : un changement de mot de passe ou une désactivation coupe immédiatement les sessions ouvertes.
     if (!user || !user.active || user.tokenVersion !== payload.tv) throw new HttpException("Session expirée", 401);
     if (required && !required.includes(user.role)) throw new HttpException("Droits insuffisants", 403);
+    // Le financier n'a accès qu'à ce qui le nomme explicitement : jamais aux courses, chauffeurs ou réglages.
+    if (user.role === "FINANCE" && !required?.includes("FINANCE")) throw new HttpException("Réservé à la comptabilité : accès refusé", 403);
     req.admin = { id: user.id, email: user.email, role: user.role, actor: `admin:${user.email}` } satisfies AdminIdentity;
     return true;
   }
@@ -120,11 +126,19 @@ export class AdminGuard implements CanActivate {
 
 @Injectable()
 export class DriverGuard implements CanActivate {
-  canActivate(ctx: ExecutionContext) {
+  constructor(@Inject(PrismaService) private prisma: PrismaService) {}
+  async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();
     const token = bearer(req);
     const payload = token ? verifyToken(token, config.tokenSecret) : null;
     if (!payload || payload.role !== "driver") throw new HttpException("Non authentifié", 401);
+    const driver=await this.prisma.driver.findUnique({where:{id:payload.sub},select:{id:true,authCredential:{select:{version:true}}}});
+    if(!driver)throw new HttpException("Session expirée",401);
+    if(payload.sid){
+      const s=await this.prisma.driverSession.findFirst({where:{id:payload.sid,driverId:driver.id,revokedAt:null,expiresAt:{gt:new Date()}}});
+      if(!s||s.credentialVersion!==(driver.authCredential?.version??0))throw new HttpException("Session expirée",401);
+      req.driverSessionId=s.id;
+    }else if(driver.authCredential)throw new HttpException("Session expirée",401);
     req.driverId = payload.sub;
     return true;
   }

@@ -52,10 +52,31 @@ export function checkVehicle(v: VehicleFacts, now = new Date()): VehicleCheck {
   return { ok: p.length === 0, problems: p };
 }
 
-/** Le véhicule a-t-il tous les équipements demandés (siège enfant, fauteuil roulant…) ? */
-export const hasNeeds = (v: { features?: string[] | null }, needs: readonly string[] = []) => needs.every((n) => (v.features ?? []).includes(n));
+/**
+ * Le véhicule a-t-il tous les équipements demandés (siège enfant, fauteuil roulant…) ?
+ * TPMR (passager qui reste dans son fauteuil) : la déclaration du chauffeur ne suffit pas, il faut la validation de la tour.
+ */
+export const hasNeeds = (v: { features?: string[] | null; tpmrVerifiedAt?: Date | null }, needs: readonly string[] = []) =>
+  needs.filter((n) => n !== "WOMEN_DRIVER").every((n) => (v.features ?? []).includes(n) && (n !== "TPMR" || !!v.tpmrVerifiedAt));
 
-/** Premier véhicule actif de la catégorie qui respecte les critères et porte les équipements demandés. */
-export function firstCompliant<T extends VehicleFacts & { active: boolean; category: string; features?: string[] | null }>(vehicles: T[], category: string, needs: readonly string[] = []): T | undefined {
-  return vehicles.find((v) => v.active && v.category === category && checkVehicle(v).ok && hasNeeds(v, needs));
+/** CliCab Women : la course demande une conductrice validée par la tour. Sans chauffeur connu, refus (prudence). */
+export const driverFits = (driver: { womanVerifiedAt?: Date | null } | null | undefined, needs: readonly string[] = []) =>
+  !needs.includes("WOMEN_DRIVER") || !!driver?.womanVerifiedAt;
+
+/**
+ * Places passagers suffisantes : places homologuées, chauffeur compris, moins une (document de classification, § 9 :
+ * une course de six passagers n'est jamais confiée à un véhicule de quatre places, même haut de gamme).
+ * VEHICLE_CAPACITY_CHECK=0 désactive ce contrôle.
+ */
+export const seatsFit = (v: { seats: number }, passengers?: number | null) =>
+  process.env.VEHICLE_CAPACITY_CHECK === "0" || !passengers || v.seats - 1 >= passengers;
+
+/**
+ * Premier véhicule actif de la catégorie qui respecte les critères, porte les équipements demandés, a assez de places et dont
+ * le classement est réglé (un véhicule « à classer par la tour » ne reçoit aucune course).
+ */
+export function firstCompliant<T extends VehicleFacts & { active: boolean; category: string; features?: string[] | null; tpmrVerifiedAt?: Date | null; classStatus?: string | null }>(vehicles: T[], category: string, needs: readonly string[] = [], driver?: { womanVerifiedAt?: Date | null } | null, passengers?: number | null): T | undefined {
+  // Le chauffeur doit aussi convenir (CliCab Women) : un appel qui oublie de le passer exclut la course « conductrice ».
+  if (!driverFits(driver, needs)) return undefined;
+  return vehicles.find((v) => v.active && v.category === category && v.classStatus !== "REVIEW" && checkVehicle(v).ok && hasNeeds(v, needs) && seatsFit(v, passengers));
 }

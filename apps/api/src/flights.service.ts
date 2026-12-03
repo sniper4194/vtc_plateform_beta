@@ -10,7 +10,19 @@ export const EARLY_FROM_MIN = 10; // en dessous, l'avance est négligeable : on 
 
 /** Branchement d'un fournisseur de données de vol (AeroDataBox, FlightAware…). Aucun n'est configuré par défaut. */
 export interface FlightProvider {
-  lookup(flightNumber: string, around: Date): Promise<{ estimatedArrivalAt: Date | null; status?: FlightStatus } | null>;
+  /** expectedLanding : atterrissage attendu (prise en charge − délai d'atterrissage). */
+  lookup(flightNumber: string, expectedLanding: Date): Promise<{ estimatedArrivalAt: Date | null; status?: FlightStatus } | null>;
+}
+
+/**
+ * Fréquence d'interrogation par vol : chaque requête au fournisseur peut être facturée (FlightAware AeroAPI).
+ * Loin de l'atterrissage : toutes les FLIGHT_POLL_MIN minutes ; dans l'heure qui l'entoure : toutes les FLIGHT_POLL_NEAR_MIN.
+ * Valeurs proposées, à confirmer selon le coût réel.
+ */
+export function pollEveryMs(expectedLanding: Date, now: Date) {
+  const num = (n: string, d: number) => { const v = Number(process.env[n] ?? d); return Number.isFinite(v) && v >= 1 ? v : d; };
+  const near = Math.abs(expectedLanding.getTime() - now.getTime()) <= 60 * 60_000 || now > expectedLanding;
+  return (near ? num("FLIGHT_POLL_NEAR_MIN", 3) : num("FLIGHT_POLL_MIN", 15)) * 60_000;
 }
 
 const OPEN = ["DISPATCHING", "ASSIGNED", "EN_ROUTE", "ARRIVED"] as const;
@@ -20,6 +32,7 @@ export class FlightsService {
   private log = new Logger("flights");
   provider: FlightProvider | null = null;
   private lastPoll = 0;
+  private lastChecked = new Map<string, number>();
   constructor(
     @Inject(PrismaService) private prisma: PrismaService,
     @Inject(WebhooksService) private webhooks: WebhooksService,
@@ -67,7 +80,9 @@ export class FlightsService {
         flightNumber: ride.booking.flightNumber, status, delayMin: delay, earlyMin: early, estimatedArrivalAt: est,
         scheduledLanding: new Date(scheduledLanding), pickupAt: ride.pickupAt, bufferMin: ride.flightBufferMin,
       });
-      await this.notif.toDriver(ride.driverId, { ...m, data: { rideId, delayMin: delay, earlyMin: early, status } }, { email: status === "CANCELLED" });
+      // Atterrissage : notification sur le canal « Atterrissages » (son d'atterrissage), même application fermée.
+      const landed = statusChanged && status === "LANDED";
+      await this.notif.toDriver(ride.driverId, { ...m, data: { rideId, delayMin: delay, earlyMin: early, status } }, { email: status === "CANCELLED", ...(landed ? { channel: "driver-landings-2" as const } : {}) });
     }
     return { changed: true, delayMin: delay, earlyMin: early, status };
   }
@@ -79,14 +94,20 @@ export class FlightsService {
     const rides = await this.prisma.ride.findMany({
       where: {
         status: { in: [...OPEN] }, booking: { flightNumber: { not: null } },
+        // Vol déjà posé ou annulé : plus rien à demander (et plus rien à payer).
+        OR: [{ flightStatus: null }, { flightStatus: { notIn: ["LANDED", "CANCELLED"] } }],
         pickupAt: { gte: new Date(now.getTime() - 3 * 3600_000), lte: new Date(now.getTime() + 12 * 3600_000) },
       },
       include: { booking: true },
     });
     let n = 0;
     for (const r of rides) {
+      const expectedLanding = new Date(r.pickupAt.getTime() - r.flightBufferMin * 60_000);
+      const last = this.lastChecked.get(r.id) ?? 0;
+      if (now.getTime() - last < pollEveryMs(expectedLanding, now)) continue;
+      this.lastChecked.set(r.id, now.getTime());
       try {
-        const info = await this.provider.lookup(r.booking.flightNumber!, r.pickupAt);
+        const info = await this.provider.lookup(r.booking.flightNumber!, expectedLanding);
         if (!info) continue;
         const res = await this.update(r.id, { estimatedArrivalAt: info.estimatedArrivalAt, status: info.status }, "provider");
         if (res.changed) n++;

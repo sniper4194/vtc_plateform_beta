@@ -1,8 +1,9 @@
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import { Linking, Modal, Platform, Pressable, ScrollView, View } from "react-native";
-import { api } from "./api";
-import { countdown, eurShort, needLabels, flightLabel, isCancelled, MISSION_TITLE, NEXT_ACTION, secondsUntil, timeOf, waitedMin } from "./format";
+import { api, currentSession } from "./api";
+import { backgroundPermissionGranted, liveTrackingRunning, startLiveTracking, stopLiveTracking } from "./liveLocation";
+import { countdown, eurShort, needLabels, rangeColor, WOMEN_COLOR, flightLabel, isCancelled, MISSION_TITLE, NEXT_ACTION, secondsUntil, timeOf, waitedMin } from "./format";
 import { MissionMap, MapPoint } from "./MissionMap";
 import { c } from "./theme";
 import { Btn, Card, Chip, Cond, Display, HoldButton, Slab, Sticker } from "./ui";
@@ -12,6 +13,7 @@ import { SwapControl } from "./swap";
 import { MeetingPointSection, ProofSection } from "./proof";
 import { useFetch } from "./useFetch";
 import { welcomeCard } from "./welcome";
+import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoardPayment";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -66,6 +68,8 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
   const [rescue, setRescue] = useState(false);
   const [proof, setProof] = useState(false);
   const [incident, setIncident] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
 
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -76,6 +80,8 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
         if (perm.status !== "granted" || stop) return;
         const p = await Location.getCurrentPositionAsync({});
         setPos({ lat: p.coords.latitude, lng: p.coords.longitude });
+        // Écran ouvert : la position part aussi vers la tour et le voyageur (suivi en direct), sans attendre le partage en arrière-plan.
+        api("/driver/location", { lat: p.coords.latitude, lng: p.coords.longitude }).catch(() => {});
       } catch { /* la carte fonctionne sans la position du chauffeur */ }
     }
     locate();
@@ -84,6 +90,27 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
   }, []);
 
   const r = ride.data;
+  const liveStatus = !!r && ["EN_ROUTE", "ARRIVED", "IN_PROGRESS"].includes(r.status);
+  const [live, setLive] = useState<"running" | "off" | "denied">("off");
+  useEffect(() => {
+    if (Platform.OS === "web" || !r) return;
+    let gone = false;
+    (async () => {
+      if (!liveStatus) { await stopLiveTracking(); if (!gone) setLive("off"); return; }
+      // Autorisation « Toujours » déjà donnée : le partage démarre seul. Sinon, le chauffeur l'active d'un geste (carte ci-dessous).
+      if (await liveTrackingRunning()) { if (!gone) setLive("running"); return; }
+      if (await backgroundPermissionGranted()) {
+        const res = await startLiveTracking(currentSession(), false);
+        if (!gone) setLive(res === "started" ? "running" : "off");
+      }
+    })();
+    return () => { gone = true; };
+  }, [liveStatus, r?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function enableLive() {
+    const res = await startLiveTracking(currentSession(), true);
+    setLive(res === "started" ? "running" : res === "denied" ? "denied" : "off");
+    if (res === "unavailable") notify("Partage de position indisponible sur cet appareil");
+  }
   if (!r) return <View style={{ flex: 1, backgroundColor: c.sky, justifyContent: "center", alignItems: "center" }}><Cond size={14} color={c.onSky}>{ride.error || "Chargement…"}</Cond></View>;
 
   const target: "pickup" | "dropoff" = r.status === "IN_PROGRESS" ? "dropoff" : "pickup";
@@ -96,8 +123,19 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
   const noShowIn = r.status === "ARRIVED" ? secondsUntil(r.noShowAllowedAt) : 0;
 
   async function run(action: string) {
+    // Course payée à bord : on demande d'abord si le client a payé (le serveur refuse la fin de course sans réponse).
+    if (action === "complete" && r.payOnBoard) { setPaying(true); return; }
     try { await api(`/driver/rides/${rideId}/${action}`, {}); await ride.reload(); }
     catch (e: any) { notify(e.message); }
+  }
+  async function finishPaid(p: OnBoardPayment) {
+    setPayBusy(true);
+    try {
+      await api(`/driver/rides/${rideId}/complete`, paymentBody(p));
+      setPaying(false);
+      notify(p.status === "PAID" ? "Course terminée, paiement encaissé." : "Course terminée. La tour de contrôle est prévenue du problème de paiement.", p.status === "PAID" ? "ok" : "bad");
+      await ride.reload();
+    } catch (e: any) { notify(e.message); } finally { setPayBusy(false); }
   }
   async function giveBack() {
     if (!confirm) { setConfirm(true); notify("Une pénalité s'applique (voir le montant ci-dessus). Touchez à nouveau pour confirmer."); return; }
@@ -106,6 +144,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
 
   return (
     <View style={{ flex: 1, backgroundColor: c.sky }}>
+      {paying && r.payOnBoard && <OnBoardPaymentModal amountCents={r.payOnBoard.collectCents} busy={payBusy} onAnswer={finishPaid} onClose={() => setPaying(false)} />}
       <View style={{ flex: 1 }}>
         <MissionMap pickup={r.pickup} dropoff={r.dropoff} driver={pos} target={target} />
         <View style={{ position: "absolute", top: 14, left: 16 }}>
@@ -118,6 +157,13 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
           <Display size={32} color={c.ink} shadow={c.yel}>{MISSION_TITLE[r.status] ?? r.status}</Display>
           <Cond size={12} color={c.muted}>{r.reference}</Cond>
+          {liveStatus && Platform.OS !== "web" && (live === "running"
+            ? <Chip label="📍 Position partagée en direct (même application fermée)" color={c.cream} />
+            : <Card color={c.yel}>
+                <Slab size={14} color={c.ink} shadow={null}>Partager ma position pendant la mission</Slab>
+                <Cond size={11} color={c.ink}>{live === "denied" ? "Autorisez la position « Toujours » dans les réglages du téléphone, puis réessayez." : "La tour et le voyageur vous suivent même si vous passez sur Waze ou Google Maps. Arrêt automatique en fin de mission."}</Cond>
+                <Btn label="Activer le partage" onPress={enableLive} />
+              </Card>)}
           <Slab size={14} color={c.muted} shadow={null}>{place.address}</Slab>
 
           {r.flight && !cancelled && (() => {
@@ -170,9 +216,17 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
               <Chip label={r.rideType === "FORFAIT" ? "Course au forfait" : "Au compteur"} color={c.yel} />
               <Chip label={r.category} />
               <Chip label={`${r.passengers} pers. · ${r.luggage} bag.`} />
-              {needLabels(r.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={c.red} text={c.cream} />)}
+              {needLabels(r.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/CliCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}
+              {r.payOnBoard && <Chip label={`💳 Paiement à bord par carte : encaissez ${eurShort(r.payOnBoard.collectCents)}`} color={c.yel} />}
               <Chip label={`${eurShort(r.netCents)} net`} color={c.blue} text={c.cream} />
             </View>
+            {/* Consignes propres à la gamme du donneur d'ordre (dossier, service, aide à la marche…). */}
+            {(r.range || r.instructions?.length > 0) && (
+              <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 2, borderColor: rangeColor(r.range) ?? c.ink, backgroundColor: c.white, gap: 4 }}>
+                {r.range && <Cond size={13} color={c.ink}>{r.range}</Cond>}
+                {(r.instructions ?? []).map((l: string) => <Slab key={l} size={14} color={c.ink} shadow={null}>{`• ${l}`}</Slab>)}
+              </View>
+            )}
             {r.notes ? <Cond size={13} color={c.red}>Consigne : {r.notes}</Cond> : null}
           </View>
 
@@ -198,6 +252,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
               <Cond size={13}>Mission terminée</Cond>
               <Display size={44} color={c.ink} shadow={c.red}>{eurShort(r.netCents)}</Display>
               <Cond size={12} color={c.muted}>net pour vous</Cond>
+              {r.payOnBoard?.status && <Cond size={12} color={r.payOnBoard.status === "PAID" ? c.ok : c.red} style={{ marginTop: 6 }}>{r.payOnBoard.status === "PAID" ? `💳 ${eurShort(r.payOnBoard.collectCents)} encaissés à bord` : "💳 Impayé signalé à la tour de contrôle"}</Cond>}
               <View style={{ marginTop: 10 }}><Btn label="Retour à l'agenda" onPress={onClose} color={c.cream} /></View>
             </Card>
           ) : (

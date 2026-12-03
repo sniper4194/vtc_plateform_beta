@@ -1,3 +1,5 @@
+import { driverInstructions, RANGE_INFO, rangeOf, type Details } from "./partner-ranges";
+import { partnerLabelForDriver } from "./trip";
 import { Booking, Driver, Ride, Vehicle } from "@prisma/client";
 import { euros } from "./http";
 import { effectivePickup, NO_SHOW_WAIT_MIN } from "./metrics";
@@ -21,6 +23,9 @@ export function bookingView(r: RideFull) {
     signText: r.booking.signText ?? `${r.booking.passengerFirstName} ${r.booking.passengerLastName}`,
     notes: r.booking.notes,
     needs: r.needs,
+    payOnBoard: r.payOnBoard,
+    // Encaissement à bord confirmé par le chauffeur (PAID) ou problème signalé (ISSUE) ; null tant que la course n'est pas terminée.
+    onBoardPayment: r.payOnBoard && r.onBoardPayment ? { status: r.onBoardPayment, reason: r.onBoardPaymentReason, resolved: !!r.onBoardPaymentResolvedAt } : null,
     flight: r.booking.flightNumber
       ? {
           number: r.booking.flightNumber,
@@ -66,7 +71,7 @@ export const WEBHOOK_BY_STATUS: Record<string, string | undefined> = {
 };
 
 /** Vue chauffeur d'une mission attribuée (passager, pancarte, vol, attente). */
-export function driverRideView(r: RideFull & { booking: Booking & { partner?: { name: string } | null } }, arrivedAt: Date | null) {
+export function driverRideView(r: RideFull & { booking: Booking & { partner?: { name: string; range?: string | null } | null } }, arrivedAt: Date | null) {
   const eff = effectivePickup(r.pickupAt, r.flightDelayMin);
   const name = `${r.booking.passengerFirstName} ${r.booking.passengerLastName}`;
   return {
@@ -74,7 +79,11 @@ export function driverRideView(r: RideFull & { booking: Booking & { partner?: { 
     pickupAt: r.pickupAt, effectivePickupAt: eff,
     compensationCents: r.driverCompensationCents,
     rideType: r.flatRateId ? "FORFAIT" : "COMPTEUR",
-    partner: r.booking.partner?.name ?? null,
+    partner: partnerLabelForDriver(r, r.booking.partner?.name),
+    trip: Boolean((r as any).trip),
+    // Gamme du donneur d'ordre et consignes propres (dossier, service, assistance…).
+    range: rangeOf(r.booking.partner?.range) ? RANGE_INFO[rangeOf(r.booking.partner?.range)!].label : null,
+    instructions: driverInstructions(rangeOf(r.booking.partner?.range), r.booking.details as Details | null),
     pickup: { address: r.pickupAddress, lat: r.pickupLat, lng: r.pickupLng },
     dropoff: { address: r.dropoffAddress, lat: r.dropoffLat, lng: r.dropoffLng },
     passenger: { name, phone: r.booking.passengerPhone, language: r.booking.passengerLanguage },
@@ -88,6 +97,8 @@ export function driverRideView(r: RideFull & { booking: Booking & { partner?: { 
       : null,
     durationMin: Math.round(r.durationMin),
     needs: r.needs,
+    // Paiement à bord par carte : montant à encaisser auprès du voyageur (prix client), commission CliCab retenue ensuite.
+    payOnBoard: r.payOnBoard ? { collectCents: r.priceCents, commissionCents: r.commissionCents, status: r.onBoardPayment ?? null } : null,
     swapOfferedAt: r.swapOfferedAt,
     // Limite pour mettre la mission à l'échange (sans pénalité) ; au-delà, rendre ou appeler un sauveteur.
     swapDeadline: new Date(effectivePickup(r.pickupAt, r.flightDelayMin).getTime() - swapMinHours() * 3600_000),

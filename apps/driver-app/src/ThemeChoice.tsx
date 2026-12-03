@@ -3,8 +3,9 @@ import { Pressable, SafeAreaView, ScrollView, Text, View } from "react-native";
 import type { ThemeStyle } from "./theme";
 
 const styles = [
-  { id: "original", label: "Original", background: "#8fd0f5", surface: "#f5eedd", ink: "#14172b", blue: "#1a66c2", yellow: "#f7b30a", weight: "800" },
   { id: "classic", label: "Classique", background: "#151827", surface: "#fdf7e8", ink: "#142239", blue: "#1552a0", yellow: "#f9ae00", weight: "700" },
+  { id: "signature", label: "Signature", background: "#0b2a4a", surface: "#fffaf0", ink: "#0b2a4a", blue: "#b52216", yellow: "#ee2a14", weight: "700" },
+  { id: "prestige", label: "Prestige", background: "#0d0b08", surface: "#211a0d", ink: "#fff5d8", blue: "#e1b54a", yellow: "#f4cd67", weight: "700" },
 ] as const;
 
 export function ThemeChoice({ selected, onSelect, onClose }: {

@@ -104,7 +104,35 @@ export function normalizeApiUrl(raw: string): string | null {
 }
 
 /** Besoins particuliers du voyageur, tels qu'affichés au chauffeur. */
-export const NEED_LABEL: Record<string, string> = { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant", PET: "Animal" };
+/** Couleur de la gamme CliCab du donneur d'ordre (mêmes couleurs que le tableau du dispatcheur). */
+export function rangeColor(label?: string | null): string | null {
+  if (!label) return null;
+  if (/Hôtel/.test(label)) return "#ffbc00";
+  if (/Dépannage/.test(label)) return "#dc2626";
+  if (/Association/.test(label)) return "#0a8f5b";
+  if (/Care/.test(label)) return "#1a66c2";
+  return null;
+}
+
+export const NEED_LABEL: Record<string, string> = { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (coffre)", PET: "Animal", TPMR: "Véhicule adapté TPMR", WOMEN_DRIVER: "CliCab Women : conductrice demandée" };
+/** Équipements du véhicule (« conductrice » concerne la personne, voir la ligne dédiée). */
+export const VEHICLE_NEED_KEYS = ["CHILD_SEAT", "BOOSTER", "WHEELCHAIR", "PET", "TPMR"] as const;
+export const WOMEN_COLOR = "#7c3aed";
+
+/** Sous-titre d'un équipement dans « Mes équipements » : TPMR doit être validé par la tour. */
+/** Sous-titre de la ligne CliCab Women dans « Mes équipements ». */
+export function womenHint(me: { womanDeclared?: boolean; womanVerified?: boolean } | null | undefined): string {
+  if (me?.womanVerified) return "Validée par la tour : vous recevez les courses « conductrice demandée »";
+  if (me?.womanDeclared) return "En attente de validation par la tour de contrôle";
+  return "Courses où la voyageuse demande une conductrice. Validation par la tour.";
+}
+
+export function equipHint(need: string, v: { features?: string[] | null; tpmrVerifiedAt?: string | null }): string | undefined {
+  if (need === "WHEELCHAIR") return "Le fauteuil est plié et rangé dans le coffre";
+  if (need !== "TPMR") return undefined;
+  if (!(v.features ?? []).includes("TPMR")) return "Rampe ou élévateur : le passager reste dans son fauteuil. Validation par la tour.";
+  return v.tpmrVerifiedAt ? "Validé par la tour de contrôle" : "En attente de validation par la tour de contrôle";
+}
 export const needLabels = (needs?: string[] | null) => (needs ?? []).map((n) => NEED_LABEL[n] ?? n);
 
 /** Bourse d'échange : la mission est-elle déjà proposée, encore échangeable, ou trop proche ? */

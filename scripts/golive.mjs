@@ -45,7 +45,8 @@ try { await call("/admin/users", { body: { email: EMAIL, name: "Administrateur",
 catch (e) { if (e.status === 409) ok(`compte administrateur déjà présent : ${EMAIL}`); else throw e; }
 
 // 3. Partenaire de test
-const partner = await call("/admin/partners", { body: { name: "Partenaire de test" } });
+// Partenaire « Trip » : pendant le recentrage, seul CliCab Trip accepte des réservations.
+const partner = await call("/admin/partners", { body: { name: "Partenaire de test", trip: true } });
 ok("partenaire de test créé");
 
 // 4. Chauffeur à votre numéro (repris s'il existe déjà : le script peut être relancé après un échec)
@@ -69,7 +70,7 @@ const login = await call("/driver/login", { body: { phone: driver.phone, code } 
 ok("connexion par SMS réussie : le SMS fonctionne");
 
 // 6. Documents (références de test) validés par l'administrateur
-for (const type of ["VTC_CARD", "DRIVING_LICENSE", "INSURANCE", "ID"]) {
+for (const type of ["VTC_CARD", "DRIVING_LICENSE", "INSURANCE", "ID", "AIRPORT_BADGE"]) {
   const d = await call("/driver/documents", { token: login.token, body: { type, storageKey: `golive/${type}` } });
   await call(`/admin/documents/${d.id}/review`, { body: { status: "APPROVED" } });
 }

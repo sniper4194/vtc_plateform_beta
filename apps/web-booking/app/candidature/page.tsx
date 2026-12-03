@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { emptyForm, toPayload, validate, type Form } from "../../lib/application";
 import { API_URL } from "../../lib/tracking";
+import { Suspended, useService } from "../suspended";
 
 export default function Candidature() {
+  const open = useService("DRIVER_OPEN_SIGNUP");
   const [f, setF] = useState<Form>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
@@ -45,6 +47,7 @@ export default function Candidature() {
     </label>
   );
 
+  if (open === false) return <Suspended what="Le dépôt de candidature" />;
   return (
     <main className="wrap">
       <div className="brand">CliCab</div>

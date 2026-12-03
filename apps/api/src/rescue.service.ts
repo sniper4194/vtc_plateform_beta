@@ -1,13 +1,17 @@
 import { HttpException, Inject, Injectable } from "@nestjs/common";
+import { EvaluationService } from "./evaluation.service";
+import { evalConfig } from "./evaluation";
 import { effectivePickup } from "./metrics";
 import { acceptanceMessage } from "./messages";
 import { DispatchService } from "./dispatch.service";
 import { NotificationsService } from "./notifications";
 import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
-import { currentWave, eliteCheck, openTo, planWaveSeconds, RESCUABLE, RESCUE, rescueAcceptedToRequester, rescueBonusCents, rescueExpiredToRequester, rescueRequestMessage } from "./rescue";
+import { currentWave, eliteCheck, openTo, planWaveSeconds, RESCUABLE, RESCUE, rescueAcceptedToRequester, rescueBonusCents, rescueExpiredToRequester, rescueOrder, rescueRequestMessage } from "./rescue";
 import { firstCompliant } from "./vehicle-rules";
 import { haversineKm } from "./zones";
+import { assertAirportBadge } from "./airport-badge";
+import { assertCardTerminal } from "./card-terminal";
 import { WebhooksService } from "./webhooks.service";
 
 const initials = (d: { firstName: string; lastName: string }) => `${d.firstName} ${d.lastName.charAt(0)}.`;
@@ -20,6 +24,7 @@ export class RescueService {
     @Inject(WebhooksService) private webhooks: WebhooksService,
     @Inject(NotificationsService) private notif: NotificationsService,
     @Inject(PenaltiesService) private penalties: PenaltiesService,
+    @Inject(EvaluationService) private evaluations: EvaluationService,
   ) {}
 
   private async completed(driverIds: string[]) {
@@ -64,17 +69,20 @@ export class RescueService {
       include: { vehicles: true },
     });
     const done = await this.completed(cands.map((c) => c.id));
-    const out = [];
+    const out: { driverId: string; name: string; rating: number; completedRides: number; distanceKm: number | null }[] = [];
     for (const c of cands) {
       const completedRides = done.get(c.id) ?? 0;
       if (!eliteCheck({ ...c, completedRides }).listed) continue;
-      if (!firstCompliant(c.vehicles, ride.category, ride.needs)) continue;
+      if (!firstCompliant(c.vehicles, ride.category, ride.needs, c, ride.passengers)) continue;
       if (await this.dispatch.hasOverlap(this.prisma, c.id, ride)) continue;
       if (await this.dispatch.fatigueBlocked(this.prisma, c.id, ride)) continue; // garde-fou fatigue
       const km = c.lastLat != null && c.lastLng != null ? haversineKm({ lat: c.lastLat, lng: c.lastLng }, { lat: ride.pickupLat, lng: ride.pickupLng }) : null;
       out.push({ driverId: c.id, name: initials(c), rating: c.rating, completedRides, distanceKm: km == null ? null : Math.round(km * 10) / 10 });
     }
-    return out.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9));
+    // Ordre d'appel (choix de l'utilisateur) : les sauveteurs proches d'abord, par note interne décroissante (évaluation des
+    // courses) ; puis les plus éloignés, par distance. La note ne retire personne de la liste.
+    const notes = await this.evaluations.notes(out.map((o) => o.driverId));
+    return rescueOrder(out, (id) => notes.get(id)?.note ?? null, evalConfig().rescueNearKm);
   }
 
   async request(driverId: string, rideId: string, input: { targetId?: string; reason: string }) {
@@ -175,15 +183,17 @@ export class RescueService {
       const d = await tx.driver.findUniqueOrThrow({ where: { id: driverId } });
       const completedRides = await tx.ride.count({ where: { driverId, status: "COMPLETED" } });
       if (!eliteCheck({ ...d, completedRides }).listed) throw new HttpException("Réservé aux sauveteurs", 403);
-      const vehicle = firstCompliant(await tx.vehicle.findMany({ where: { driverId, active: true, category: r.ride.category } }), r.ride.category, r.ride.needs);
+      const vehicle = firstCompliant(await tx.vehicle.findMany({ where: { driverId, active: true, category: r.ride.category } }), r.ride.category, r.ride.needs, d, r.ride.passengers);
       if (!vehicle) throw new HttpException("Aucun véhicule compatible et conforme", 409);
+      await assertAirportBadge(tx, driverId, r.ride);
+      await assertCardTerminal(tx, driverId, r.ride);
       if (await this.dispatch.hasOverlap(tx, driverId, r.ride)) throw new HttpException("Conflit avec une autre course de votre planning", 409);
       if (await this.dispatch.fatigueBlocked(tx, driverId, r.ride)) throw new HttpException("Repos nécessaire : cette mission vous ferait dépasser le maximum d'heures de mission sur 24 h", 409);
       const claimed = await tx.rescueRequest.updateMany({ where: { id, status: "OPEN" }, data: { status: "ACCEPTED", rescuerId: driverId, resolvedAt: new Date() } });
       if (claimed.count !== 1) throw new HttpException("Appel déjà pris en charge", 409);
       const moved = await tx.ride.updateMany({
         where: { id: r.rideId, driverId: r.requesterId, status: { in: [...RESCUABLE] } },
-        data: { status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, version: { increment: 1 }, driverNetCents: r.ride.driverNetCents + r.bonusCents, commissionCents: r.ride.commissionCents - r.bonusCents },
+        data: { status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: new Date(), version: { increment: 1 }, driverNetCents: r.ride.driverNetCents + r.bonusCents, commissionCents: r.ride.commissionCents - r.bonusCents },
       });
       if (moved.count !== 1) throw new HttpException("La mission a changé entre-temps", 409);
       // Le délai se mesure à la DEMANDE (moment où le chauffeur a su qu'il ne pourrait pas), pas à l'acceptation : attendre ne réduit pas la pénalité.

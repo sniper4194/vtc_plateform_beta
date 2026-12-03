@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpException, Inject, Param, Post, Query, Req, 
 import { Prisma } from "@prisma/client";
 import { missingDocuments } from "./driver-docs";
 import { checkVehicle } from "./vehicle-rules";
+import { classFields } from "./vehicle-class";
 import { parse } from "./http";
 import { csvCell } from "./metrics";
 import { PerformanceService } from "./performance.service";
@@ -44,7 +45,7 @@ export class CompanyController {
   async drivers(@Req() req: any) {
     const list = await this.prisma.driver.findMany({
       where: { companyId: req.company.id },
-      include: { vehicles: true, documents: { select: { id: true, type: true, status: true, expiresAt: true } } },
+      include: { vehicles: true, documents: { select: { id: true, type: true, status: true, expiresAt: true, rejectReason: true, createdAt: true }, orderBy: { createdAt: "desc" } } },
       orderBy: { createdAt: "desc" },
     });
     return Promise.all(list.map(async (d) => ({ ...d, missingDocuments: await missingDocuments(this.prisma, d.id) })));
@@ -57,7 +58,8 @@ export class CompanyController {
       return await this.prisma.driver.create({
         data: {
           firstName: d.firstName, lastName: d.lastName, phone: d.phone, email: d.email, companyId: req.company.id, proCardNumber: d.proCardNumber,
-          vehicles: d.vehicle ? { create: { ...d.vehicle, companyId: req.company.id } } : undefined,
+          // La classe choisie par la société n'est qu'une demande : le classement automatique tranche, la tour lève les doutes.
+          vehicles: d.vehicle ? { create: { ...d.vehicle, ...(await classFields(this.prisma, d.vehicle)), companyId: req.company.id } } : undefined,
         },
         include: { vehicles: true },
       });
@@ -96,7 +98,7 @@ export class CompanyController {
     const { driverId, ...v } = parse(VehicleCreateSchema, body);
     if (driverId) await this.ownDriver(req.company.id, driverId);
     try {
-      return await this.prisma.vehicle.create({ data: { ...v, companyId: req.company.id, driverId } });
+      return await this.prisma.vehicle.create({ data: { ...v, ...(await classFields(this.prisma, v)), companyId: req.company.id, driverId } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new HttpException("Plaque déjà enregistrée", 409);
       throw e;

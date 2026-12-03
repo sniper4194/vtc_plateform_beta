@@ -1,19 +1,12 @@
-/** Identité visuelle CliCab. Le style et le mode clair/sombre sont deux préférences indépendantes. */
-export const BRAND = "CliCab";
+/** Identité visuelle CliCab. Le style graphique et le mode clair/sombre sont deux préférences indépendantes. */
+export const BRAND = process.env.EXPO_PUBLIC_CLICAB_TEST === "1" ? "CliCab TEST" : "CliCab";
 
 export type ThemeMode = "light" | "dark";
-export type ThemeStyle = "original" | "classic";
+export type ThemeStyle = "classic" | "signature" | "prestige";
 
 export const PALETTES: Record<ThemeMode, { sky: string; onSky: string }> = {
-  light: { sky: "#8fd0f5", onSky: "#0b2a4a" },
-  dark: { sky: "#0e1a2d", onSky: "#f5eedd" },
-};
-
-const original = {
-  blue: "#1a66c2", dblue: "#0f4a96",
-  red: "#ee2a14", yel: "#f7b30a", org: "#f59a0c",
-  cream: "#f5eedd", ink: "#14172b", white: "#ffffff", muted: "#5b5f7a", ok: "#0a8f5b",
-  line: "#14172b", frame: "#0b2a4a",
+  light: { sky: "#96d3ed", onSky: "#19172a" }, // fond bleu ciel + texte encre posé dessus
+  dark: { sky: "#0e1a2d", onSky: "#f5eedd" }, // fond bleu nuit + texte crème (contraste 14)
 };
 
 const classic = {
@@ -23,27 +16,34 @@ const classic = {
   line: "#c8cbd0", frame: "#151827",
 };
 
+const styles = {
+  classic: { colors: classic, light: { sky: "#f1ede5", onSky: classic.ink }, dark: { sky: classic.frame, onSky: classic.cream } },
+  signature: {
+    colors: { ...classic, blue: "#0b2a4a", dblue: "#071d35", red: "#b52216", cream: "#fffaf0", ink: "#0b2a4a", line: "#cfc4af", frame: "#0b2a4a", yel: "#ee2a14" },
+    light: { sky: "#f5eedd", onSky: "#0b2a4a" }, dark: { sky: "#0b2a4a", onSky: "#f5eedd" },
+  },
+  prestige: {
+    colors: { ...classic, blue: "#715019", dblue: "#4b3719", cream: "#fff5d8", ink: "#211a0d", line: "#806431", frame: "#0d0b08", yel: "#f4cd67" },
+    light: { sky: "#392f20", onSky: "#fff5d8" }, dark: { sky: "#0d0b08", onSky: "#fff5d8" },
+  },
+} satisfies Record<ThemeStyle, { colors: typeof classic; light: typeof PALETTES.light; dark: typeof PALETTES.dark }>;
+
 /** Les écrans lisent la palette active à chaque rendu. */
-export const c = { ...PALETTES.light, ...original };
-export let currentStyle: ThemeStyle = "original";
+export const c = { ...styles.classic.light, ...classic };
+export let currentStyle: ThemeStyle = "classic";
 
-const originalFonts = {
-  display: "RozhaOne_400Regular",
-  slab: "AlfaSlabOne_400Regular",
-  cond: "Anton_400Regular",
-  script: "KaushanScript_400Regular",
+export const font: Record<"display" | "slab" | "cond" | "script", string | undefined> = {
+  display: undefined, slab: undefined, cond: undefined, script: undefined,
 };
-export const font: Record<keyof typeof originalFonts, string | undefined> = { ...originalFonts };
 
-export function applyTheme(mode: ThemeMode, style: ThemeStyle = "original") {
+export function applyTheme(mode: ThemeMode, style: ThemeStyle = "classic") {
   currentStyle = style;
-  const background = style === "classic"
-    ? mode === "dark" ? { sky: classic.frame, onSky: classic.cream } : { sky: "#f1ede5", onSky: classic.ink }
-    : PALETTES[mode];
-  Object.assign(c, style === "classic" ? classic : original, background);
-  Object.assign(font, style === "classic"
-    ? { display: undefined, slab: undefined, cond: undefined, script: undefined }
-    : originalFonts);
+  const palette = styles[style];
+  Object.assign(c, palette.colors, palette[mode]);
+  Object.assign(font, {
+    display: style === "prestige" ? "serif" : undefined, slab: undefined, cond: undefined, script: undefined,
+  });
 }
 export const parseTheme = (v: unknown): ThemeMode => (v === "dark" ? "dark" : "light");
-export const parseThemeStyle = (v: unknown): ThemeStyle | null => v === "original" || v === "classic" ? v : null;
+export const parseThemeStyle = (v: unknown): ThemeStyle | null =>
+  v === "original" ? "classic" : v === "nuit" ? "signature" : typeof v === "string" && Object.prototype.hasOwnProperty.call(styles, v) ? v as ThemeStyle : null;

@@ -10,6 +10,8 @@ import { DriverGuard } from "./security";
 import { firstCompliant } from "./vehicle-rules";
 import { WebhooksService } from "./webhooks.service";
 import { swapMinHours, swapOpen } from "./swap-rules";
+import { assertAirportBadge, driversWithBadge, needsAirportBadge } from "./airport-badge";
+import { assertCardTerminal, driversWithTerminal } from "./card-terminal";
 
 export { swapMinHours, swapOpen } from "./swap-rules";
 
@@ -70,7 +72,9 @@ export class SwapService {
   /** Ce chauffeur peut-il faire cette mission (véhicule conforme et équipé, planning libre, repos) ? Sert aussi à la mise en commun. */
   async eligible(db: any, driverId: string, vehicles: Parameters<typeof firstCompliant>[0], ride: Ride, now: Date) {
     if (!swapOpen(effectivePickup(ride.pickupAt, ride.flightDelayMin), now)) return false;
-    if (!firstCompliant(vehicles.filter((v) => v.category === ride.category), ride.category, ride.needs)) return false;
+    if (!firstCompliant(vehicles.filter((v) => v.category === ride.category), ride.category, ride.needs, await db.driver.findUnique({ where: { id: driverId } }), ride.passengers)) return false;
+    if (needsAirportBadge(ride) && !(await driversWithBadge(db, [driverId])).has(driverId)) return false;
+    if (ride.payOnBoard && !(await driversWithTerminal(db, [driverId])).has(driverId)) return false;
     if (await this.dispatch.hasOverlap(db, driverId, ride)) return false;
     return !(await this.dispatch.fatigueBlocked(db, driverId, ride));
   }
@@ -84,8 +88,10 @@ export class SwapService {
       if (!swapOpen(effectivePickup(ride.pickupAt, ride.flightDelayMin), now)) throw this.tooLate();
       const me = await tx.driver.findUnique({ where: { id: driverId }, include: { vehicles: { where: { active: true, category: ride.category } } } });
       if (!me || me.status !== "ACTIVE") throw new HttpException("Compte non actif", 403);
-      const vehicle = firstCompliant(me.vehicles, ride.category, ride.needs);
+      const vehicle = firstCompliant(me.vehicles, ride.category, ride.needs, me, ride.passengers);
       if (!vehicle) throw new HttpException(ride.needs.length ? "Aucun véhicule compatible, conforme et équipé pour les besoins du voyageur" : "Aucun véhicule compatible et conforme", 409);
+      await assertAirportBadge(tx, driverId, ride);
+      await assertCardTerminal(tx, driverId, ride);
       if (await this.dispatch.hasOverlap(tx, driverId, ride)) throw new HttpException("Conflit avec une autre course de votre planning", 409);
       if (await this.dispatch.fatigueBlocked(tx, driverId, ride)) throw new HttpException(`Repos nécessaire : avec cette mission, vous dépasseriez ${planningConfig().maxMissionHours} h de mission sur 24 h`, 409);
       const base = ride.driverNetCents - ride.ecoBonusCents;
@@ -93,7 +99,7 @@ export class SwapService {
       // Condition sur le chauffeur d'origine et l'offre : deux collègues qui cliquent en même temps, un seul gagne.
       const res = await tx.ride.updateMany({
         where: { id: rideId, status: "ASSIGNED", driverId: ride.driverId, swapOfferedAt: { not: null } },
-        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverNetCents: base + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
+        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: new Date(), driverNetCents: base + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
       });
       if (res.count !== 1) throw new HttpException("Mission plus disponible à l'échange", 409);
       await tx.rideEvent.create({ data: { rideId, type: "swap.taken", actor: `driver:${driverId}`, payload: { from: ride.driverId, to: driverId } } });

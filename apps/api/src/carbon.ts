@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Injectable, Query, Req, UseGuards } from "@nestjs/common";
 import { PrismaService } from "./prisma";
 import { AdminGuard, PartnerGuard } from "./security";
+import { RequireService } from "./services";
 
 /**
  * Bilan carbone par course. Pourquoi : les entreprises clientes doivent mesurer les émissions de leurs déplacements.
@@ -72,6 +73,7 @@ export function period(from?: string, to?: string, now = new Date()) {
 
 @Controller("v1/carbon")
 @UseGuards(PartnerGuard)
+@RequireService("CARBON")
 export class PartnerCarbonController {
   constructor(@Inject(CarbonService) private svc: CarbonService) {}
   @Get() get(@Req() req: any, @Query("from") from?: string, @Query("to") to?: string) { return this.svc.summary({ ...period(from, to), partnerId: req.partner.id }); }
@@ -79,6 +81,7 @@ export class PartnerCarbonController {
 
 @Controller("admin/carbon")
 @UseGuards(AdminGuard)
+@RequireService("CARBON")
 export class AdminCarbonController {
   constructor(@Inject(CarbonService) private svc: CarbonService) {}
   @Get() get(@Query("from") from?: string, @Query("to") to?: string, @Query("partnerId") partnerId?: string) {

@@ -9,6 +9,7 @@ import { CompanyGuard } from "./security";
 import { SwapService } from "./swap";
 import { firstCompliant } from "./vehicle-rules";
 import { WebhooksService } from "./webhooks.service";
+import { RequireService } from "./services";
 
 /**
  * Mise en commun entre sociétés. Pourquoi : une société débordée ne rend pas la mission au dispatch (pénalité, incertitude) ;
@@ -93,14 +94,14 @@ export class PoolService {
       if (!this.open(effectivePickup(ride.pickupAt, ride.flightDelayMin), now)) throw new HttpException(`Possible jusqu'à ${poolConfig().minHours} h avant la prise en charge`, 409);
       const d = await tx.driver.findFirst({ where: { id: driverId, companyId, status: "ACTIVE" }, include: { vehicles: { where: { active: true, category: ride.category } } } });
       if (!d) throw new HttpException("Chauffeur introuvable ou non actif", 404);
-      const vehicle = firstCompliant(d.vehicles, ride.category, ride.needs);
+      const vehicle = firstCompliant(d.vehicles, ride.category, ride.needs, d, ride.passengers);
       if (!vehicle || !(await this.swap.eligible(tx, driverId, d.vehicles, ride, now))) throw new HttpException("Ce chauffeur ne peut pas faire cette mission (véhicule, planning ou repos)", 409);
       const base = ride.driverNetCents - ride.ecoBonusCents;
       const share = poolShareCents(base, p.sharePercent);
       const eco = ecoBonusCents(vehicle.fuel, ride.priceCents, ride.priceCents - base);
       const moved = await tx.ride.updateMany({
         where: { id: ride.id, status: "ASSIGNED", driverId: p.fromDriverId },
-        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverNetCents: base - share + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
+        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: null, driverNetCents: base - share + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
       });
       if (moved.count !== 1) throw new HttpException("La mission a changé entre-temps", 409);
       const done = await tx.ridePool.updateMany({ where: { id, status: "OPEN" }, data: { status: "TAKEN", toCompanyId: companyId, toDriverId: driverId, shareCents: share, takenAt: now } });
@@ -118,6 +119,7 @@ export class PoolService {
 
 @Controller("company/pool")
 @UseGuards(CompanyGuard)
+@RequireService("MARKETPLACE", { writesOnly: true })
 export class CompanyPoolController {
   constructor(@Inject(PoolService) private svc: PoolService) {}
   @Get() board(@Req() req: any) { return this.svc.board(req.company.id); }

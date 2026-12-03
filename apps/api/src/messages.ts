@@ -9,7 +9,7 @@ export interface RideForMessage {
   ecoBonusCents?: number;
 }
 
-const SERVICE_LABEL: Record<string, string> = { BERLINE: "Berline", BUSINESS: "Berline Business", VAN: "Van", GREEN: "Électrique" };
+const SERVICE_LABEL: Record<string, string> = { BERLINE: "Berline", BUSINESS: "Berline Business", VAN: "Van", GREEN: "Électrique", PRESTIGE: "Prestige" };
 export const money = (cents: number) => (cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
 /** Le chauffeur voit-il le prix client et la commission ? Réglable (DRIVER_SEES_CLIENT_PRICE=0 pour ne montrer que sa rémunération). */

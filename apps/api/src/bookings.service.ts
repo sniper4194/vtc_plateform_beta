@@ -1,3 +1,4 @@
+import { EvaluationService } from "./evaluation.service";
 import { HttpException, Inject, Injectable, Logger } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { Partner } from "@prisma/client";
@@ -37,6 +38,7 @@ export class BookingsService {
     @Inject(DispatchService) private dispatch: DispatchService,
     @Inject(WebhooksService) private webhooks: WebhooksService,
     @Inject(NotificationsService) private notif: NotificationsService,
+    @Inject(EvaluationService) private evaluations: EvaluationService,
   ) {}
 
   private async findForPartner(partner: Partner, bookingId: string): Promise<RideFull> {
@@ -89,9 +91,10 @@ export class BookingsService {
             pickupAddress: r.pickup.address, pickupLat: r.pickup.lat, pickupLng: r.pickup.lng,
             dropoffAddress: r.dropoff.address, dropoffLat: r.dropoff.lat, dropoffLng: r.dropoff.lng,
             pickupAt: quote.pickupAt, distanceKm: quote.distanceKm, durationMin: quote.durationMin,
-            passengers: r.passengers, luggage: r.luggage ?? 0, needs: req.needs ?? [],
+            passengers: r.passengers, luggage: r.luggage ?? 0, needs: req.needs ?? [], payOnBoard: req.payOnBoard ?? false,
             priceCents: quote.priceCents, commissionCents: quote.commissionCents,
-            driverNetCents: quote.driverNetCents, driverCapCents: quote.driverNetCents, flatRateId: quote.flatRateId, flightBufferMin: r.flightNumber ? req.flightBufferMin ?? 0 : 0,
+            driverNetCents: quote.driverNetCents, driverCapCents: quote.driverNetCents, flatRateId: quote.flatRateId,
+            channel: quote.channel, contractId: quote.contractId, commissionBps: quote.commissionBps, trip: partner.trip, flightBufferMin: r.flightNumber ? req.flightBufferMin ?? 0 : 0,
           },
         });
         await tx.rideEvent.create({ data: { rideId: ride.id, type: "booking.confirmed", actor: `partner:${partner.id}`, payload: { sandbox } } });
@@ -118,6 +121,7 @@ export class BookingsService {
     await this.prisma.rating.upsert({ where: { rideId: ride.id }, create: { rideId: ride.id, score, comment }, update: { score, comment } });
     const agg = await this.prisma.rating.aggregate({ _avg: { score: true }, where: { ride: { driverId: ride.driverId } } });
     await this.prisma.driver.update({ where: { id: ride.driverId }, data: { rating: Math.round((agg._avg.score ?? 5) * 10) / 10 } });
+    await this.evaluations.evaluate(ride.id); // l'avis du voyageur entre dans l'évaluation de la course
     return { ok: true };
   }
 

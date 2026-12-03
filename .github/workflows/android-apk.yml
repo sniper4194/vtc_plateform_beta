@@ -6,7 +6,7 @@ on:
   # Construit à chaque modification de l'application sur cette branche, et à la demande (adresse de l'API en option :
   # elle se change de toute façon sur l'écran de connexion de l'application).
   push:
-    branches: [main, codex/pilote-clicab, claude/optimistic-maxwell-sagq8e]
+    branches: [main, staging/clicab, codex/pilote-clicab, claude/optimistic-maxwell-sagq8e, release/crm-sav]
     paths: ["apps/driver-app/**", "apps/api/**", "scripts/ci/**", ".github/workflows/android-apk.yml", "pnpm-lock.yaml"]
   workflow_dispatch:
     inputs:
@@ -38,6 +38,19 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       # React Native et pnpm : les modules doivent être « hoisted » (à plat) pour que Gradle les trouve.
       - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Fichier Firebase (notifications push)
+        working-directory: apps/driver-app
+        env:
+          PKG: com.clicab.driver
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        # Secret absent : APK sans notifications push (l'application vérifie les offres quand elle est ouverte).
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            node -e "const j=require('./google-services.json');const p=(j.client||[]).map(c=>c.client_info.android_client_info.package_name);console.log('Firebase : applications', p.join(', '));if(!p.includes(process.argv[1])){console.log('::warning::google-services.json ne contient pas '+process.argv[1]+' : pas de notifications push dans cet APK');require('fs').unlinkSync('google-services.json')}" "$PKG"
+          else
+            echo "::notice::Secret GOOGLE_SERVICES_JSON absent : APK sans notifications push"
+          fi
       - name: Générer le projet Android
         working-directory: apps/driver-app
         env:
@@ -132,6 +145,8 @@ jobs:
           IDENTITY_SPOT: "0"
           VEHICLE_RULES: "0"
           CORS_ORIGINS: "*"
+          # Recentrage CliCab Trip : même réglage que le serveur (docker-compose VPS) ; sans lui, Trip est figé (refus par défaut).
+          SERVICE_CLICAB_TRIP_ENABLED: "true"
         run: |
           nohup node dist/main.js > ../../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done
