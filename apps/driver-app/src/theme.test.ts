@@ -22,6 +22,7 @@ describe("thème clair / sombre", () => {
 describe("styles d'affichage", () => {
   it("demande un choix tant qu'aucun style valide n'a été enregistré", () => {
     expect(parseThemeStyle("original")).toBe("classic");
+    expect(parseThemeStyle("nuit")).toBe("signature");
     expect(parseThemeStyle("classic")).toBe("classic");
     expect(parseThemeStyle("dark")).toBeNull();
     expect(parseThemeStyle(null)).toBeNull();
@@ -45,7 +46,7 @@ describe("styles d'affichage", () => {
   });
 });
 
-it.each(["nuit", "prestige", "aeroport"] as const)("restaure le style %s dans les deux modes", style => {
+it.each(["signature", "prestige"] as const)("restaure le style %s dans les deux modes", style => {
   try {
     expect(parseThemeStyle(style)).toBe(style);
     applyTheme("light", style);

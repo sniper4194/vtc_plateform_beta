@@ -14,7 +14,6 @@ jobs:
       EXPO_PUBLIC_CLICAB_TEST: "1"
       EXPO_PUBLIC_API_URL: https://api-test.clicab.fr
       ALLOW_CLEARTEXT: "0"
-      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -41,7 +40,7 @@ jobs:
         run: |
           pnpm typecheck
           npx expo config --type public --json > /tmp/clicab-test-config.json
-          node -e "const c=require('/tmp/clicab-test-config.json');if(c.android.package!=='com.clicab.driver.test'||c.name!=='CliCab TEST')process.exit(1);if(process.env.GOOGLE_MAPS_API_KEY&&c.extra?.mapsEnabled!==true)process.exit(1)"
+          node -e "const c=require('/tmp/clicab-test-config.json');if(c.android.package!=='com.clicab.driver.test'||c.name!=='CliCab TEST')process.exit(1)"
           npx expo prebuild --platform android --no-install
       - name: Compiler APK
         working-directory: apps/driver-app/android

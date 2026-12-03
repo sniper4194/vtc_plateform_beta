@@ -31,8 +31,8 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 Header always set Cross-Origin-Opener-Policy "same-origin"
 Header always set Cross-Origin-Resource-Policy "same-origin"
-# Politique de sécurité du contenu : le site n'utilise que ses propres fichiers (aucun script, aucune ressource externe).
-Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+# Politique de sécurité du contenu : le site n'utilise que ses propres fichiers, y compris le sélecteur de thème local.
+Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
 Header always unset X-Powered-By
 </IfModule>
 

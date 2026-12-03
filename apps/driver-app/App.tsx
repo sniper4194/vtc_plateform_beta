@@ -12,14 +12,14 @@ import { useLandingAlert } from "./src/useLandingAlert";
 import { SpotPrompt } from "./src/identity";
 import { MissionScreen } from "./src/mission";
 import { Earnings } from "./src/earnings";
-import { Agenda, Cap, Messages, Radar } from "./src/screens";
+import { Agenda, Cap, Messages, Radar, Compte } from "./src/screens";
 import { applyTheme, BRAND, c, type ThemeMode, type ThemeStyle } from "./src/theme";
 import { loadThemeMode, loadThemeStyle, saveThemeMode, saveThemeStyle } from "./src/themeStore";
 import { ThemeChoice } from "./src/ThemeChoice";
 import { passwordRules, validNewPassword } from "./src/password-policy";
 import { Btn, Card, Cond, Display, Script, Slab, Sticker, ThemePickerButton, ThemeToggle, useToast } from "./src/ui";
 
-type Tab = "radar" | "cap" | "revenus" | "agenda";
+type Tab = "radar" | "cap" | "revenus" | "agenda" | "compte";
 
 function PasswordField({ label, value, onChange, isNew = false, disabled }: { label: string; value: string; onChange: (v: string) => void; isNew?: boolean; disabled: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -242,15 +242,17 @@ function Login({ onDone, dark, onToggleTheme, onChooseTheme, sessionExpired }: {
 }
 
 const TABS: { key: Tab; label: string; glyph: string }[] = [
-  { key: "radar", label: "Radar", glyph: "◎" },
-  { key: "cap", label: "Cap", glyph: "★" },
-  { key: "revenus", label: "Revenus", glyph: "€" },
-  { key: "agenda", label: "Agenda", glyph: "▦" },
+  { key: "radar", label: "Radar", glyph: "⌁" },
+  { key: "cap", label: "Accueil", glyph: "⌂" },
+  { key: "revenus", label: "Revenus", glyph: "◉" },
+  { key: "agenda", label: "Agenda", glyph: "□" },
+  // Tout ce qui n'est plus sur l'accueil carte (choix de l'utilisateur) : documents, versements, messages, thème, déconnexion…
+  { key: "compte", label: "Compte", glyph: "☰" },
 ];
 
 function Root() {
   const [mode, setMode] = useState<ThemeMode>("light");
-  // Style d'affichage choisi par le chauffeur : Classique par défaut, Nuit, Prestige ou Aéroport en option.
+  // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature ou Prestige en option.
   const [style, setStyle] = useState<ThemeStyle>("classic");
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [ready, setReady] = useState(false);
@@ -311,8 +313,8 @@ function Root() {
     </Modal>
   );
   const themeKey = `${style}:${mode}`;
-  // Texte de la barre d'état : sombre seulement sur un fond clair (Classique et Aéroport en mode clair).
-  const barStyle = !dark && style !== "nuit" && style !== "prestige" ? "dark" : "light";
+  // Texte de la barre d'état : sombre seulement sur un fond clair (Classique et Signature en mode clair).
+  const barStyle = !dark && style !== "prestige" ? "dark" : "light";
 
   useEffect(() => {
     if (!authed) return;
@@ -392,20 +394,23 @@ function Root() {
   }
   return (
     <SafeAreaView key={themeKey} style={{ flex: 1, backgroundColor: c.sky }}>
-      <StatusBar style={barStyle} />
+      <StatusBar style={tab === "cap" ? "light" : barStyle} />
       <View style={{ flex: 1 }}>
         {tab === "radar" && <Radar notify={toast.show} />}
         {tab === "cap" && <Cap dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { await unregisterPushToken((path, body) => api(path, body)); try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
+        {tab === "compte" && <Compte dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { await unregisterPushToken((path, body) => api(path, body)); try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
         {tab === "revenus" && <Earnings notify={toast.show} />}
         {tab === "agenda" && <Agenda notify={toast.show} openMission={setMissionId} />}
         {toast.node}
         <SpotPrompt notify={toast.show} />
       </View>
-      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: c.line, paddingVertical: 8 }}>
+      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: "#d8e0e6", paddingTop: 9, paddingBottom: 8 }}>
         {TABS.map((t) => (
-          <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 2 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
-            <Sticker size={38} color={tab === t.key ? c.yel : c.cream} rot={tab === t.key ? -8 : 0}><Slab size={17} color={tab === t.key ? c.ink : c.muted} shadow={null}>{t.glyph}</Slab></Sticker>
-            <Cond size={12} color={tab === t.key ? c.blue : c.muted}>{t.label}</Cond>
+          <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 3 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
+            <View style={{ minWidth: 56, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: tab === t.key ? "#bff4fa" : "transparent", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: tab === t.key ? c.ink : "#64717c", fontSize: 24, fontWeight: "900" }}>{t.glyph}</Text>
+            </View>
+            <Text style={{ color: tab === t.key ? "#067995" : "#596671", fontSize: 12, fontWeight: tab === t.key ? "800" : "600" }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>

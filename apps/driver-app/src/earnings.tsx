@@ -47,7 +47,7 @@ export function Earnings({ notify }: { notify: Notify }) {
           <Card color={c.yel}>
             <Cond size={13}>Net de la période</Cond>
             <Display size={56} color={c.ink} shadow={c.red}>{eurShort(d.totals.netCents)}</Display>
-            <Cond size={12} color={c.muted}>{d.totals.rides} course(s){d.upcomingRides ? ` · à venir : ${eurShort(d.upcomingCents)} (${d.upcomingRides})` : ""}</Cond>
+            <Cond size={12} color={c.ink} style={{ fontWeight: "800" }}>{d.totals.rides} course(s){d.upcomingRides ? ` · à venir : ${eurShort(d.upcomingCents)} (${d.upcomingRides})` : ""}</Cond>
           </Card>
 
           <Card>

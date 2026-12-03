@@ -54,29 +54,96 @@ function Header({ title, right }: { title: string; right?: ReactNode }) {
 /* ------------------------------ CAP (accueil) ------------------------------ */
 export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, onToggleTheme, onChooseTheme }: { goRadar: () => void; onQuit: () => void; notify: Notify; openMission: (id: string) => void; openMessages: () => void; dark: boolean; onToggleTheme: () => void; onChooseTheme: () => void }) {
   const me = useFetch<any>("/driver/me", 15000);
-  const home = useFetch<any>("/driver/home");
+  // Mission en cours : reprise en un geste depuis la carte (sinon elle n'est plus accessible depuis l'accueil).
+  const home = useFetch<any>("/driver/home", 15000);
   const [busy, setBusy] = useState(false);
+  const [showId, setShowId] = useState(false);
+  const [showDl, setShowDl] = useState(false);
+  const deadlines = useFetch<any[]>("/driver/deadlines", 60000);
+  const online = me.data?.availability === "AVAILABLE";
+  const active = me.data?.status === "ACTIVE";
+  async function toggle() {
+    if (!active) return notify(me.data?.status === "SUSPENDED" ? "Votre compte est suspendu : contactez la tour de contrôle" : "Votre compte n'est pas encore validé : envoyez vos documents depuis l'onglet Compte", "bad");
+    setBusy(true);
+    try { await api("/driver/availability", { availability: online ? "SUSPENDED" : "AVAILABLE" }); await me.reload(); notify(online ? "Vous êtes hors ligne" : "Vous êtes en ligne", "ok"); }
+    catch (e: any) { notify(e.message); if (e.code === "IDENTITY_CHECK_REQUIRED") setShowId(true); if (e.code === "DOCUMENTS_EXPIRED") setShowDl(true); } finally { setBusy(false); }
+  }
+  if (me.loading) return <View style={{ flex: 1, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color="#57e3f2" /></View>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.ink }}>
+      <View style={{ minHeight: 116, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "baseline" }} accessibilityLabel="CliCab">
+          <Text style={{ color: c.cream, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cli</Text>
+          <Text style={{ color: "#57e3f2", fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cab</Text>
+        </View>
+        <Pressable
+          testID="driver-availability-toggle"
+          onPress={toggle}
+          // Reste touchable quand le compte n'est pas validé : le chauffeur reçoit l'explication au lieu d'un bouton muet.
+          disabled={busy}
+          accessibilityRole="switch"
+          accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
+          accessibilityHint={active ? undefined : "Compte non validé : affiche la raison"}
+          accessibilityState={{ checked: online, disabled: busy }}
+          style={{ minWidth: 190, minHeight: 58, paddingHorizontal: 20, borderRadius: 30, borderWidth: 2, borderColor: "#57e3f2", backgroundColor: "rgba(255,255,255,.04)", opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center" }}
+        >
+          {busy ? <ActivityIndicator color="#57e3f2" /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: online ? "#39ef75" : "#8a98a6" }} />
+            <Text style={{ color: c.cream, fontSize: 18, fontWeight: "900" }}>{online ? "EN LIGNE" : "HORS LIGNE"}</Text>
+          </View>}
+        </Pressable>
+      </View>
+
+      <View style={{ flex: 1, overflow: "hidden" }}>
+        <DriverHomeMap />
+        <View style={{ position: "absolute", left: 20, right: 20, bottom: 18, minHeight: 62, paddingHorizontal: 18, borderRadius: 22, backgroundColor: "rgba(11,42,74,.92)", flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: online ? "#39ef75" : "#8a98a6", alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ color: c.ink, fontSize: 18, fontWeight: "900" }}>{online ? "✓" : "—"}</Text>
+          </View>
+          <Text style={{ flex: 1, color: c.cream, fontSize: 15, fontWeight: "800" }}>{online ? "Vous recevez les propositions de courses" : "Passez en ligne pour recevoir des courses"}</Text>
+        </View>
+      </View>
+      {home.data?.liveRideId && (
+        <Pressable onPress={() => openMission(home.data.liveRideId)} accessibilityRole="button" accessibilityLabel="Reprendre la mission en cours"
+          style={{ position: "absolute", left: 20, right: 20, top: active ? 130 : 186, padding: 14, borderRadius: 16, backgroundColor: c.red }}>
+          <Text style={{ color: c.cream, fontSize: 15, fontWeight: "900", textAlign: "center" }}>Mission en cours · toucher pour la reprendre →</Text>
+        </Pressable>
+      )}
+      {!active && (
+        <View style={{ position: "absolute", left: 20, right: 20, top: 130, padding: 14, borderRadius: 16, backgroundColor: c.red }}>
+          <Text style={{ color: c.cream, fontSize: 14, fontWeight: "800", textAlign: "center" }}>Compte {me.data?.status === "SUSPENDED" ? "suspendu" : "en cours de validation"}</Text>
+        </View>
+      )}
+      {showDl && <DeadlinesScreen onClose={() => setShowDl(false)} />}
+      {showId && <IdentityScreen notify={notify} onClose={() => setShowId(false)} onChanged={() => me.reload()} />}
+    </View>
+  );
+}
+
+/* ------------------------------ COMPTE ------------------------------ */
+/**
+ * Onglet « Compte » (choix de l'utilisateur) : l'accueil est désormais la carte (proposition Codex, 3 thèmes) ; tout ce que
+ * l'ancien accueil contenait revient ici, pour que rien ne disparaisse : messages, thème, notifications, carnet de route,
+ * versements, préférences, équipements, documents, identité, incident, échéances, objets oubliés, sauveteurs, parrainage,
+ * déconnexion.
+ */
+export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dark, onToggleTheme, onChooseTheme }: { goRadar: () => void; onQuit: () => void; notify: Notify; openMission: (id: string) => void; openMessages: () => void; dark: boolean; onToggleTheme: () => void; onChooseTheme: () => void }) {
+  const me = useFetch<any>("/driver/me", 15000);
+  const home = useFetch<any>("/driver/home");
   const [showId, setShowId] = useState(false);
   const [showDl, setShowDl] = useState(false);
   const [showInc, setShowInc] = useState(false);
   const deadlines = useFetch<any[]>("/driver/deadlines", 60000);
   const identity = useFetch<any>("/driver/identity", 20000);
-  const online = me.data?.availability === "AVAILABLE";
   const active = me.data?.status === "ACTIVE";
-  async function toggle() {
-    if (!active) return notify(me.data?.status === "SUSPENDED" ? "Votre compte est suspendu : contactez la tour de contrôle" : "Votre compte n'est pas encore validé", "bad");
-    setBusy(true);
-    try { await api("/driver/availability", { availability: online ? "SUSPENDED" : "AVAILABLE" }); await me.reload(); notify(online ? "Vous êtes hors ligne" : "Vous êtes en ligne", "ok"); }
-    catch (e: any) { notify(e.message); if (e.code === "IDENTITY_CHECK_REQUIRED") setShowId(true); if (e.code === "DOCUMENTS_EXPIRED") setShowDl(true); } finally { setBusy(false); }
-  }
   if (me.loading) return <ActivityIndicator color={c.onSky} style={{ marginTop: 80 }} />;
   const v = me.data?.vehicles?.[0];
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 22 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { me.reload(); home.reload(); }} tintColor={c.onSky} />}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
-          <Script size={34}>Salut {me.data?.firstName},</Script>
-          <Display size={40} shadow={c.red}>cap sur la journée</Display>
+          <Script size={30}>Bonjour {me.data?.firstName},</Script>
+          <Display size={38} shadow={c.red}>mon compte</Display>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <ThemeToggle dark={dark} onToggle={onToggleTheme} />
@@ -89,31 +156,6 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       </View>
 
       <ThemePickerButton onPress={onChooseTheme} />
-
-      <View style={{ height: 430, marginHorizontal: -20, overflow: "hidden", borderTopWidth: 2, borderBottomWidth: 2, borderColor: c.ink }}>
-        <DriverHomeMap />
-        <View style={{ position: "absolute", top: 14, left: 16, right: 16, flexDirection: "row", justifyContent: "center" }}>
-          <Pressable
-            testID="driver-availability-toggle"
-            onPress={toggle}
-            // Reste touchable quand le compte n'est pas validé : le chauffeur reçoit l'explication au lieu d'un bouton muet.
-            disabled={busy}
-            accessibilityRole="switch"
-            accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
-            accessibilityHint={active ? undefined : "Compte non validé : affiche la raison"}
-            accessibilityState={{ checked: online, disabled: busy }}
-            style={{ minWidth: 190, minHeight: 54, paddingHorizontal: 22, borderRadius: 28, borderWidth: 3, borderColor: c.cream, backgroundColor: online ? "#157347" : c.ink, opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 6, elevation: 7 }}
-          >
-            {busy ? <ActivityIndicator color={c.cream} /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: online ? "#36ef8b" : c.muted }} />
-              <Text style={{ color: c.cream, fontSize: 17, fontWeight: "900" }}>{online ? "EN LIGNE" : "HORS LIGNE"}</Text>
-            </View>}
-          </Pressable>
-        </View>
-        <View style={{ position: "absolute", left: 16, bottom: 16, maxWidth: "72%", paddingHorizontal: 13, paddingVertical: 9, borderRadius: 14, backgroundColor: "rgba(11,42,74,.88)" }}>
-          <Text style={{ color: c.cream, fontSize: 12, fontWeight: "700" }}>{online ? "Vous recevez les propositions de courses" : "Passez en ligne pour recevoir des courses"}</Text>
-        </View>
-      </View>
 
       <PushCard />
 
@@ -361,7 +403,7 @@ export function Radar({ notify }: { notify: Notify }) {
           : <DayHeader title={section.title} count={section.data.length} unit="mission" />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", marginTop: 50, gap: 12 }}>
-            <Sticker size={150} color={c.cream} rot={-5}><Script size={30} color={c.blue}>Calme plat</Script><Cond size={12}>Rien à l'horizon</Cond></Sticker>
+            <Sticker size={150} color={c.cream} rot={-5}><Script size={24} color={c.blue} style={{ textAlign: "center", paddingHorizontal: 12 }}>Calme plat</Script><Cond size={11} style={{ textAlign: "center" }}>Rien à l'horizon</Cond></Sticker>
             <Cond size={13} color={c.onSky}>{open.error || "Les courses en attente d'un chauffeur apparaissent ici."}</Cond>
           </View>
         }
