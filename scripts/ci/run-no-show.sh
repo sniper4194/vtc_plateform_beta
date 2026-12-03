@@ -26,7 +26,8 @@ if (( maestro_status == 0 )); then
   adb shell wm density reset || true
   # Les artefacts GitHub sont servis par des serveurs de stockage qui changent d'un passage à l'autre (inaccessibles
   # depuis la session de développement) : les captures du site sont aussi écrites dans le journal, en base64.
-  for f in site-*.png; do
+  # Maestro range les captures selon sa version (dossier courant ou dossier du parcours) : on les cherche partout.
+  for f in $(find . -maxdepth 5 -name 'site-*.png' -not -path './node_modules/*' 2>/dev/null); do
     [ -s "$f" ] || continue
     echo "BEGIN-CAPTURE $f"; base64 -w 100 "$f"; echo "END-CAPTURE $f"
   done

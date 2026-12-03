@@ -1,5 +1,6 @@
 # Captures réelles de l'accueil (carte) dans les 3 thèmes, pour le site hopcab.fr.
 # Lancé après le parcours no-show : le chauffeur est déjà connecté (session conservée).
+# Étapes écrites en entier (sans sous-parcours) : les variables passées à un sous-parcours n'étaient pas remplacées.
 appId: com.hopcab.driver
 ---
 - launchApp:
@@ -7,18 +8,42 @@ appId: com.hopcab.driver
 - extendedWaitUntil:
     visible: "(?i)(en ligne|hors ligne)"
     timeout: 30000
-- runFlow:
-    file: theme-capture.yaml
-    env:
-      THEME: Signature
-      NAME: site-signature
-- runFlow:
-    file: theme-capture.yaml
-    env:
-      THEME: Prestige
-      NAME: site-prestige
-- runFlow:
-    file: theme-capture.yaml
-    env:
-      THEME: Classique
-      NAME: site-classique
+- tapOn: "Compte"
+- scrollUntilVisible:
+    element: "Changer de thème"
+    direction: DOWN
+- tapOn: "Changer de thème"
+- tapOn: "Signature"
+- waitForAnimationToEnd
+- tapOn: "Accueil"
+# Laisse le temps aux tuiles OpenStreetMap de s'afficher.
+- extendedWaitUntil:
+    notVisible: "(?i)xxxxxxxx-jamais-affiche"
+    timeout: 10000
+- takeScreenshot: site-signature
+- tapOn: "Compte"
+- scrollUntilVisible:
+    element: "Changer de thème"
+    direction: DOWN
+- tapOn: "Changer de thème"
+- tapOn: "Prestige"
+- waitForAnimationToEnd
+- tapOn: "Accueil"
+# Laisse le temps aux tuiles OpenStreetMap de s'afficher.
+- extendedWaitUntil:
+    notVisible: "(?i)xxxxxxxx-jamais-affiche"
+    timeout: 10000
+- takeScreenshot: site-prestige
+- tapOn: "Compte"
+- scrollUntilVisible:
+    element: "Changer de thème"
+    direction: DOWN
+- tapOn: "Changer de thème"
+- tapOn: "Classique"
+- waitForAnimationToEnd
+- tapOn: "Accueil"
+# Laisse le temps aux tuiles OpenStreetMap de s'afficher.
+- extendedWaitUntil:
+    notVisible: "(?i)xxxxxxxx-jamais-affiche"
+    timeout: 10000
+- takeScreenshot: site-classique
