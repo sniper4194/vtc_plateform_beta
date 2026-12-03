@@ -1,0 +1,24 @@
+# Captures réelles de l'accueil (carte) dans les 3 thèmes, pour le site clicab.fr.
+# Lancé après le parcours no-show : le chauffeur est déjà connecté (session conservée).
+appId: com.clicab.driver
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "(?i)(en ligne|hors ligne)"
+    timeout: 30000
+- runFlow:
+    file: theme-capture.yaml
+    env:
+      THEME: Signature
+      NAME: site-signature
+- runFlow:
+    file: theme-capture.yaml
+    env:
+      THEME: Prestige
+      NAME: site-prestige
+- runFlow:
+    file: theme-capture.yaml
+    env:
+      THEME: Classique
+      NAME: site-classique

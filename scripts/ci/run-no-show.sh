@@ -15,6 +15,8 @@ if (( maestro_status == 0 )); then
   sleep 10
   adb exec-out screencap -p > chauffeur-accueil-reel.png
   test -s chauffeur-accueil-reel.png
+  # Captures de l'accueil dans les 3 thèmes pour le site (facultatif : n'échoue jamais le parcours).
+  maestro test --debug-output maestro-themes apps/driver-app/e2e/themes.yaml || echo "::warning::Captures des thèmes non prises"
 fi
 
 sleep 8
