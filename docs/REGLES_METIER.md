@@ -1,4 +1,4 @@
-# Règles métier CliCab
+# Règles métier HopCab
 
 ## Existant
 

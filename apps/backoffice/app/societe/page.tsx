@@ -27,7 +27,7 @@ function Login({ onOk, picker }: { onOk: () => void; picker: ReactNode }) {
   }
   return (
     <main className="regulator-login">
-      <div className="brand">CliCab<small>espace société</small></div>
+      <div className="brand">HopCab<small>espace société</small></div>
       <form className="card" onSubmit={submit}>
         <div className="cond muted">Clé d'accès de votre société</div>
         <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="cmp_…" style={{ width: "100%", margin: "8px 0" }} autoFocus />
@@ -175,7 +175,7 @@ function useClassPreview(f: { make: string; model: string; seats: string; fuel: 
       capi<any>("/company/vehicle-class/preview", { make: f.make, model: f.model, seats: Number(f.seats) || 4, fuel: f.fuel || null, firstRegistrationAt: f.firstRegistrationAt || null, category: f.category || null })
         .then((r) => setText(r.status === "AUTO"
           ? `Classe proposée : ${r.category}${r.label ? ` (gamme ${r.code} ${r.label})` : ""}${r.cdgPriceEuros ? ` · forfait CDG ↔ Paris ${r.cdgPriceEuros} €` : ""}.`
-          : `À classer par CliCab : ${r.reasons.join(" ; ")}. Le véhicule ne recevra pas de course avant la décision.`))
+          : `À classer par HopCab : ${r.reasons.join(" ; ")}. Le véhicule ne recevra pas de course avant la décision.`))
         .catch(() => setText(""));
     }, 400);
     return () => clearTimeout(id);
@@ -217,7 +217,7 @@ function Vehicles() {
           <div className="card" key={v.id}>
             <b style={{ fontFamily: "var(--slab)", fontWeight: 400, fontSize: 18 }}>{v.plate}</b>
             <div>{v.make} {v.model}</div>
-            <div className="chips">{v.classStatus !== "REVIEW" && <span className="chip blue">{v.category}</span>}{v.classStatus === "REVIEW" ? <span className="chip yel" title={(v.classReasons ?? []).join(" · ")}>à classer par CliCab</span> : v.classStatus === "AUTO" ? <span className="chip">classe auto{v.classCode ? ` · ${v.classCode}` : ""}</span> : null}<span className="chip">{v.seats} places</span><span className="chip">{v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : "non affecté"}</span></div>
+            <div className="chips">{v.classStatus !== "REVIEW" && <span className="chip blue">{v.category}</span>}{v.classStatus === "REVIEW" ? <span className="chip yel" title={(v.classReasons ?? []).join(" · ")}>à classer par HopCab</span> : v.classStatus === "AUTO" ? <span className="chip">classe auto{v.classCode ? ` · ${v.classCode}` : ""}</span> : null}<span className="chip">{v.seats} places</span><span className="chip">{v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : "non affecté"}</span></div>
           </div>
         ))}
       </div>
@@ -332,8 +332,8 @@ const shortDay = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZo
 const lastIncl = (d: string) => shortDay(new Date(new Date(d).getTime() - 1).toISOString());
 
 /**
- * Recette de la semaine : la société reçoit UN versement pour tous ses chauffeurs, et la facture que CliCab établit en son
- * nom (autofacturation, mandat signé). Elle ouvre ici son compte de versement chez le prestataire choisi par CliCab.
+ * Recette de la semaine : la société reçoit UN versement pour tous ses chauffeurs, et la facture que HopCab établit en son
+ * nom (autofacturation, mandat signé). Elle ouvre ici son compte de versement chez le prestataire choisi par HopCab.
  */
 function WeeklyPayouts() {
   const st = useLoad<any>("/company/payouts", 30000);
@@ -359,12 +359,12 @@ function WeeklyPayouts() {
   return (
     <div className="card" data-testid="company-weekly">
       <h3>Versements de la semaine et factures</h3>
-      <p className="muted" style={{ marginTop: 0 }}>Chaque semaine, CliCab verse à la société les courses de tous ses chauffeurs (moins pénalités et part CliCab des courses payées à bord) et établit la facture en votre nom, selon le mandat d'autofacturation signé. Vous rémunérez ensuite vos chauffeurs.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Chaque semaine, HopCab verse à la société les courses de tous ses chauffeurs (moins pénalités et part HopCab des courses payées à bord) et établit la facture en votre nom, selon le mandat d'autofacturation signé. Vous rémunérez ensuite vos chauffeurs.</p>
       {err && <div className="card redbg">{err}</div>}
       <div className="row" style={{ gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div style={{ minWidth: 260 }}>
           <b>Coordonnées de facturation</b>
-          <div className="muted" style={{ fontSize: 13 }}>{d.billing.email ?? "e-mail à renseigner"}<br />{addr ? `${addr.line1}, ${addr.postalCode} ${addr.city}` : "adresse à renseigner"}<br />SIRET {d.billing.siret ?? "à fournir à CliCab"} · mandat {d.billing.mandateAt ? `signé le ${shortDay(d.billing.mandateAt)}` : "non enregistré"}</div>
+          <div className="muted" style={{ fontSize: 13 }}>{d.billing.email ?? "e-mail à renseigner"}<br />{addr ? `${addr.line1}, ${addr.postalCode} ${addr.city}` : "adresse à renseigner"}<br />SIRET {d.billing.siret ?? "à fournir à HopCab"} · mandat {d.billing.mandateAt ? `signé le ${shortDay(d.billing.mandateAt)}` : "non enregistré"}</div>
           {!bill ? <button className="btn" style={{ marginTop: 6 }} onClick={() => setBill({ email: d.billing.email ?? "", line1: addr?.line1 ?? "", postalCode: addr?.postalCode ?? "", city: addr?.city ?? "" })}>Modifier</button> : (
             <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
               <input placeholder="E-mail de facturation" value={bill.email} onChange={(e) => setBill({ ...bill, email: e.target.value })} />
@@ -379,7 +379,7 @@ function WeeklyPayouts() {
         </div>
         <div style={{ minWidth: 260, flex: 1 }}>
           <b>Compte de versement</b>
-          {d.provider === "none" ? <div className="muted" style={{ fontSize: 13 }}>Versements par virement bancaire fait par CliCab (pas encore de prestataire de paiement).</div>
+          {d.provider === "none" ? <div className="muted" style={{ fontSize: 13 }}>Versements par virement bancaire fait par HopCab (pas encore de prestataire de paiement).</div>
             : d.status === "ACTIVE" ? <div><span className="chip ok">✓ Vérifié chez {label}</span></div> : (
               <div style={{ fontSize: 13 }}>
                 <div className="muted">{d.status === "NONE" ? `Ouvrez le compte de la société chez ${label} : SIRET, dirigeant et IBAN sont vérifiés directement chez ${label}.` : `Vérification ${label} en cours : terminez-la sur leur page si ce n'est pas fait.`}</div>
@@ -391,7 +391,7 @@ function WeeklyPayouts() {
                     <div className="row" style={{ gap: 6 }}><input placeholder="Naissance AAAA-MM-JJ" value={mp.birthday} onChange={(e) => setMp({ ...mp, birthday: e.target.value })} /><input placeholder="Nationalité" maxLength={2} value={mp.nationality} onChange={(e) => setMp({ ...mp, nationality: e.target.value.toUpperCase() })} style={{ width: 90 }} /><input placeholder="Résidence" maxLength={2} value={mp.countryOfResidence} onChange={(e) => setMp({ ...mp, countryOfResidence: e.target.value.toUpperCase() })} style={{ width: 90 }} /></div>
                     <input placeholder="IBAN de la société" value={mp.iban} onChange={(e) => setMp({ ...mp, iban: e.target.value })} />
                     <label style={{ fontSize: 13 }}><input type="checkbox" checked={mp.terms} onChange={(e) => setMp({ ...mp, terms: e.target.checked })} /> La société accepte les conditions de Mangopay</label>
-                    <span className="muted">Ces informations sont transmises à Mangopay, CliCab ne les conserve pas.</span>
+                    <span className="muted">Ces informations sont transmises à Mangopay, HopCab ne les conserve pas.</span>
                   </div>
                 )}
                 <button className="btn primary" style={{ marginTop: 6 }} disabled={busy || !d.billing.email || (d.needsDetails && !(mp.terms && addr && /^\d{4}-\d{2}-\d{2}$/.test(mp.birthday) && mp.iban.trim().length >= 15))} onClick={onboard}>{d.status === "NONE" ? "Ouvrir le compte de versement" : "Continuer la vérification"}</button>
@@ -407,7 +407,7 @@ function WeeklyPayouts() {
             <td style={{ fontSize: 13 }}>{(p.statement?.drivers ?? []).map((x: any) => <div key={x.driverId}>{x.name} : {eur(x.amountCents)} ({x.rides} course(s))</div>)}</td></tr>
         ))}{!d.payouts.length && <tr><td colSpan={4} className="muted">Aucun versement pour l'instant.</td></tr>}</tbody>
       </table>
-      <h3 style={{ marginTop: 16 }}>Factures établies par CliCab en votre nom</h3>
+      <h3 style={{ marginTop: 16 }}>Factures établies par HopCab en votre nom</h3>
       <table>
         <thead><tr><th>Numéro</th><th>Envoyée le</th><th>Montant</th><th></th></tr></thead>
         <tbody>{d.invoices.map((i: any) => (
@@ -471,12 +471,12 @@ export default function CompanyPortal() {
   if (!ready) return null;
   const picker = <ThemePicker theme={theme} onTheme={changeTheme} label="Thème de l'espace société" />;
   if (!authed) return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={() => setAuthed(true)} picker={picker} /></div>;
-  // Mise en commun entre sociétés : figée pendant le recentrage CliCab Trip (le serveur la refuse aussi).
+  // Mise en commun entre sociétés : figée pendant le recentrage HopCab Trip (le serveur la refuse aussi).
   const tabs: [Tab, string][] = [["perf", "Performance"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ...(services.MARKETPLACE ? [["pool", "Mise en commun"] as [Tab, string]] : []), ["payments", "Paiements"]];
   return (
     <div className="regulator" data-theme={theme}>
       <header>
-        <div className="brand">CliCab<small>{me.data?.name ?? "espace société"}</small></div>
+        <div className="brand">HopCab<small>{me.data?.name ?? "espace société"}</small></div>
         <nav>{tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>
         <span style={{ marginLeft: "auto" }}>{picker}</span>
         <button className="btn" onClick={() => { clearCompanyKey(); setAuthed(false); }}>Quitter</button>

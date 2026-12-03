@@ -39,7 +39,7 @@ export class DriverAuthService {
   this.limit(ip);const phone=normalizePhone(phoneRaw);if(!phone)throw invalid();
   const driver=await this.db.driver.findUnique({where:{phone},select:{id:true,authCredential:true}});
   if(!driver||driver.authCredential?.passwordHash)throw invalid();
-  if(password.includes(phone.slice(-9))||password.toLowerCase().includes("clicab"))throw new HttpException("Choisissez une phrase secrète différente du numéro et de CliCab",422);
+  if(password.includes(phone.slice(-9))||password.toLowerCase().includes("hopcab"))throw new HttpException("Choisissez une phrase secrète différente du numéro et de HopCab",422);
   const hash=await this.expensive(()=>hashDriverPassword(password));
   const id=await this.otp.verify(phone,code,ip);if(id!==driver.id)throw invalid();
   return this.db.$transaction(async tx=>{

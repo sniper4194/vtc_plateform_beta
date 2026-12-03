@@ -107,18 +107,18 @@ describe("équipements : sous-titres", () => {
 
 describe("couleur de la gamme", () => {
   it("mêmes couleurs que la tour ; rien sans gamme", () => {
-    expect(rangeColor("CliCab Care")).toBe("#1a66c2");
-    expect(rangeColor("CliCab Dépannage")).toBe("#dc2626");
+    expect(rangeColor("HopCab Care")).toBe("#1a66c2");
+    expect(rangeColor("HopCab Dépannage")).toBe("#dc2626");
     expect(rangeColor(null)).toBeNull();
   });
 });
 
-describe("CliCab Women", () => {
+describe("HopCab Women", () => {
   it("ligne « conductrice » : à déclarer, en attente, validée ; pas un équipement du véhicule", () => {
     expect(womenHint(null)).toMatch(/Validation par la tour/);
     expect(womenHint({ womanDeclared: true })).toBe("En attente de validation par la tour de contrôle");
     expect(womenHint({ womanDeclared: true, womanVerified: true })).toMatch(/^Validée/);
     expect(VEHICLE_NEED_KEYS).not.toContain("WOMEN_DRIVER");
-    expect(NEED_LABEL.WOMEN_DRIVER).toMatch(/CliCab Women/);
+    expect(NEED_LABEL.WOMEN_DRIVER).toMatch(/HopCab Women/);
   });
 });

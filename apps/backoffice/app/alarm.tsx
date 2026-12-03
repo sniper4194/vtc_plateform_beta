@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 export const alarmKeys = (alerts: { reason: string; rideId: string }[]) =>
   alerts.filter((a) => a.reason === "NO_DRIVER" || a.reason === "AT_RISK" || a.reason === "FLIGHT_CANCELLED" || a.reason === "URGENT_INCIDENT").map((a) => `${a.reason}:${a.rideId}`);
 
-const KEY = "clicab_alarme_coupee";
+const KEY = "hopcab_alarme_coupee";
 
 /**
  * Alarme de la tour de contrôle : sonne quand une nouvelle course est en souffrance (ou un vol annulé). Une alerte ne sonne qu'une fois ;

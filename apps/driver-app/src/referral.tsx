@@ -12,7 +12,7 @@ type Notify = (text: string, tone?: "ok" | "bad") => void;
 export function ReferralCard({ notify }: { notify: Notify }) {
   const q = useFetch<any>("/driver/referral", 60000);
   const [busy, setBusy] = useState(false);
-  // Recentrage CliCab Trip : parrainage figé (le serveur refuse aussi la création de code).
+  // Recentrage HopCab Trip : parrainage figé (le serveur refuse aussi la création de code).
   const services = useFetch<Record<string, boolean>>("/public/services", 300000);
   const d = q.data;
   if (!services.data?.LOYALTY) return null;
@@ -23,14 +23,14 @@ export function ReferralCard({ notify }: { notify: Notify }) {
     catch (e) { notify(e instanceof ApiError ? e.message : "Réseau indisponible"); }
     finally { setBusy(false); q.reload(); }
   }
-  const share = (code: string) => Share.share({ message: `Je vous recommande pour rouler avec CliCab. Votre code de parrainage : ${code}` }).catch(() => {});
+  const share = (code: string) => Share.share({ message: `Je vous recommande pour rouler avec HopCab. Votre code de parrainage : ${code}` }).catch(() => {});
   return (
     <Card>
       <Slab size={17} color={c.ink} shadow={null}>Parrainage</Slab>
       <Cond size={12} color={c.muted}>Vous recommandez un chauffeur que vous connaissez : vous restez son référent. Un code sert une seule fois.</Cond>
       {d.reward && (
         <Cond size={12} color={c.ink} style={{ marginTop: 6 }}>
-          Prime : {eurShort(d.reward.amountCents)} pour chacune des {d.reward.rides} premières courses terminées de votre filleul, payée par CliCab sur sa commission (rien n'est retenu au filleul). Reçu à ce jour : {eurShort(d.reward.earnedCents)}.
+          Prime : {eurShort(d.reward.amountCents)} pour chacune des {d.reward.rides} premières courses terminées de votre filleul, payée par HopCab sur sa commission (rien n'est retenu au filleul). Reçu à ce jour : {eurShort(d.reward.earnedCents)}.
         </Cond>
       )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>

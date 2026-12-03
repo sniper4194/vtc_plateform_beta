@@ -6,13 +6,13 @@ export const WELCOME_LANGS = ["en", "es", "de", "it", "pt", "nl"] as const;
 type Lang = (typeof WELCOME_LANGS)[number] | "fr";
 
 const T: Record<Lang, { name: string; lines: (p: { name: string; minutes: number }) => string[] }> = {
-  fr: { name: "Français", lines: ({ name, minutes }) => [`Bonjour ${name}, bienvenue !`, "Je vous accompagne aujourd'hui avec CliCab.", `Le trajet dure environ ${minutes} minutes.`, "Je m'occupe de vos bagages."] },
-  en: { name: "English", lines: ({ name, minutes }) => [`Hello ${name}, welcome!`, "I'll be your CliCab driver today.", `The ride takes about ${minutes} minutes.`, "Let me take care of your luggage."] },
-  es: { name: "Español", lines: ({ name, minutes }) => [`¡Hola, ${name}! Le damos la bienvenida.`, "Hoy viaja conmigo, con CliCab.", `El trayecto dura unos ${minutes} minutos.`, "Yo me encargo de su equipaje."] },
-  de: { name: "Deutsch", lines: ({ name, minutes }) => [`Hallo ${name}, herzlich willkommen!`, "Ich fahre Sie heute mit CliCab.", `Die Fahrt dauert etwa ${minutes} Minuten.`, "Ich kümmere mich um Ihr Gepäck."] },
-  it: { name: "Italiano", lines: ({ name, minutes }) => [`Buongiorno ${name}, le diamo il benvenuto!`, "Oggi viaggia con me, con CliCab.", `Il tragitto dura circa ${minutes} minuti.`, "Mi occupo io dei suoi bagagli."] },
-  pt: { name: "Português", lines: ({ name, minutes }) => [`Olá ${name}, damos-lhe as boas-vindas!`, "Hoje viaja comigo, com a CliCab.", `A viagem dura cerca de ${minutes} minutos.`, "Eu trato da sua bagagem."] },
-  nl: { name: "Nederlands", lines: ({ name, minutes }) => [`Hallo ${name}, welkom!`, "Ik ben vandaag uw chauffeur van CliCab.", `De rit duurt ongeveer ${minutes} minuten.`, "Ik zorg voor uw bagage."] },
+  fr: { name: "Français", lines: ({ name, minutes }) => [`Bonjour ${name}, bienvenue !`, "Je vous accompagne aujourd'hui avec HopCab.", `Le trajet dure environ ${minutes} minutes.`, "Je m'occupe de vos bagages."] },
+  en: { name: "English", lines: ({ name, minutes }) => [`Hello ${name}, welcome!`, "I'll be your HopCab driver today.", `The ride takes about ${minutes} minutes.`, "Let me take care of your luggage."] },
+  es: { name: "Español", lines: ({ name, minutes }) => [`¡Hola, ${name}! Le damos la bienvenida.`, "Hoy viaja conmigo, con HopCab.", `El trayecto dura unos ${minutes} minutos.`, "Yo me encargo de su equipaje."] },
+  de: { name: "Deutsch", lines: ({ name, minutes }) => [`Hallo ${name}, herzlich willkommen!`, "Ich fahre Sie heute mit HopCab.", `Die Fahrt dauert etwa ${minutes} Minuten.`, "Ich kümmere mich um Ihr Gepäck."] },
+  it: { name: "Italiano", lines: ({ name, minutes }) => [`Buongiorno ${name}, le diamo il benvenuto!`, "Oggi viaggia con me, con HopCab.", `Il tragitto dura circa ${minutes} minuti.`, "Mi occupo io dei suoi bagagli."] },
+  pt: { name: "Português", lines: ({ name, minutes }) => [`Olá ${name}, damos-lhe as boas-vindas!`, "Hoje viaja comigo, com a HopCab.", `A viagem dura cerca de ${minutes} minutos.`, "Eu trato da sua bagagem."] },
+  nl: { name: "Nederlands", lines: ({ name, minutes }) => [`Hallo ${name}, welkom!`, "Ik ben vandaag uw chauffeur van HopCab.", `De rit duurt ongeveer ${minutes} minuten.`, "Ik zorg voor uw bagage."] },
 };
 
 /** Langue de la carte : celle du voyageur si elle est prise en charge, l'anglais sinon. Code « pt-BR » → « pt ». */

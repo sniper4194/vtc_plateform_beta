@@ -81,7 +81,7 @@ enum PayoutStatus {
   SENT
   PAID
   FAILED
-  /// Solde négatif (le chauffeur doit à CliCab) : reporté sur la semaine suivante, rien n'est prélevé.
+  /// Solde négatif (le chauffeur doit à HopCab) : reporté sur la semaine suivante, rien n'est prélevé.
   CARRIED
   /// Pas de prestataire actif : à virer à la main puis marquer payé.
   MANUAL
@@ -95,12 +95,12 @@ enum PaymentMode {
 model Partner {
   id               String            @id @default(uuid())
   name             String
-  /// Gamme CliCab (Hôtel, Dépannage, Association, Care) : étiquette et couleur au tableau du dispatcheur ; null = autre donneur d'ordre.
+  /// Gamme HopCab (Hôtel, Dépannage, Association, Care) : étiquette et couleur au tableau du dispatcheur ; null = autre donneur d'ordre.
   range            PartnerRange?
   /// Canal (doc 02/03 du porteur de projet) : B2C = commission fixe (B2C_COMMISSION_PERCENT, 20 %), sans échelle de prix ;
   /// B2B = conditions du contrat en vigueur (PartnerContract), sinon commission et multiplicateur du partenaire.
   channel          SalesChannel      @default(B2B)
-  /// CliCab Trip (choix de l'utilisateur, courses Booking.com) : le chauffeur voit « CliCab Trip » au lieu du nom du donneur
+  /// HopCab Trip (choix de l'utilisateur, courses Booking.com) : le chauffeur voit « HopCab Trip » au lieu du nom du donneur
   /// d'ordre, et ces courses sont réservées aux voitures haut de gamme (TRIP_CATEGORIES ; Green surclassée en Berline).
   trip             Boolean           @default(false)
   contracts        PartnerContract[]
@@ -110,7 +110,7 @@ model Partner {
   webhookUrl       String?
   webhookSecret    String?
   notifyPassenger  Boolean           @default(true) // envoyer au voyageur le lien de suivi par SMS et e-mail (désactiver si le partenaire s'en charge)
-  /// Page de réservation clé en main hébergée par CliCab (pour les partenaires sans développeur) : /reserver/{hostedSlug}
+  /// Page de réservation clé en main hébergée par HopCab (pour les partenaires sans développeur) : /reserver/{hostedSlug}
   hostedEnabled    Boolean           @default(false)
   hostedSlug       String?           @unique
   hostedPlaceLabel String?
@@ -126,7 +126,7 @@ model Partner {
   quotes           Quote[]
   rideImports      RideImport[]
   importedRides    ImportedRide[]
-  /// Correspondance mémorisée « colonne du fichier CSV → champ CliCab » pour l'import de courses de ce donneur d'ordre
+  /// Correspondance mémorisée « colonne du fichier CSV → champ HopCab » pour l'import de courses de ce donneur d'ordre
   csvMapping       Json?
   deliveries       WebhookDelivery[]
   crmAccount       CrmAccount?
@@ -174,7 +174,7 @@ model Company {
 }
 
 model Driver {
-  /// CliCab Women : la conductrice se déclare dans l'application ; courses « conductrice demandée » seulement après validation par la tour.
+  /// HopCab Women : la conductrice se déclare dans l'application ; courses « conductrice demandée » seulement après validation par la tour.
   womanDeclaredAt    DateTime?
   womanVerifiedAt    DateTime?
   womanVerifiedBy    String?
@@ -355,7 +355,7 @@ model Booking {
 model Ride {
   /// Besoins particuliers du voyageur (voir NEEDS) : seuls les véhicules équipés reçoivent la mission
   needs                    String[]           @default([])
-  /// Paiement à bord par carte : le voyageur règle le chauffeur (terminal de paiement) ; CliCab retient sa commission sur le chiffre d'affaires du chauffeur.
+  /// Paiement à bord par carte : le voyageur règle le chauffeur (terminal de paiement) ; HopCab retient sa commission sur le chiffre d'affaires du chauffeur.
   payOnBoard               Boolean            @default(false)
   /// Fin d'une course payée à bord : le chauffeur confirme l'encaissement (PAID) ou signale un problème (ISSUE, alerte à la tour).
   onBoardPayment           OnBoardPayment?
@@ -398,9 +398,9 @@ model Ride {
   flatRateId               String?
   /// Canal et conditions appliqués au devis, conservés pour la course (trace des montants acceptés et du contrat).
   channel                  SalesChannel       @default(B2B)
-  /// Course CliCab Trip (copie de Partner.trip à la réservation).
+  /// Course HopCab Trip (copie de Partner.trip à la réservation).
   trip                     Boolean            @default(false)
-  /// CliCab Shield : le chauffeur attribué a vu sa mission (prise lui-même, ou affichée dans son Agenda). Null = pas encore.
+  /// HopCab Shield : le chauffeur attribué a vu sa mission (prise lui-même, ou affichée dans son Agenda). Null = pas encore.
   driverAckAt              DateTime?
   /// Partage de position pendant l'approche et le trajet (évaluation) : compteurs seulement, jamais les coordonnées.
   positionTrack            Json?
@@ -450,7 +450,7 @@ model ExternalCover {
   ride             Ride     @relation(fields: [rideId], references: [id])
   provider         String
   costCents        Int
-  /// Ce que la course aurait payé au chauffeur CliCab : base du surcoût.
+  /// Ce que la course aurait payé au chauffeur HopCab : base du surcoût.
   originalNetCents Int
   surchargeCents   Int
   faultDriverId    String?
@@ -484,7 +484,7 @@ model DispatchOffer {
   driver    Driver      @relation(fields: [driverId], references: [id])
   status    OfferStatus @default(PENDING)
   expiresAt DateTime
-  /// CliCab Shield : accusé de réception, l'offre s'est affichée dans le Radar du chauffeur.
+  /// HopCab Shield : accusé de réception, l'offre s'est affichée dans le Radar du chauffeur.
   seenAt    DateTime?
   createdAt DateTime    @default(now())
 
@@ -566,7 +566,7 @@ model DriverPaymentAccount {
   @@unique([companyId, provider])
 }
 
-/// Facture établie par CliCab AU NOM de la société ou du chauffeur indépendant (autofacturation, choix de l'utilisateur) :
+/// Facture établie par HopCab AU NOM de la société ou du chauffeur indépendant (autofacturation, choix de l'utilisateur) :
 /// prestations de transport de la semaine. Exige le mandat signé du fournisseur et l'ouverture (SELF_BILLING_ENABLED) après
 /// accord de l'expert-comptable. Numéro dans une série propre à chaque fournisseur.
 model SelfBillingInvoice {
@@ -1497,7 +1497,7 @@ model PartnerContract {
   @@index([partnerId, validFrom])
 }
 
-/// CliCab Intent (document 04) : préférences déclarées volontairement par le chauffeur, effaçables. Elles mettent en avant
+/// HopCab Intent (document 04) : préférences déclarées volontairement par le chauffeur, effaçables. Elles mettent en avant
 /// des courses dans son Radar ; elles ne filtrent rien, ne changent pas le dispatch et ne servent jamais à sanctionner.
 model DriverIntent {
   driverId         String   @id

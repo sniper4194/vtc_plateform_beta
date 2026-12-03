@@ -10,7 +10,7 @@ import { ProviderError, type AccountRef, type AccountStatus, type CompanyIdentit
  *    authentification) ; POST /wallets (Owners, Currency, Description) ; POST /users/{id}/bankaccounts/iban (OwnerName,
  *    OwnerAddress = adresse du siège de la plateforme, IBAN) ; vérification d'identité hébergée :
  *    POST /users/{id}/identity-verifications (ReturnUrl, SessionLanguage) → HostedUrl ; compte prêt : KYCLevel REGULAR ;
- *  - versement : POST /transfers (portefeuille CliCab → portefeuille du chauffeur ; ScaContext exigé quand le débité est OWNER :
+ *  - versement : POST /transfers (portefeuille HopCab → portefeuille du chauffeur ; ScaContext exigé quand le débité est OWNER :
  *    USER_NOT_PRESENT seulement avec l'accord de Mangopay) puis POST /payouts/bankwire (AuthorId, DebitedWalletId,
  *    BankAccountId, DebitedFunds, Fees, BankWireRef) ; en-tête Idempotency-Key ;
  *  - paiement par carte : POST /payins/card/web (AuthorId, DebitedFunds, Fees, CreditedWalletId, ReturnURL, CardType, Culture)
@@ -85,9 +85,9 @@ export class MangopayProvider implements PaymentProvider {
       const user = await this.call<{ Id: string; PendingUserAction?: { RedirectUrl?: string } | null }>("POST", "/sca/users/natural", {
         FirstName: d.firstName, LastName: d.lastName, Email: d.email, UserCategory: "OWNER", TermsAndConditionsAccepted: true,
         Birthday: Math.floor(Date.parse(`${m.birthday}T00:00:00Z`) / 1000), Nationality: m.nationality, CountryOfResidence: m.countryOfResidence,
-        ScaContext: "USER_PRESENT", Tag: `clicab-driver-${d.id}`,
+        ScaContext: "USER_PRESENT", Tag: `hopcab-driver-${d.id}`,
       }, `mp-user-${d.id}`);
-      const wallet = await this.call<{ Id: string }>("POST", "/wallets", { Owners: [user.Id], Currency: "EUR", Description: "Versements CliCab", Tag: `clicab-driver-${d.id}` }, `mp-wallet-${d.id}`);
+      const wallet = await this.call<{ Id: string }>("POST", "/wallets", { Owners: [user.Id], Currency: "EUR", Description: "Versements HopCab", Tag: `hopcab-driver-${d.id}` }, `mp-wallet-${d.id}`);
       const bank = await this.call<{ Id: string }>("POST", `/users/${encodeURIComponent(user.Id)}/bankaccounts/iban`, {
         OwnerName: `${d.firstName} ${d.lastName}`, OwnerAddress: this.hq(), IBAN: m.iban.replace(/\s+/g, "").toUpperCase(),
       }, `mp-bank-${d.id}`);
@@ -124,9 +124,9 @@ export class MangopayProvider implements PaymentProvider {
           FirstName: m.representative.firstName, LastName: m.representative.lastName, Email: m.representative.email,
           Birthday: Math.floor(Date.parse(`${m.representative.birthday}T00:00:00Z`) / 1000), Nationality: m.representative.nationality, CountryOfResidence: m.representative.countryOfResidence,
         },
-        UserCategory: "OWNER", TermsAndConditionsAccepted: true, ScaContext: "USER_PRESENT", Tag: `clicab-company-${c.id}`,
+        UserCategory: "OWNER", TermsAndConditionsAccepted: true, ScaContext: "USER_PRESENT", Tag: `hopcab-company-${c.id}`,
       }, `mp-company-${c.id}`);
-      const wallet = await this.call<{ Id: string }>("POST", "/wallets", { Owners: [user.Id], Currency: "EUR", Description: "Versements CliCab", Tag: `clicab-company-${c.id}` }, `mp-cwallet-${c.id}`);
+      const wallet = await this.call<{ Id: string }>("POST", "/wallets", { Owners: [user.Id], Currency: "EUR", Description: "Versements HopCab", Tag: `hopcab-company-${c.id}` }, `mp-cwallet-${c.id}`);
       const bank = await this.call<{ Id: string }>("POST", `/users/${encodeURIComponent(user.Id)}/bankaccounts/iban`, { OwnerName: c.name, OwnerAddress: this.hq(), IBAN: m.iban.replace(/\s+/g, "").toUpperCase() }, `mp-cbank-${c.id}`);
       account = { accountId: user.Id, extra: { walletId: wallet.Id, bankAccountId: bank.Id } };
       const r = user.PendingUserAction?.RedirectUrl;
@@ -151,13 +151,13 @@ export class MangopayProvider implements PaymentProvider {
     const funds = { Currency: "EUR", Amount: i.amountCents }, fees = { Currency: "EUR", Amount: 0 };
     const t = await this.call<{ Id: string; Status: string; ResultMessage?: string; PendingUserAction?: { RedirectUrl?: string } | null }>("POST", "/transfers", {
       AuthorId: env("MANGOPAY_PLATFORM_USER_ID"), DebitedWalletId: env("MANGOPAY_PLATFORM_WALLET_ID"), CreditedWalletId: walletId,
-      DebitedFunds: funds, Fees: fees, ScaContext: env("MANGOPAY_TRANSFER_SCA_CONTEXT", "USER_NOT_PRESENT"), Tag: `clicab-payout-${i.idempotencyKey}`,
+      DebitedFunds: funds, Fees: fees, ScaContext: env("MANGOPAY_TRANSFER_SCA_CONTEXT", "USER_NOT_PRESENT"), Tag: `hopcab-payout-${i.idempotencyKey}`,
     }, `mp-transfer-${i.idempotencyKey}`);
     if (t.Status === "FAILED") throw new ProviderError(`Mangopay : transfert refusé (${t.ResultMessage ?? "sans motif"})`);
     if (t.PendingUserAction?.RedirectUrl) return { externalRef: t.Id, status: "SENT" as const, pendingUserActionUrl: t.PendingUserAction.RedirectUrl };
     const p = await this.call<{ Id: string; Status: string; ResultMessage?: string }>("POST", "/payouts/bankwire", {
       AuthorId: i.account.accountId, DebitedWalletId: walletId, BankAccountId: bankAccountId, DebitedFunds: funds, Fees: fees,
-      BankWireRef: "CLICAB", Tag: `clicab-payout-${i.idempotencyKey}`,
+      BankWireRef: "HOPCAB", Tag: `hopcab-payout-${i.idempotencyKey}`,
     }, `mp-payout-${i.idempotencyKey}`);
     if (p.Status === "FAILED") throw new ProviderError(`Mangopay : virement refusé (${p.ResultMessage ?? "sans motif"})`);
     return { externalRef: p.Id, status: p.Status === "SUCCEEDED" ? ("PAID" as const) : ("SENT" as const) };
@@ -172,7 +172,7 @@ export class MangopayProvider implements PaymentProvider {
     const p = await this.call<{ Id: string; RedirectURL: string }>("POST", "/payins/card/web", {
       AuthorId: payer.Id, DebitedFunds: { Currency: "EUR", Amount: i.amountCents }, Fees: { Currency: "EUR", Amount: 0 },
       CreditedWalletId: env("MANGOPAY_PLATFORM_WALLET_ID"), ReturnURL: i.returnUrl.slice(0, 220), CardType: "CB_VISA_MASTERCARD", Culture: "FR",
-      StatementDescriptor: "CLICAB", Tag: `clicab-${i.reference}`.slice(0, 255),
+      StatementDescriptor: "HOPCAB", Tag: `hopcab-${i.reference}`.slice(0, 255),
     }, `mp-payin-${i.idempotencyKey}`);
     return { externalRef: p.Id, url: p.RedirectURL };
   }

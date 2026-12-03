@@ -74,7 +74,7 @@ export class QuotesService {
   }
 
   async create(partner: Partner, req: QuoteRequest) {
-    // CliCab Trip : catégorie haut de gamme obligatoire (Green surclassée en Berline, au prix Berline).
+    // HopCab Trip : catégorie haut de gamme obligatoire (Green surclassée en Berline, au prix Berline).
     if (partner.trip) req = { ...req, category: tripCategory(req.category) as QuoteRequest["category"] };
     const pickupAt = new Date(req.pickupAt);
     if (pickupAt.getTime() <= Date.now()) throw new HttpException({ errors: { pickupAt: ["doit être dans le futur"] } }, 422);

@@ -6,7 +6,7 @@ import { SmsService } from "./sms";
 import { haversineKm } from "./zones";
 
 /**
- * CliCab Shield (document 04 du porteur de projet, priorité P0) : continuité du dispatch.
+ * HopCab Shield (document 04 du porteur de projet, priorité P0) : continuité du dispatch.
  *  - accusés de réception : offre affichée dans le Radar (DispatchOffer.seenAt), mission vue par le chauffeur (Ride.driverAckAt) ;
  *  - secours par SMS : mission attribuée encore jamais vue à l'approche du rendez-vous ; course immédiate toujours sans chauffeur
  *    après l'alerte (aux chauffeurs en ligne les plus proches, nombre limité) ;
@@ -59,7 +59,7 @@ export class ShieldService {
       });
       for (const r of rides) {
         if (!r.driver || !(await this.once(r.id, "shield.ack_sms", { minutesBefore: Math.round((r.pickupAt.getTime() - now.getTime()) / 60_000) }))) continue;
-        if (await this.send(r.driver.phone, `CliCab : mission R-${r.ref} à ${fmtTime(r.pickupAt)} (${r.pickupAddress}). Ouvrez l'application pour la confirmer.`)) sent++;
+        if (await this.send(r.driver.phone, `HopCab : mission R-${r.ref} à ${fmtTime(r.pickupAt)} (${r.pickupAddress}). Ouvrez l'application pour la confirmer.`)) sent++;
       }
     }
     // 2. Course immédiate toujours sans chauffeur quelques minutes après l'alerte : SMS aux chauffeurs en ligne les plus proches.
@@ -79,7 +79,7 @@ export class ShieldService {
         const nearest = [...rested].sort((a, b) => dist(a) - dist(b)).slice(0, cfg.smsMax);
         if (!(await this.once(r.id, "shield.immediate_sms", { drivers: nearest.map((d) => d.id) }))) continue;
         for (const d of nearest) {
-          if (await this.send(d.phone, `CliCab : course immédiate sans chauffeur, prise en charge à ${fmtTime(r.pickupAt)} (${r.pickupAddress}). Ouvrez le Radar pour la prendre.`)) sent++;
+          if (await this.send(d.phone, `HopCab : course immédiate sans chauffeur, prise en charge à ${fmtTime(r.pickupAt)} (${r.pickupAddress}). Ouvrez le Radar pour la prendre.`)) sent++;
         }
       }
     }

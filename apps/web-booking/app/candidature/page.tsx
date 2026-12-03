@@ -30,7 +30,7 @@ export default function Candidature() {
 
   if (done) return (
     <main className="wrap">
-      <div className="brand">CliCab</div>
+      <div className="brand">HopCab</div>
       <div className="card">
         <h1>Candidature reçue</h1>
         <p className="muted">Merci ! Référence <b>{done}</b>. Un e-mail de confirmation vous est envoyé.</p>
@@ -50,9 +50,9 @@ export default function Candidature() {
   if (open === false) return <Suspended what="Le dépôt de candidature" />;
   return (
     <main className="wrap">
-      <div className="brand">CliCab</div>
+      <div className="brand">HopCab</div>
       <form className="card" onSubmit={submit} noValidate>
-        <h1>Devenir chauffeur CliCab</h1>
+        <h1>Devenir chauffeur HopCab</h1>
         <p className="muted">Phase pilote, sur parrainage. Notre sélection est exigeante : carte professionnelle, permis, tests et entretien. Vous restez indépendant.</p>
 
         {field("code", "Code de parrainage", { placeholder: "CLI-XXXX-XXXX", autoCapitalize: "characters", autoComplete: "off" })}
@@ -77,7 +77,7 @@ export default function Candidature() {
 
         <label className="check">
           <input type="checkbox" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} />
-          <span>J'accepte que CliCab traite ces informations pour examiner ma candidature, et qu'elle contrôle ma carte professionnelle ainsi que mon permis (relevé d'information intégral que je présenterai : seul le résultat du contrôle est conservé). Une candidature refusée est effacée après 180 jours. Je peux demander l'effacement à tout moment : contact@clicab.fr.</span>
+          <span>J'accepte que HopCab traite ces informations pour examiner ma candidature, et qu'elle contrôle ma carte professionnelle ainsi que mon permis (relevé d'information intégral que je présenterai : seul le résultat du contrôle est conservé). Une candidature refusée est effacée après 180 jours. Je peux demander l'effacement à tout moment : contact@hopcab.fr.</span>
         </label>
         {errors.consent && <em className="err">{errors.consent}</em>}
 

@@ -1,5 +1,5 @@
 # Choisit un thème dans l'onglet Compte, revient à l'accueil carte et prend la capture.
-appId: com.clicab.driver
+appId: com.hopcab.driver
 ---
 - tapOn: "Compte"
 - scrollUntilVisible:

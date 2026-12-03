@@ -23,7 +23,7 @@ services:
       retries: 10
 
   api:
-    image: ghcr.io/sniper4194/clicab-api:${IMAGE_TAG:-pilote}
+    image: ghcr.io/sniper4194/hopcab-api:${IMAGE_TAG:-pilote}
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -52,9 +52,9 @@ services:
       INFOBIP_BASE_URL: ${INFOBIP_BASE_URL:-}
       INFOBIP_API_KEY: ${INFOBIP_API_KEY:-}
       INFOBIP_FROM: ${INFOBIP_FROM:-}
-      BRAND_NAME: ${BRAND_NAME:-CliCab}
-      # Recentrage CliCab Trip : seul CliCab Trip est ouvert ; les autres services sont figés (réglages à « true » pour rouvrir).
-      SERVICE_CLICAB_TRIP_ENABLED: ${SERVICE_CLICAB_TRIP_ENABLED:-true}
+      BRAND_NAME: ${BRAND_NAME:-HopCab}
+      # Recentrage HopCab Trip : seul HopCab Trip est ouvert ; les autres services sont figés (réglages à « true » pour rouvrir).
+      SERVICE_HOPCAB_TRIP_ENABLED: ${SERVICE_HOPCAB_TRIP_ENABLED:-true}
       SERVICE_B2C_ENABLED: ${SERVICE_B2C_ENABLED:-false}
       SERVICE_MARKETPLACE_ENABLED: ${SERVICE_MARKETPLACE_ENABLED:-false}
       SERVICE_DRIVER_OPEN_SIGNUP_ENABLED: ${SERVICE_DRIVER_OPEN_SIGNUP_ENABLED:-false}
@@ -79,7 +79,7 @@ services:
     expose: ["3000"]
 
   backoffice:
-    image: ghcr.io/sniper4194/clicab-backoffice:${IMAGE_TAG:-pilote}
+    image: ghcr.io/sniper4194/hopcab-backoffice:${IMAGE_TAG:-pilote}
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -87,7 +87,7 @@ services:
     expose: ["3001"]
 
   web-booking:
-    image: ghcr.io/sniper4194/clicab-suivi:${IMAGE_TAG:-pilote}
+    image: ghcr.io/sniper4194/hopcab-suivi:${IMAGE_TAG:-pilote}
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]

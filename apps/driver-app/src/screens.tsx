@@ -72,8 +72,8 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
   return (
     <View style={{ flex: 1, backgroundColor: c.ink }}>
       <View style={{ minHeight: 116, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline" }} accessibilityLabel="CliCab">
-          <Text style={{ color: c.cream, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cli</Text>
+        <View style={{ flexDirection: "row", alignItems: "baseline" }} accessibilityLabel="HopCab">
+          <Text style={{ color: c.cream, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Hop</Text>
           <Text style={{ color: "#57e3f2", fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cab</Text>
         </View>
         <Pressable
@@ -163,7 +163,7 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
       <EvaluationsCard />
       <PayoutsCard notify={notify} />
 
-      {/* CliCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
+      {/* HopCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
       <IntentCard notify={notify} />
 
       {/* Équipements : simple déclaration du chauffeur ; seuls les chauffeurs équipés reçoivent les courses qui en ont besoin. */}
@@ -175,7 +175,7 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
             try { await api("/driver/card-terminal", { enabled }); await me.reload(); notify(enabled ? "Terminal déclaré : courses payées à bord ouvertes" : "Terminal retiré", "ok"); }
             catch (e: any) { notify(e.message, "bad"); }
           }} />
-        <EquipRow label="Je suis une conductrice (CliCab Women)" hint={womenHint(me.data)} value={!!me.data?.womanDeclared} disabled={!me.data}
+        <EquipRow label="Je suis une conductrice (HopCab Women)" hint={womenHint(me.data)} value={!!me.data?.womanDeclared} disabled={!me.data}
           onChange={async (enabled) => {
             try { await api("/driver/women", { enabled }); await me.reload(); notify(enabled ? "Déclaration envoyée : la tour de contrôle va la valider" : "Déclaration retirée", "ok"); }
             catch (e: any) { notify(e.message, "bad"); }
@@ -427,7 +427,7 @@ export function Radar({ notify }: { notify: Notify }) {
                 {o.intent?.forYou ? <Chip label={`★ Pour vous : ${o.intent.reasons.join(", ")}`} color={c.yel} /> : null}
                 {o.range && <Chip label={o.range} color={rangeColor(o.range) ?? c.cream} text={/Hôtel/.test(o.range) ? c.ink : c.cream} />}
                 {(o.instructions ?? []).map((l: string) => <Chip key={l} label={`ℹ ${l}`} color={c.cream} />)}
-                {needLabels(o.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/CliCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}
+                {needLabels(o.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/HopCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}
                 {o.payOnBoard && <Chip label={`💳 À encaisser à bord : ${eurShort(o.payOnBoard.collectCents)}`} color={c.yel} />}
                 {o.returnTrip ? <Chip label={`↩ Retour après R-${o.returnTrip.afterRef} · ${o.returnTrip.gapMin} min · ${o.returnTrip.km} km`} color={c.yel} /> : null}
                 {o.priceRising ? <Chip label="Prix en hausse ↗" color={c.cream} /> : null}

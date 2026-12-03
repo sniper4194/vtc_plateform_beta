@@ -1,4 +1,4 @@
-# CliCab — Instructions obligatoires pour Codex et les agents de développement
+# HopCab — Instructions obligatoires pour Codex et les agents de développement
 
 ## Politique de sécurité
 

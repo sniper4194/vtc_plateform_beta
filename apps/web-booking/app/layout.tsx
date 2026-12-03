@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { themeBootScript } from "../lib/theme";
 import { ThemeSwitch } from "./ThemeSwitch";
 
-export const metadata = { title: "CliCab · Suivi de votre trajet", robots: { index: false, follow: false } };
+export const metadata = { title: "HopCab · Suivi de votre trajet", robots: { index: false, follow: false } };
 export const viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

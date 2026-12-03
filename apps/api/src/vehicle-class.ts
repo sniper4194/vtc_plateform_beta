@@ -1,7 +1,7 @@
 /**
  * Classement automatique des véhicules (document « Référentiel et classification des véhicules VTC », v0.1 du 29/11/2026,
  * fourni par l'utilisateur). Gammes du document : S1 Standard, S2 Comfort, S3 Business, S4 First Class, V1 Standard XL,
- * V2 Business Van, V3 First Class Van. Choix de l'utilisateur : on garde les 5 classes de CliCab (et leurs prix) ; chaque gamme
+ * V2 Business Van, V3 First Class Van. Choix de l'utilisateur : on garde les 5 classes de HopCab (et leurs prix) ; chaque gamme
  * est rangée dans l'une d'elles (CLASS_MAP, à confirmer). Choix de l'utilisateur : « automatique sauf doute » ; au moindre
  * doute (modèle inconnu, variante ambiguë, véhicule trop ancien pour sa gamme, places insuffisantes, classe demandée différente),
  * le véhicule attend la décision de la tour et ne reçoit pas de course. Jamais de déclassement automatique (document, § 6).
@@ -126,7 +126,7 @@ export const CATALOG: CatalogEntry[] = CATALOG_TEXT.trim().split("\n").flatMap((
 
 const envNum = (k: string, d: number) => { const v = Number(process.env[k]); return process.env[k] !== undefined && process.env[k] !== "" && Number.isFinite(v) ? v : d; };
 
-/** Gamme → classe CliCab (à confirmer). VEHICLE_CLASS_MAP="S1=BERLINE,S2=BERLINE,…" pour changer. */
+/** Gamme → classe HopCab (à confirmer). VEHICLE_CLASS_MAP="S1=BERLINE,S2=BERLINE,…" pour changer. */
 export function classMap(env = process.env): Record<ClassCode, Category> {
   const m: Record<ClassCode, Category> = { S1: "BERLINE", S2: "BERLINE", S3: "BUSINESS", S4: "PRESTIGE", V1: "VAN", V2: "VAN", V3: "VAN" };
   for (const part of (env.VEHICLE_CLASS_MAP ?? "").split(",")) {
@@ -152,7 +152,7 @@ export interface ClassInput {
 export interface ClassResult {
   /** Gamme reconnue (null : modèle inconnu ou ambigu). */
   code: ClassCode | null;
-  /** Classe CliCab proposée (null si aucune ne peut être proposée). */
+  /** Classe HopCab proposée (null si aucune ne peut être proposée). */
   category: Category | null;
   /** AUTO : appliquée sans intervention ; REVIEW : la tour doit trancher. */
   status: "AUTO" | "REVIEW";
@@ -212,7 +212,7 @@ export function classifyVehicle(v: ClassInput, opts: { requested?: Category | nu
   if (code) {
     const map = classMap();
     category = map[code];
-    // Électrique (pas hybride) dans les gammes Standard et Comfort : classe Électrique (GREEN) de CliCab.
+    // Électrique (pas hybride) dans les gammes Standard et Comfort : classe Électrique (GREEN) de HopCab.
     if (v.fuel === "ELECTRIC" && (code === "S1" || code === "S2")) category = "GREEN";
     if (isVan(code) && v.seats < vanMinSeats()) reasons.push(`Van déclaré avec ${v.seats} places (chauffeur compris) : au moins ${vanMinSeats()} attendues`);
     if (!v.collector) {
@@ -221,7 +221,7 @@ export function classifyVehicle(v: ClassInput, opts: { requested?: Category | nu
       if (v.firstRegistrationAt && addYears(v.firstRegistrationAt, max) <= now) reasons.push(`Plus de ${max} ans pour la gamme ${CLASS_LABEL[code]} : pas de déclassement automatique, la tour décide`);
     }
   }
-  // Gamme ambiguë mais même classe CliCab (Classe V : V2 ou V3 → Van) : proposition faite, la tour confirme.
+  // Gamme ambiguë mais même classe HopCab (Classe V : V2 ou V3 → Van) : proposition faite, la tour confirme.
   if (!code && m.candidates.length) {
     const map = classMap();
     const cats = [...new Set(m.candidates.map((x) => (v.fuel === "ELECTRIC" && (x === "S1" || x === "S2") ? "GREEN" : map[x])))];

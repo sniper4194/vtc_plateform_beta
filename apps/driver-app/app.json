@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "CliCab Chauffeur",
-    "slug": "clicab-driver",
+    "name": "HopCab Chauffeur",
+    "slug": "hopcab-driver",
     "version": "0.0.3",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -43,16 +43,16 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Autoriser CliCab à déverrouiller votre session avec Face ID."
+          "faceIDPermission": "Autoriser HopCab à déverrouiller votre session avec Face ID."
         }
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.clicab.driver",
+      "bundleIdentifier": "com.hopcab.driver",
       "supportsTablet": false
     },
     "android": {
-      "package": "com.clicab.driver",
+      "package": "com.hopcab.driver",
       "versionCode": 3,
       "permissions": [
         "ACCESS_FINE_LOCATION",

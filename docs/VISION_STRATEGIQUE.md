@@ -1,6 +1,6 @@
-# Vision stratégique CliCab
+# Vision stratégique HopCab
 
-CliCab est une plateforme hybride de réservation VTC. Le voyageur bénéficie du même circuit de prise en charge quel que soit le canal. Les chauffeurs choisissent librement leurs courses.
+HopCab est une plateforme hybride de réservation VTC. Le voyageur bénéficie du même circuit de prise en charge quel que soit le canal. Les chauffeurs choisissent librement leurs courses.
 
 | Canal | Existant | Cible | À valider |
 |---|---|---|---|

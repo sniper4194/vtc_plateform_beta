@@ -64,11 +64,11 @@ export const evalConfig = () => ({
 });
 
 export type Grade = "EXCELLENT" | "OK" | "TO_REVIEW";
-/** Étoiles CliCab : 3 (au niveau), 2 (presque), 1 (à reprendre). Libellés à confirmer. */
+/** Étoiles HopCab : 3 (au niveau), 2 (presque), 1 (à reprendre). Libellés à confirmer. */
 export const STARS: Record<Grade, number> = { EXCELLENT: 3, OK: 2, TO_REVIEW: 1 };
 export const GRADE_LABEL: Record<Grade, string> = { EXCELLENT: "★★★", OK: "★★☆", TO_REVIEW: "★☆☆" };
 
-/** Tampons du ticket de course : chaque point appartient à un thème (présentation propre à CliCab). */
+/** Tampons du ticket de course : chaque point appartient à un thème (présentation propre à HopCab). */
 /** Libellés actuels (les évaluations enregistrées avant un changement de mots les reprennent à l'affichage). */
 export const ITEM_LABEL: Record<EvalKey, string> = {
   SEEN: "Mission lue dans les temps", EN_ROUTE: "Départ annoncé", ON_TIME: "Au rendez-vous à l'heure",
@@ -136,8 +136,8 @@ export const ADVICE: Record<EvalKey, string> = {
   SEEN: "Ouvrez l'Agenda dès qu'une mission vous est attribuée : c'est ce qui la confirme.",
   EN_ROUTE: "Appuyez sur « En route » au moment où vous partez, au plus tard 15 minutes avant le rendez-vous.",
   ON_TIME: "Prévoyez plus large : le voyageur doit vous trouver sur place à l'heure prévue.",
-  POS_APPROACH: "Gardez CliCab ouverte (ou autorisez la localisation « Toujours ») pendant que vous rejoignez le client : la tour et le voyageur vous suivent.",
-  POS_TRIP: "Gardez CliCab ouverte (ou autorisez la localisation « Toujours ») jusqu'à la fin de la course.",
+  POS_APPROACH: "Gardez HopCab ouverte (ou autorisez la localisation « Toujours ») pendant que vous rejoignez le client : la tour et le voyageur vous suivent.",
+  POS_TRIP: "Gardez HopCab ouverte (ou autorisez la localisation « Toujours ») jusqu'à la fin de la course.",
   CLEAN: "La tour a dû corriger une étape ou traiter une réclamation : suivez les étapes dans l'ordre, au bon moment.",
   RATING: "Le voyageur n'a pas été satisfait : soignez l'accueil, la conduite et la propreté du véhicule.",
 };

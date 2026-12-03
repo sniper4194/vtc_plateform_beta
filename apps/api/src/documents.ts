@@ -51,7 +51,7 @@ export function checkFile(base64: string, maxBytes = docMaxBytes()) {
   return { bytes, mime, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
-const keyFrom = (secret: string) => createHash("sha256").update(`clicab:document:v1:${secret}`).digest();
+const keyFrom = (secret: string) => createHash("sha256").update(`hopcab:document:v1:${secret}`).digest();
 const secret = () => {
   const s = process.env.TOKEN_SECRET;
   if (!s) throw new HttpException("Serveur mal configuré (TOKEN_SECRET)", 500);
@@ -194,7 +194,7 @@ export class DocumentsService {
     const co = doc.driver.company;
     if (co?.email && this.email.provider) {
       try {
-        await this.email.provider.send({ to: co.email, subject: `Document à renvoyer pour ${who} : ${label}`, text: `Bonjour,\n\nLe document « ${label} » de ${who} a été refusé.\nMotif : ${reason}.\n\nMerci de déposer un document valable ou une photo plus nette dans votre espace société (onglet Chauffeurs), ou de demander à ${doc.driver.firstName} de le faire depuis l'application.\n\n— ${process.env.BRAND_NAME ?? "CliCab"}` });
+        await this.email.provider.send({ to: co.email, subject: `Document à renvoyer pour ${who} : ${label}`, text: `Bonjour,\n\nLe document « ${label} » de ${who} a été refusé.\nMotif : ${reason}.\n\nMerci de déposer un document valable ou une photo plus nette dans votre espace société (onglet Chauffeurs), ou de demander à ${doc.driver.firstName} de le faire depuis l'application.\n\n— ${process.env.BRAND_NAME ?? "HopCab"}` });
       } catch { /* l'envoi d'e-mail ne doit jamais bloquer la décision ; le refus reste visible dans l'espace société */ }
     }
     return d;

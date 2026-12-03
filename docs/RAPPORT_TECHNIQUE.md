@@ -1,7 +1,7 @@
-# CliCab : rapport technique
+# HopCab : rapport technique
 
 Plateforme B2B2C de transferts VTC à prix fixe : une API pour les agences et plateformes de réservation, une application pour les chauffeurs, un back-office d'exploitation, un espace société et une page de suivi pour le voyageur.
-Document établi à partir du dépôt (branche `claude/optimistic-maxwell-sagq8e`). **Le nom « CliCab » est retenu mais n'a pas été vérifié** (marque, domaine, boutiques d'applications).
+Document établi à partir du dépôt (branche `claude/optimistic-maxwell-sagq8e`). **Le nom « HopCab » est retenu mais n'a pas été vérifié** (marque, domaine, boutiques d'applications).
 
 ## 1. Vue d'ensemble
 
@@ -113,7 +113,7 @@ Pile de production sur un seul serveur (`infra/docker-compose.prod.yml`, guide d
 **Non vérifié en conditions réelles**
 - Les adaptateurs Twilio, Resend, OSRM, Flightradar24 et Stripe n'ont jamais été essayés contre un vrai compte.
 - Le déploiement de production n'a pas été lancé de bout en bout (pas de serveur ni de domaine).
-- La compilation de l’APK CliCab TEST a réussi au SHA de référence. La recette sur appareil pour la présente mission reste à valider. [Build de référence](https://github.com/sniper4194/vtc_plateform_beta/actions/runs/45859190062)
+- La compilation de l’APK HopCab TEST a réussi au SHA de référence. La recette sur appareil pour la présente mission reste à valider. [Build de référence](https://github.com/sniper4194/vtc_plateform_beta/actions/runs/45859190062)
 - L'application n'a pas été testée sur un vrai téléphone avec Expo Go ; elle dépend du SDK 52 d'Expo, alors que l'application Expo Go du Play Store suit des versions plus récentes (message « incompatible SDK »).
 - La caméra n'a été essayée que par le sélecteur de fichier d'un navigateur.
 - Les essais sous Windows n'ont pas pu être faits ici : plusieurs difficultés rencontrées par l'utilisateur (chemin du projet, `pnpm`, pare-feu, anciens serveurs actifs) l'ont été sur sa machine.

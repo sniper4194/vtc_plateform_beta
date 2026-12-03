@@ -5,8 +5,8 @@ import { c, font } from "./theme";
 import { Card, Cond, Slab } from "./ui";
 
 /**
- * « Mon carnet de route » : chaque course terminée est un ticket CliCab avec trois tampons (Horaire, Suivi, Client) et des
- * étoiles. Toucher un tampon montre ce qu'il contient et, s'il manque quelque chose, le conseil. Présentation propre à CliCab
+ * « Mon carnet de route » : chaque course terminée est un ticket HopCab avec trois tampons (Horaire, Suivi, Client) et des
+ * étoiles. Toucher un tampon montre ce qu'il contient et, s'il manque quelque chose, le conseil. Présentation propre à HopCab
  * (style affiche rétro). Le chauffeur voit sa note et ses courses, pas le classement des autres ; aucune sanction automatique.
  */
 type Item = { key: string; stamp: string; label: string; ok: boolean; points: number; detail?: string; advice?: string };

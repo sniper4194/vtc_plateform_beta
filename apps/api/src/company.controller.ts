@@ -198,7 +198,7 @@ export class CompanyController {
   async paymentsCsv(@Req() req: any, @Query() q: Record<string, string>, @Res() res: any) {
     const { from, to } = period(q.from, q.to, 15);
     const s = await this.statement(req.company.id, from, to);
-    const head = ["date", "type", "reference", "chauffeur", "trajet", "brut_eur", "commission_eur", "net_eur", "reference_clicab"];
+    const head = ["date", "type", "reference", "chauffeur", "trajet", "brut_eur", "commission_eur", "net_eur", "reference_hopcab"];
     const lines = [head.join(";"), ...s.rows.map((r) => [r.at.toISOString(), r.kind, r.reference, r.driver, r.route, r.grossCents / 100, r.commissionCents / 100, r.netCents / 100, r.internalReference].map(csvCell).join(";"))];
     res.setHeader("content-type", "text/csv; charset=utf-8");
     res.setHeader("content-disposition", 'attachment; filename="releve-paiements.csv"');

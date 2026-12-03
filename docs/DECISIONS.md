@@ -1,4 +1,4 @@
-# Registre des décisions CliCab
+# Registre des décisions HopCab
 
 | Référence | État | Décision ou arbitrage |
 |---|---|---|

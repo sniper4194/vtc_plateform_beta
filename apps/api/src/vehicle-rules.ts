@@ -59,7 +59,7 @@ export function checkVehicle(v: VehicleFacts, now = new Date()): VehicleCheck {
 export const hasNeeds = (v: { features?: string[] | null; tpmrVerifiedAt?: Date | null }, needs: readonly string[] = []) =>
   needs.filter((n) => n !== "WOMEN_DRIVER").every((n) => (v.features ?? []).includes(n) && (n !== "TPMR" || !!v.tpmrVerifiedAt));
 
-/** CliCab Women : la course demande une conductrice validée par la tour. Sans chauffeur connu, refus (prudence). */
+/** HopCab Women : la course demande une conductrice validée par la tour. Sans chauffeur connu, refus (prudence). */
 export const driverFits = (driver: { womanVerifiedAt?: Date | null } | null | undefined, needs: readonly string[] = []) =>
   !needs.includes("WOMEN_DRIVER") || !!driver?.womanVerifiedAt;
 
@@ -76,7 +76,7 @@ export const seatsFit = (v: { seats: number }, passengers?: number | null) =>
  * le classement est réglé (un véhicule « à classer par la tour » ne reçoit aucune course).
  */
 export function firstCompliant<T extends VehicleFacts & { active: boolean; category: string; features?: string[] | null; tpmrVerifiedAt?: Date | null; classStatus?: string | null }>(vehicles: T[], category: string, needs: readonly string[] = [], driver?: { womanVerifiedAt?: Date | null } | null, passengers?: number | null): T | undefined {
-  // Le chauffeur doit aussi convenir (CliCab Women) : un appel qui oublie de le passer exclut la course « conductrice ».
+  // Le chauffeur doit aussi convenir (HopCab Women) : un appel qui oublie de le passer exclut la course « conductrice ».
   if (!driverFits(driver, needs)) return undefined;
   return vehicles.find((v) => v.active && v.category === category && v.classStatus !== "REVIEW" && checkVehicle(v).ok && hasNeeds(v, needs) && seatsFit(v, passengers));
 }

@@ -19,7 +19,7 @@ export function LostItemsCard({ notify }: { notify: Notify }) {
     setBusy(true);
     try {
       await api(`/driver/lost-items/${id}/answer`, { found, note: note[id] || undefined });
-      notify(found ? "Merci ! L'équipe CliCab organise la restitution avec le voyageur." : "Réponse envoyée au voyageur", "ok");
+      notify(found ? "Merci ! L'équipe HopCab organise la restitution avec le voyageur." : "Réponse envoyée au voyageur", "ok");
     } catch (e) { notify(e instanceof ApiError ? e.message : "Réseau indisponible"); }
     finally { setBusy(false); list.reload(); }
   }

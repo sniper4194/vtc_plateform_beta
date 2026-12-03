@@ -121,7 +121,7 @@ export class AdminController {
     return { active: true };
   }
 
-  /** Gamme CliCab du partenaire (null = autre donneur d'ordre) : seulement une étiquette et une couleur pour l'instant. */
+  /** Gamme HopCab du partenaire (null = autre donneur d'ordre) : seulement une étiquette et une couleur pour l'instant. */
   @Post("partners/:id/range")
   @AdminOnly()
   async partnerRange(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
@@ -218,7 +218,7 @@ export class AdminController {
     return { tpmrVerified: verified };
   }
 
-  /** CliCab Women : la tour valide une conductrice déclarée (après contrôle de la pièce d'identité), ou retire la validation. */
+  /** HopCab Women : la tour valide une conductrice déclarée (après contrôle de la pièce d'identité), ou retire la validation. */
   @Post("drivers/:id/women")
   @AdminOnly()
   async women(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
@@ -391,7 +391,7 @@ export class AdminController {
       ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...rides.map((r) => ({ reason: "NO_DRIVER", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...cancelledFlights.map((r) => ({ reason: "FLIGHT_CANCELLED", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, flight: r.booking.flightNumber })),
-      // CliCab Shield : mission jamais vue par le chauffeur, ou chauffeur pas en route à l'approche du rendez-vous.
+      // HopCab Shield : mission jamais vue par le chauffeur, ou chauffeur pas en route à l'approche du rendez-vous.
       ...shield,
       // Courses à contribution négative (document 03 : alerter sur les missions déficitaires).
       ...deficit,

@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 /**
- * Gammes CliCab : chaque partenaire voit un espace de commande adapté à son métier, et le chauffeur
- * reçoit des consignes propres à la gamme. Aucune donnée médicale n'est demandée ni conservée (CliCab Care).
+ * Gammes HopCab : chaque partenaire voit un espace de commande adapté à son métier, et le chauffeur
+ * reçoit des consignes propres à la gamme. Aucune donnée médicale n'est demandée ni conservée (HopCab Care).
  */
 export const RANGE_INFO = {
-  HOTEL: { label: "CliCab Hôtel", space: "Espace hôtel", addressMode: "hub" },
-  DEPANNAGE: { label: "CliCab Dépannage", space: "Espace dépannage", addressMode: "free" },
-  ASSOCIATION: { label: "CliCab Association", space: "Espace association", addressMode: "free" },
-  CARE: { label: "CliCab Care", space: "Espace CliCab Care", addressMode: "free" },
+  HOTEL: { label: "HopCab Hôtel", space: "Espace hôtel", addressMode: "hub" },
+  DEPANNAGE: { label: "HopCab Dépannage", space: "Espace dépannage", addressMode: "free" },
+  ASSOCIATION: { label: "HopCab Association", space: "Espace association", addressMode: "free" },
+  CARE: { label: "HopCab Care", space: "Espace HopCab Care", addressMode: "free" },
 } as const;
 export type RangeKey = keyof typeof RANGE_INFO;
 

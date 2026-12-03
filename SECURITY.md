@@ -1,4 +1,4 @@
-# CliCab — Politique de cybersécurité
+# HopCab — Politique de cybersécurité
 
 Version 1.0 — Référentiel interne à valider — Priorité P0
 
@@ -114,7 +114,7 @@ Pipeline : PR → tests → SAST → audit dépendances → détection secrets �
 
 Outils candidats : CodeQL, Semgrep, Gitleaks, Trivy, Dependabot, OWASP ZAP (tests autorisés), Syft, Cosign. Choix selon budget et compatibilité.
 
-## 15. Moteurs CliCab
+## 15. Moteurs HopCab
 
 - Loop : intégrité des chaînes, disponibilité réelle, prévention des affectations incompatibles.
 - Intent : minimisation des préférences, liberté d'accepter/refuser.

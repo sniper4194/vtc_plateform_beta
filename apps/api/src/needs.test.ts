@@ -127,7 +127,7 @@ describe("véhicule adapté TPMR", () => {
   });
 });
 
-describe("CliCab Women : conductrice demandée", () => {
+describe("HopCab Women : conductrice demandée", () => {
   it("course proposée seulement aux conductrices validées par la tour ; attribution manuelle refusée sinon", async () => {
     const p = (await call("/admin/partners", { admin: true, body: { name: "P" } })).json;
     const her = await mkDriver(), him = await mkDriver();

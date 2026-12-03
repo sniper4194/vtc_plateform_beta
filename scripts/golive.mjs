@@ -1,6 +1,6 @@
-// Essai en conditions réelles d'un serveur CliCab en ligne : vrai SMS, vrai téléphone.
+// Essai en conditions réelles d'un serveur HopCab en ligne : vrai SMS, vrai téléphone.
 // À lancer depuis VOTRE PC (Node 20+, aucune installation) :
-//   node scripts/golive.mjs https://api.clicab.fr
+//   node scripts/golive.mjs https://api.hopcab.fr
 // Variables : ADMIN_TOKEN (le jeton de service du serveur), GOLIVE_PHONE (votre numéro, ex. 0612345678),
 //             GOLIVE_ADMIN_EMAIL, GOLIVE_ADMIN_PASSWORD (le compte administrateur à créer).
 // Ce que le script fait : vérifie le serveur, crée votre compte administrateur, un partenaire de test, un chauffeur à votre numéro,
@@ -8,7 +8,7 @@
 import { createInterface } from "node:readline/promises";
 
 const API = (process.argv[2] ?? "").replace(/\/+$/, "");
-if (!/^https?:\/\//.test(API)) { console.error("Usage : node scripts/golive.mjs https://api.clicab.fr"); process.exit(1); }
+if (!/^https?:\/\//.test(API)) { console.error("Usage : node scripts/golive.mjs https://api.hopcab.fr"); process.exit(1); }
 const need = (k) => { const v = process.env[k]; if (!v) { console.error(`Variable manquante : ${k}`); process.exit(1); } return v; };
 const ADMIN_TOKEN = need("ADMIN_TOKEN"), PHONE = need("GOLIVE_PHONE"), EMAIL = need("GOLIVE_ADMIN_EMAIL"), PASSWORD = need("GOLIVE_ADMIN_PASSWORD");
 // Toute erreur inattendue s'affiche en clair (et non en trace technique), avec la piste la plus probable.
@@ -45,7 +45,7 @@ try { await call("/admin/users", { body: { email: EMAIL, name: "Administrateur",
 catch (e) { if (e.status === 409) ok(`compte administrateur déjà présent : ${EMAIL}`); else throw e; }
 
 // 3. Partenaire de test
-// Partenaire « Trip » : pendant le recentrage, seul CliCab Trip accepte des réservations.
+// Partenaire « Trip » : pendant le recentrage, seul HopCab Trip accepte des réservations.
 const partner = await call("/admin/partners", { body: { name: "Partenaire de test", trip: true } });
 ok("partenaire de test créé");
 
@@ -56,7 +56,7 @@ let driver = (await call("/admin/drivers")).find((d) => d.phone === e164(PHONE))
 if (driver) ok(`chauffeur déjà présent pour ${driver.phone} : on le reprend`);
 else {
   try {
-    driver = await call("/admin/drivers", { body: { firstName: "Testeur", lastName: "CliCab", phone: PHONE, email: `testeur${stamp}@example.com`, vehicle: { plate: `TS-${stamp.slice(0, 3)}-AB`, make: "Toyota", model: "Camry", category: "BERLINE" } } });
+    driver = await call("/admin/drivers", { body: { firstName: "Testeur", lastName: "HopCab", phone: PHONE, email: `testeur${stamp}@example.com`, vehicle: { plate: `TS-${stamp.slice(0, 3)}-AB`, make: "Toyota", model: "Camry", category: "BERLINE" } } });
     ok(`chauffeur créé pour ${driver.phone}`);
   } catch (e) { console.error(`✗ Création du chauffeur : ${e.message}`); process.exit(1); }
 }

@@ -8,7 +8,7 @@ import { coverSplit } from "./external-cover";
 import { sosSteps } from "./sos";
 
 describe("partage du surcoût d'un secours", () => {
-  it("surcoût réel plafonné par le barème ; sans coupable, tout reste à CliCab", () => {
+  it("surcoût réel plafonné par le barème ; sans coupable, tout reste à HopCab", () => {
     expect(coverSplit(8000, 4400, 6600)).toEqual({ surchargeCents: 3600, driverShareCents: 3600, platformCents: 0 });
     expect(coverSplit(15000, 4400, 6600)).toEqual({ surchargeCents: 10600, driverShareCents: 6600, platformCents: 4000 });
     expect(coverSplit(3000, 4400, 6600)).toEqual({ surchargeCents: 0, driverShareCents: 0, platformCents: 0 }); // secours moins cher
@@ -96,7 +96,7 @@ async function unlockDispatching(rideId: string) {
 }
 
 describe("secours externe (Uber, Bolt, taxi…)", () => {
-  it("SOS verrouillé tant que les solutions CliCab n'ont pas été essayées", async () => {
+  it("SOS verrouillé tant que les solutions HopCab n'ont pas été essayées", async () => {
     const r = await ride();
     const locked = await call(`/admin/rides/${r.id}/cover`, { admin: true, body: { provider: "TAXI", costCents: 7000 } });
     expect(locked.status).toBe(409);

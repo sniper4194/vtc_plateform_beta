@@ -128,7 +128,7 @@ function Login({ onOk, theme, onTheme }: { onOk: () => void; theme: RegulatorThe
   }
   return (
     <main className="regulator-login">
-      <div className="brand">CliCab<small>{theme === "classique" ? "Espace régulateur" : "tour de contrôle"}</small></div>
+      <div className="brand">HopCab<small>{theme === "classique" ? "Espace régulateur" : "tour de contrôle"}</small></div>
       <form className="card" onSubmit={submit}>
         {theme === "classique" && <h1>Bon retour !</h1>}
         <label className="cond muted" htmlFor="regulator-email">E-mail</label>
@@ -320,7 +320,7 @@ function Board() {
   const [fix, setFix] = useState<{ ride: any; options: string[] } | null>(null);
   const [dragging, setDragging] = useState<any>(null);
   const [range, setRange] = useState<string>("");
-  // Filtre par gamme CliCab ; « OTHER » = donneurs d'ordre sans gamme (plateformes, agences…).
+  // Filtre par gamme HopCab ; « OTHER » = donneurs d'ordre sans gamme (plateformes, agences…).
   const list = (rides.data ?? []).filter((r) => !range || (r.booking.partner?.range ?? "OTHER") === range);
   const n = (...s: string[]) => list.filter((r) => s.includes(r.status)).length;
   const alerted = new Set((alerts.data ?? []).map((a) => a.rideId));
@@ -371,13 +371,13 @@ function Board() {
                       <span className={`chip ${chipTone(r.status)}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
                       <span className="chip">{r.category}</span>
                       {r.payOnBoard && <span className={`chip ${r.onBoardPayment === "PAID" ? "ok" : r.onBoardPayment === "ISSUE" ? "bad" : "yel"}`}>{r.onBoardPayment === "PAID" ? "Payé à bord ✓" : r.onBoardPayment === "ISSUE" ? (r.onBoardPaymentResolvedAt ? "Impayé à bord (traité)" : "Impayé à bord") : "Paiement à bord (carte)"}</span>}
-                      {(r.needs ?? []).map((n: string) => <span className="chip bad" key={n} style={n === "WOMEN_DRIVER" ? { background: "#7c3aed", borderColor: "#7c3aed", color: "#fff" } : undefined}>{({ CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil pliable (coffre)", PET: "Animal", TPMR: "Véhicule TPMR (passager en fauteuil)", WOMEN_DRIVER: "CliCab Women : conductrice" } as Record<string, string>)[n] ?? n}</span>)}
+                      {(r.needs ?? []).map((n: string) => <span className="chip bad" key={n} style={n === "WOMEN_DRIVER" ? { background: "#7c3aed", borderColor: "#7c3aed", color: "#fff" } : undefined}>{({ CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil pliable (coffre)", PET: "Animal", TPMR: "Véhicule TPMR (passager en fauteuil)", WOMEN_DRIVER: "HopCab Women : conductrice" } as Record<string, string>)[n] ?? n}</span>)}
                       {rangeOf(r.booking.partner?.range) && <span className="chip" style={{ background: rangeOf(r.booking.partner?.range)!.color, color: rangeOf(r.booking.partner?.range)!.text, borderColor: rangeOf(r.booking.partner?.range)!.color }}>{rangeOf(r.booking.partner?.range)!.label}</span>}
                       <span className="chip">{r.booking.partner?.name ?? "—"}</span>
                       <span className="chip">Client {eur(r.priceCents).replace(",00", "")}</span>
                       {r.channel === "B2C" && <span className="chip blue">B2C</span>}
-                      {r.trip && <span className="chip" style={{ background: "#14172b", color: "#f7b30a", borderColor: "#14172b" }}>★ CliCab Trip</span>}
-                      {/* CliCab Shield : accusés de réception des offres, et mission vue par le chauffeur attribué. */}
+                      {r.trip && <span className="chip" style={{ background: "#14172b", color: "#f7b30a", borderColor: "#14172b" }}>★ HopCab Trip</span>}
+                      {/* HopCab Shield : accusés de réception des offres, et mission vue par le chauffeur attribué. */}
                       {r.status === "DISPATCHING" && r.offers.length > 0 && <span className="chip" title="Chauffeurs dont l'application a affiché l'offre">Offre vue {r.offers.filter((o: any) => o.seenAt).length}/{r.offers.length}</span>}
                       {r.status === "ASSIGNED" && <span className={`chip ${r.driverAckAt ? "ok" : "bad"}`}>{r.driverAckAt ? "Vue par le chauffeur" : "Pas encore vue par le chauffeur"}</span>}
                     </div>
@@ -457,14 +457,14 @@ function TpmrCheck({ vehicle: v, act }: { vehicle: any; act: (path: string, body
   );
 }
 
-/** CliCab Women : la conductrice s'est déclarée dans l'application ; la tour valide après contrôle de la pièce d'identité. */
+/** HopCab Women : la conductrice s'est déclarée dans l'application ; la tour valide après contrôle de la pièce d'identité. */
 function WomenCheck({ driver: d, act }: { driver: any; act: (path: string, body?: unknown) => Promise<void> }) {
   return (
     <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center", margin: "8px 0" }}>
-      <span className="cond">CliCab Women</span>
+      <span className="cond">HopCab Women</span>
       {d.womanVerifiedAt ? <span className="chip" style={{ background: "#7c3aed", borderColor: "#7c3aed", color: "#fff" }}>conductrice validée</span> : <span className="chip yel">déclarée : à vérifier</span>}
       {d.womanVerifiedAt
-        ? <button className="btn" onClick={() => { if (confirm("Retirer la validation CliCab Women ?")) act(`/admin/drivers/${d.id}/women`, { verified: false }); }}>Retirer</button>
+        ? <button className="btn" onClick={() => { if (confirm("Retirer la validation HopCab Women ?")) act(`/admin/drivers/${d.id}/women`, { verified: false }); }}>Retirer</button>
         : <button className="btn primary" onClick={() => { if (confirm("Avez-vous vérifié la pièce d'identité ?")) act(`/admin/drivers/${d.id}/women`, { verified: true }); }}>Conductrice vérifiée</button>}
     </div>
   );
@@ -702,7 +702,7 @@ function Account({ user }: { user: AdminSession | null }) {
 
 function Partners() {
   const services = useServices();
-  /** CliCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
+  /** HopCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement ; s'applique aux prochains devis. */
   async function changeTrip(id: string, trip: boolean) {
     try { await api(`/admin/channels/partners/${id}/trip`, { trip }); } catch (e: any) { alert(e.message); }
     partners.reload();
@@ -758,11 +758,11 @@ function Partners() {
         <div className="row">
           <input placeholder="Nom (ex. une agence de voyage)" value={name} onChange={(e) => setName(e.target.value)} style={{ minWidth: 260 }} />
           <input placeholder="URL webhook (https://…)" value={url} onChange={(e) => setUrl(e.target.value)} style={{ minWidth: 300 }} />
-          <select aria-label="Gamme CliCab" value={newRange} onChange={(e) => setNewRange(e.target.value)}>
+          <select aria-label="Gamme HopCab" value={newRange} onChange={(e) => setNewRange(e.target.value)}>
             <option value="">Sans gamme (plateforme, agence…)</option>
             {RANGE_KEYS.map((k) => <option key={k} value={k}>{RANGES[k].label} ({RANGES[k].who})</option>)}
           </select>
-          <label title="Booking.com, Transferz, Mozio, Talixo… : voitures haut de gamme seulement, « CliCab Trip » côté chauffeur"><input type="checkbox" checked={newTrip} onChange={(e) => setNewTrip(e.target.checked)} /> Plateforme de voyage (CliCab Trip)</label>
+          <label title="Booking.com, Transferz, Mozio, Talixo… : voitures haut de gamme seulement, « HopCab Trip » côté chauffeur"><input type="checkbox" checked={newTrip} onChange={(e) => setNewTrip(e.target.checked)} /> Plateforme de voyage (HopCab Trip)</label>
           <button className="btn" disabled={!name}>Créer</button>
         </div>
         {err && <div className="err">{err}</div>}
@@ -775,10 +775,10 @@ function Partners() {
         )}
       </form>
       <div className="card">
-        <h3>Partenaires et gammes CliCab</h3>
+        <h3>Partenaires et gammes HopCab</h3>
         <p className="muted" style={{ fontSize: 13 }}>La gamme donne une couleur aux courses du partenaire dans le tableau, et permet de les filtrer. Elle ne change ni le prix ni la commission.</p>
         <table>
-          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th title="Plateformes de voyage (Booking.com, Transferz, Mozio, Talixo…) : voitures haut de gamme seulement (Berline, Business, Van, Prestige), « CliCab Trip » côté chauffeur">CliCab Trip</th><th>État</th><th></th></tr></thead>
+          <thead><tr><th>Partenaire</th><th>Gamme</th><th>Canal</th><th title="Plateformes de voyage (Booking.com, Transferz, Mozio, Talixo…) : voitures haut de gamme seulement (Berline, Business, Van, Prestige), « HopCab Trip » côté chauffeur">HopCab Trip</th><th>État</th><th></th></tr></thead>
           <tbody>{partners.data?.map((pt) => (
             <tr key={pt.id}>
               <td><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 3, marginRight: 8, background: rangeOf(pt.range)?.color ?? "transparent", border: "1px solid var(--line, #999)" }} />{pt.name}</td>
@@ -787,7 +787,7 @@ function Partners() {
                 {RANGE_KEYS.map((k) => <option key={k} value={k}>{RANGES[k].label}</option>)}
               </select></td>
               <td><ChannelSelect partner={pt} onChanged={partners.reload} />{(pt.channel ?? "B2B") === "B2B" && <> <button className="btn" onClick={() => setContractFor(pt)}>Contrat</button></>}</td>
-              <td><label><input type="checkbox" aria-label={`CliCab Trip pour ${pt.name}`} checked={!!pt.trip} onChange={(e) => changeTrip(pt.id, e.target.checked)} /> Trip</label></td>
+              <td><label><input type="checkbox" aria-label={`HopCab Trip pour ${pt.name}`} checked={!!pt.trip} onChange={(e) => changeTrip(pt.id, e.target.checked)} /> Trip</label></td>
               <td>{pt.active === false ? <span className="chip bad">désactivé</span> : <span className="chip ok">actif</span>}</td>
               <td>{pt.active === false
                 ? <button className="btn" onClick={() => reactivate(pt.id)}>Réactiver</button>
@@ -1021,7 +1021,7 @@ export default function Home() {
   return (
     <div className="regulator" data-theme={theme}>
       <header>
-        <div className="brand">CliCab<small>tour de contrôle</small></div>
+        <div className="brand">HopCab<small>tour de contrôle</small></div>
         <nav>
           {tabs.map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>

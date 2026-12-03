@@ -1,4 +1,8 @@
 # UNIQUEMENT sur un VPS distinct de la production. Aucun volume externe.
+# Changement de nom CliCab → HopCab : ce fichier vise les domaines hopcab.fr. À coller dans hPanel SEULEMENT quand
+# api-test, admin-test et suivi-test.hopcab.fr pointent sur le serveur, en même temps que la variable GitHub
+# TEST_DOMAIN=hopcab.fr. D'ici là, garder la version actuelle du projet hPanel (domaines clicab.fr).
+# Le nom du projet (clicab-staging) et la base (clicab_staging, données d'essai) sont gardés volontairement.
 name: clicab-staging
 services:
   db:
@@ -16,7 +20,7 @@ services:
       timeout: 5s
       retries: 12
   api:
-    image: ghcr.io/sniper4194/clicab-api:staging-${STAGING_SHA:?SHA staging requis}
+    image: ghcr.io/sniper4194/hopcab-api:staging-${STAGING_SHA:?SHA staging requis}
     restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
@@ -31,9 +35,9 @@ services:
       FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
       CRM_EMAIL_ENABLED: "0"
       TRUST_PROXY: "1"
-      BRAND_NAME: CliCab TEST
-      CORS_ORIGINS: https://admin-test.clicab.fr,https://suivi-test.clicab.fr
-      TRACKING_BASE_URL: https://suivi-test.clicab.fr
+      BRAND_NAME: HopCab TEST
+      CORS_ORIGINS: https://admin-test.hopcab.fr,https://suivi-test.hopcab.fr
+      TRACKING_BASE_URL: https://suivi-test.hopcab.fr
       IDENTITY_CHECKS: "0"
       IDENTITY_SPOT: "0"
       VEHICLE_RULES: "0"
@@ -48,13 +52,13 @@ services:
       driver: json-file
       options: {max-size: "5m",max-file: "2"}
   backoffice:
-    image: ghcr.io/sniper4194/clicab-backoffice:staging-${STAGING_SHA:?SHA staging requis}
+    image: ghcr.io/sniper4194/hopcab-backoffice:staging-${STAGING_SHA:?SHA staging requis}
     restart: unless-stopped
     networks: [private]
     depends_on:
       api: {condition: service_healthy}
   web-booking:
-    image: ghcr.io/sniper4194/clicab-suivi:staging-${STAGING_SHA:?SHA staging requis}
+    image: ghcr.io/sniper4194/hopcab-suivi:staging-${STAGING_SHA:?SHA staging requis}
     restart: unless-stopped
     networks: [private]
     depends_on:
@@ -74,20 +78,20 @@ configs:
     content: |
       (staging) {
         header X-Robots-Tag "noindex, nofollow"
-        header X-CliCab-Environment "staging"
+        header X-HopCab-Environment "staging"
         header Referrer-Policy "no-referrer"
         @blocked not remote_ip ${STAGING_ALLOWED_IPS:?adresses IP de test requises}
         respond @blocked "Accès préproduction restreint" 403
       }
-      api-test.clicab.fr {
+      api-test.hopcab.fr {
         import staging
         reverse_proxy api:3000
       }
-      admin-test.clicab.fr {
+      admin-test.hopcab.fr {
         import staging
         reverse_proxy backoffice:3001
       }
-      suivi-test.clicab.fr {
+      suivi-test.hopcab.fr {
         import staging
         reverse_proxy web-booking:3002
       }

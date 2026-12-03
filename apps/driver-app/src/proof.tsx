@@ -239,7 +239,7 @@ export function MeetingPointSection({ rideRef, status, notify }: { rideRef: stri
         <Modal visible animationType="slide" onRequestClose={() => setCamera(false)}>
           <ErrorBoundary label="Point de rendez-vous" onClose={() => setCamera(false)}>
             <ProofCamera
-              rideRef={rideRef} kind="OTHER" header={`CliCab · Point de rendez-vous · ${label.trim()}`} label="Point de rendez-vous"
+              rideRef={rideRef} kind="OTHER" header={`HopCab · Point de rendez-vous · ${label.trim()}`} label="Point de rendez-vous"
               onClose={() => setCamera(false)} notify={notify} onSent={() => { setOpen(false); setLabel(""); setNote(""); }}
               onSubmit={async (s) => {
                 await api("/driver/meeting-points", { label: label.trim(), ...(note.trim() ? { note: note.trim() } : {}), image: s.image, lat: s.lat, lng: s.lng, ...(s.accuracyM != null ? { accuracyM: s.accuracyM } : {}) });

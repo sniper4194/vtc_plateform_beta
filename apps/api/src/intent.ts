@@ -6,7 +6,7 @@ import { DriverGuard } from "./security";
 import { ZONES, zonesOf } from "./zones";
 
 /**
- * CliCab Intent (document 04 du porteur de projet) : le chauffeur déclare volontairement ses horaires, sa zone de fin de
+ * HopCab Intent (document 04 du porteur de projet) : le chauffeur déclare volontairement ses horaires, sa zone de fin de
  * journée, ses types de courses préférés et un objectif du jour. Le Radar met en avant les courses qui y correspondent.
  * Rien n'est filtré ni caché, le dispatch n'en tient pas compte, aucun refus n'est sanctionné (SECURITY.md § 15 :
  * minimisation, liberté d'accepter ou de refuser). Données effaçables à tout moment.

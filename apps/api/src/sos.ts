@@ -5,7 +5,7 @@ import { shieldConfig } from "./shield";
 
 /**
  * Verrou du bouton SOS (choix de l'utilisateur, nov. 2026) : commander un taxi ou un chauffeur d'une autre plateforme n'est
- * possible qu'une fois toutes les solutions CliCab essayées. Le serveur vérifie lui-même ce qu'il peut (historique de la course) ;
+ * possible qu'une fois toutes les solutions HopCab essayées. Le serveur vérifie lui-même ce qu'il peut (historique de la course) ;
  * les appels du dispatcheur et le chauffeur injoignable sont déclarés, tracés au nom de la personne.
  *
  * Course sans chauffeur : offres épuisées + alerte « course immédiate » + SMS de secours + prix chauffeur au plafond (B2B)
@@ -36,7 +36,7 @@ export function sosSteps(f: SosFacts, now = new Date()): { steps: Step[]; unlock
   const pickup = effectivePickup(f.pickupAt, f.flightDelayMin);
   const steps: Step[] = [];
   if (f.status === "DISPATCHING") {
-    steps.push({ key: "EXHAUSTED", label: "Offres envoyées à tous les chauffeurs CliCab possibles, sans preneur", done: has("dispatch.exhausted") });
+    steps.push({ key: "EXHAUSTED", label: "Offres envoyées à tous les chauffeurs HopCab possibles, sans preneur", done: has("dispatch.exhausted") });
     const win = immediateWindowMin();
     steps.push(win > 0
       ? { key: "IMMEDIATE", label: "Alerte « course immédiate » : a sonné chez tous les chauffeurs en ligne", done: has("dispatch.immediate"), detail: `part ${win} min avant le rendez-vous` }
@@ -50,7 +50,7 @@ export function sosSteps(f: SosFacts, now = new Date()): { steps: Step[]; unlock
     steps.push(f.channel === "B2C" || !ladder.enabled
       ? { key: "PRICE_MAX", label: "Prix chauffeur au plafond", done: true, detail: f.channel === "B2C" ? "B2C : prix fixe, pas d'échelle" : "échelle désactivée" }
       : { key: "PRICE_MAX", label: "Prix proposé au chauffeur arrivé à son plafond", done: driverOfferCents(cap, pickup, now, ladder) >= cap, detail: `plafond atteint ${ladder.rampToMin} min avant` });
-    steps.push({ key: "CALLS", label: "Chauffeurs CliCab appelés par le dispatcheur", done: calls > 0, detail: calls > 0 ? `${calls} appel(s) déclaré(s)` : undefined, declarable: true });
+    steps.push({ key: "CALLS", label: "Chauffeurs HopCab appelés par le dispatcheur", done: calls > 0, detail: calls > 0 ? `${calls} appel(s) déclaré(s)` : undefined, declarable: true });
   } else if (f.status === "ASSIGNED") {
     const min = shieldConfig().enRouteAlertMin;
     steps.push({ key: "NOT_EN_ROUTE", label: `Alerte « chauffeur pas en route » (${min} min avant le rendez-vous)`, done: now.getTime() >= pickup.getTime() - min * 60_000 });

@@ -67,7 +67,7 @@ export class HotelPortalService {
     return {
       name: p.name, range, space: range ? RANGE_INFO[range].space : "Espace hôtel", rangeLabel: range ? RANGE_INFO[range].label : null,
       addressMode: range ? RANGE_INFO[range].addressMode : "hub", features: rangeFeatures(range), asapLeadMin: asapLeadMin(),
-      // null : l'adresse n'est pas encore saisie par l'équipe CliCab, la commande est alors impossible.
+      // null : l'adresse n'est pas encore saisie par l'équipe HopCab, la commande est alors impossible.
       place: p.hostedAddress && p.hostedLat != null && p.hostedLng != null ? { label: p.hostedPlaceLabel ?? p.name, address: p.hostedAddress } : null,
       hubs: HUBS.map(({ id, label, airport }) => ({ id, label, airport })), categories: VehicleCategorySchema.options, needs: NEEDS,
     };

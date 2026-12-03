@@ -26,7 +26,7 @@ describe("données d'essai", () => {
     expect(demoDataAllowed({ DEMO_DATA: "1" } as any)).toBe(true);
   });
 
-  it("refusées hors serveur de test ; démo CliCab Trip complète ; code d'essai des seuls numéros fictifs ; effacement sélectif", async () => {
+  it("refusées hors serveur de test ; démo HopCab Trip complète ; code d'essai des seuls numéros fictifs ; effacement sélectif", async () => {
     expect((await call("/admin/demo-data")).json).toEqual({ available: false, present: false });
     expect((await call("/admin/demo-data", {})).status).toBe(403);
     expect((await fetch(`${base}/admin/demo-data`, { method: "DELETE", headers: { "x-admin-token": "test-admin-token-test-admin-token" } })).status).toBe(403);
@@ -43,7 +43,7 @@ describe("données d'essai", () => {
     expect(r.json.drivers.filter((d: any) => d.role === "sauveteur")).toHaveLength(3);
     expect(r.json.drivers.every((d: any) => d.phone.startsWith("+447700900"))).toBe(true); // numéros fictifs : aucun SMS réel
     expect(r.json.company.key).toBeTruthy();
-    // Tous les donneurs d'ordre sont CliCab Trip (seul service ouvert).
+    // Tous les donneurs d'ordre sont HopCab Trip (seul service ouvert).
     expect(await prisma.partner.count({ where: { name: { endsWith: "(essai)" }, trip: false } })).toBe(0);
     // Situations : à attribuer, attribuée, en route, sur place, à bord, terminée, annulée ; appel à un sauveteur ouvert.
     const statuses = (await prisma.ride.groupBy({ by: ["status"], _count: true })).map((x) => x.status);

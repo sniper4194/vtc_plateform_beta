@@ -51,7 +51,7 @@ export class StripeProvider implements PaymentProvider {
       country: "FR", email: d.email, business_type: "individual",
       controller: { fees: { payer: "application" }, losses: { payments: "application" }, stripe_dashboard: { type: "express" } },
       capabilities: { transfers: { requested: true } },
-      metadata: { clicab_driver: d.id },
+      metadata: { hopcab_driver: d.id },
     }, `onboard-${d.id}`)).id;
     const link = await this.call<{ url: string }>("POST", "/account_links", { account: accountId, refresh_url: returnUrl, return_url: returnUrl, type: "account_onboarding" });
     return { account: { accountId }, url: link.url, status: await this.accountStatus({ accountId }) };
@@ -63,7 +63,7 @@ export class StripeProvider implements PaymentProvider {
       country: "FR", email: c.email, business_type: "company",
       controller: { fees: { payer: "application" }, losses: { payments: "application" }, stripe_dashboard: { type: "express" } },
       capabilities: { transfers: { requested: true } },
-      metadata: { clicab_company: c.id },
+      metadata: { hopcab_company: c.id },
     }, `onboard-company-${c.id}`)).id;
     const link = await this.call<{ url: string }>("POST", "/account_links", { account: accountId, refresh_url: returnUrl, return_url: returnUrl, type: "account_onboarding" });
     return { account: { accountId }, url: link.url, status: await this.accountStatus({ accountId }) };
@@ -88,7 +88,7 @@ export class StripeProvider implements PaymentProvider {
       mode: "payment", success_url: i.returnUrl, cancel_url: i.returnUrl, client_reference_id: i.reference,
       ...(i.email ? { customer_email: i.email } : {}),
       line_items: { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: i.amountCents, product_data: { name: i.description } } } },
-      metadata: { clicab_ref: i.reference },
+      metadata: { hopcab_ref: i.reference },
     }, `link-${i.idempotencyKey}`);
     return { externalRef: s.id, url: s.url };
   }

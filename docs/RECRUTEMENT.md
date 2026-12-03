@@ -1,6 +1,6 @@
 # Recrutement des chauffeurs : parcours de candidature
 
-Ce parcours met en œuvre la politique de sélection exigeante de CliCab. Il est volontairement **strict et traçable** : on peut montrer à un partenaire qui a fait entrer chaque chauffeur et quelles vérifications ont été faites.
+Ce parcours met en œuvre la politique de sélection exigeante de HopCab. Il est volontairement **strict et traçable** : on peut montrer à un partenaire qui a fait entrer chaque chauffeur et quelles vérifications ont été faites.
 
 > Les seuils ci-dessous sont des choix de l'équipe, réglables par variables d'environnement. Ce ne sont pas des normes légales. Le cadre juridique (RGPD, données sur le permis, droit de la non-discrimination, risque de requalification) est à faire valider par un juriste avant le recrutement au-delà du cercle des fondateurs.
 

@@ -63,7 +63,7 @@ async function mkDriver(n: number) {
   return { id, token };
 }
 
-describe("CliCab Intent dans l'application", () => {
+describe("HopCab Intent dans l'application", () => {
   it("le chauffeur déclare, voit « Pour vous » dans le Radar, puis efface ; rien n'est caché ni retiré du dispatch", async () => {
     const d = await mkDriver(1), other = await mkDriver(2);
     const key = (await call("/admin/partners", { admin: true, body: { name: "Intent" } })).json.apiKey;

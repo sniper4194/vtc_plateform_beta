@@ -15,7 +15,7 @@ export const alertBody = (text: string) => ({ text, content: text });
 export function formatReport(r: ErrorReport): string {
   const ctx = Object.entries(r.context ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}=${v}`).join(" · ");
   const stack = (r.stack ?? "").split("\n").slice(0, 4).join("\n");
-  return [`⚠ CliCab [${r.source}] ${r.message}`.slice(0, 400), ctx, stack].filter(Boolean).join("\n").slice(0, 1500);
+  return [`⚠ HopCab [${r.source}] ${r.message}`.slice(0, 400), ctx, stack].filter(Boolean).join("\n").slice(0, 1500);
 }
 
 @Injectable()

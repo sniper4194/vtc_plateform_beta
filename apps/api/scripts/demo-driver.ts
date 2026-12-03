@@ -25,7 +25,7 @@ async function call(path: string, o: { token?: string; admin?: boolean; body?: u
 }
 
 /** Clé d'accès fixe de la société de démonstration (la clé réelle d'une société n'est affichée qu'une fois ; ici elle est connue pour pouvoir se connecter à chaque lancement). */
-export const DEMO_COMPANY_KEY = "cmp_demo_clicab_cle_de_demonstration_2026";
+export const DEMO_COMPANY_KEY = "cmp_demo_hopcab_cle_de_demonstration_2026";
 const COMPANY_PHONE = "+33600000002";
 
 /** Société de démonstration + un chauffeur rattaché (créé par l'API société, validé et en ligne). */

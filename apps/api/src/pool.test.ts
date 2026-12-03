@@ -104,7 +104,7 @@ describe("mise en commun entre sociétés", () => {
     const after = await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } });
     expect(after.driverId).toBe(db.id);
     expect(after.driverNetCents).toBe(base - Math.round(base * 0.1) + after.ecoBonusCents);
-    expect(after.commissionCents).toBe(before.commissionCents + before.ecoBonusCents - after.ecoBonusCents); // la commission CliCab ne bouge pas
+    expect(after.commissionCents).toBe(before.commissionCents + before.ecoBonusCents - after.ecoBonusCents); // la commission HopCab ne bouge pas
     expect(await prisma.notification.count({ where: { driverId: da.id, type: "POOL_TAKEN" } })).toBe(1);
     expect(await prisma.driverPenalty.count({ where: { driverId: da.id } })).toBe(0);
     // Course réalisée : la part apparaît au relevé de A

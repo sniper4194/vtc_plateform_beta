@@ -26,7 +26,7 @@ describe("Stripe Connect (requêtes conformes à la documentation)", () => {
   it("inscription du chauffeur : compte (contrôleur express, virements) puis lien d'inscription ; statut lu sur capabilities.transfers", async () => {
     const f = fakeFetch([{ body: { id: "acct_9" } }, { body: { url: "https://connect.stripe.com/setup/x" } }, { body: { capabilities: { transfers: "pending" }, payouts_enabled: false } }]);
     const s = new StripeProvider("sk_test_x", f.fn);
-    const r = await s.onboardDriver({ id: "d1", firstName: "Ana", lastName: "Lopes", email: "ana@test.fr", phone: "+33600000000" }, null, "https://suivi-test.clicab.fr/versements");
+    const r = await s.onboardDriver({ id: "d1", firstName: "Ana", lastName: "Lopes", email: "ana@test.fr", phone: "+33600000000" }, null, "https://suivi-test.hopcab.fr/versements");
     expect(r).toEqual({ account: { accountId: "acct_9" }, url: "https://connect.stripe.com/setup/x", status: "PENDING" });
     expect(f.calls[0].url).toBe("https://api.stripe.com/v1/accounts");
     expect(f.calls[0].headers.authorization).toBe("Bearer sk_test_x");
@@ -39,7 +39,7 @@ describe("Stripe Connect (requêtes conformes à la documentation)", () => {
     const f = fakeFetch([{ body: { id: "acct_c" } }, { body: { url: "https://connect.stripe.com/setup/c" } }, { body: { capabilities: { transfers: "active" }, payouts_enabled: true } }]);
     const r = await new StripeProvider("sk_test_x", f.fn).onboardCompany({ id: "c1", name: "Azur", email: "compta@azur.test", siret: null }, null, "https://x/societe");
     expect(decodeURIComponent(f.calls[0].body)).toContain("business_type=company");
-    expect(decodeURIComponent(f.calls[0].body)).toContain("metadata[clicab_company]=c1");
+    expect(decodeURIComponent(f.calls[0].body)).toContain("metadata[hopcab_company]=c1");
     expect(r.status).toBe("ACTIVE");
   });
   it("versement : POST /v1/transfers en euros avec clé d'idempotence ; erreur Stripe remontée", async () => {
@@ -63,7 +63,7 @@ describe("Stripe Connect (requêtes conformes à la documentation)", () => {
 });
 
 describe("Mangopay (requêtes conformes à la documentation)", () => {
-  beforeEach(() => { Object.assign(process.env, { MANGOPAY_CLIENT_ID: "clicab", MANGOPAY_API_KEY: "k", MANGOPAY_PLATFORM_USER_ID: "user_platform", MANGOPAY_PLATFORM_WALLET_ID: "wlt_platform", MANGOPAY_HQ_LINE1: "1 rue Test", MANGOPAY_HQ_CITY: "Paris", MANGOPAY_HQ_POSTAL_CODE: "75001" }); });
+  beforeEach(() => { Object.assign(process.env, { MANGOPAY_CLIENT_ID: "hopcab", MANGOPAY_API_KEY: "k", MANGOPAY_PLATFORM_USER_ID: "user_platform", MANGOPAY_PLATFORM_WALLET_ID: "wlt_platform", MANGOPAY_HQ_LINE1: "1 rue Test", MANGOPAY_HQ_CITY: "Paris", MANGOPAY_HQ_POSTAL_CODE: "75001" }); });
   afterEach(() => { for (const k of ["MANGOPAY_CLIENT_ID", "MANGOPAY_API_KEY", "MANGOPAY_PLATFORM_USER_ID", "MANGOPAY_PLATFORM_WALLET_ID", "MANGOPAY_HQ_LINE1", "MANGOPAY_HQ_CITY", "MANGOPAY_HQ_POSTAL_CODE"]) delete process.env[k]; });
 
   it("jeton OAuth (Basic ClientId:ApiKey, client_credentials) gardé toute sa durée ; inscription chauffeur OWNER + porte-monnaie + IBAN ; lien SCA avec returnUrl", async () => {
@@ -75,17 +75,17 @@ describe("Mangopay (requêtes conformes à la documentation)", () => {
       { body: { UserStatus: "PENDING_USER_ACTION", KYCLevel: "LIGHT" } },
     ]);
     const m = new MangopayProvider(f.fn, () => 0);
-    const r = await m.onboardDriver({ id: "d1", firstName: "Ana", lastName: "Lopes", email: "ana@test.fr", phone: "", mangopay: { birthday: "1990-05-01", nationality: "PT", countryOfResidence: "FR", iban: "FR76 3000 6000 0112 3456 7890 189", termsAccepted: true } } as any, null, "https://suivi-test.clicab.fr/versements");
+    const r = await m.onboardDriver({ id: "d1", firstName: "Ana", lastName: "Lopes", email: "ana@test.fr", phone: "", mangopay: { birthday: "1990-05-01", nationality: "PT", countryOfResidence: "FR", iban: "FR76 3000 6000 0112 3456 7890 189", termsAccepted: true } } as any, null, "https://suivi-test.hopcab.fr/versements");
     expect(f.calls[0].url).toBe("https://api.sandbox.mangopay.com/v2.01/oauth/token");
-    expect(f.calls[0].headers.authorization).toBe(`Basic ${Buffer.from("clicab:k").toString("base64")}`);
+    expect(f.calls[0].headers.authorization).toBe(`Basic ${Buffer.from("hopcab:k").toString("base64")}`);
     expect(f.calls[0].body).toBe("grant_type=client_credentials");
-    expect(f.calls[1].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/sca/users/natural");
+    expect(f.calls[1].url).toBe("https://api.sandbox.mangopay.com/v2.01/hopcab/sca/users/natural");
     expect(JSON.parse(f.calls[1].body)).toMatchObject({ UserCategory: "OWNER", TermsAndConditionsAccepted: true, Birthday: 641520000, Nationality: "PT", CountryOfResidence: "FR", ScaContext: "USER_PRESENT" });
     expect(JSON.parse(f.calls[2].body)).toMatchObject({ Owners: ["user_d1"], Currency: "EUR" });
-    expect(f.calls[3].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/users/user_d1/bankaccounts/iban");
+    expect(f.calls[3].url).toBe("https://api.sandbox.mangopay.com/v2.01/hopcab/users/user_d1/bankaccounts/iban");
     expect(JSON.parse(f.calls[3].body)).toMatchObject({ OwnerName: "Ana Lopes", IBAN: "FR7630006000011234567890189", OwnerAddress: { AddressLine1: "1 rue Test", City: "Paris", PostalCode: "75001", Country: "FR" } });
     expect(r).toMatchObject({ account: { accountId: "user_d1", extra: { walletId: "wlt_d1", bankAccountId: "bank_d1" } }, status: "PENDING" });
-    expect(r.url).toBe(`https://sca.sandbox.mangopay.com/?token=a&returnUrl=${encodeURIComponent("https://suivi-test.clicab.fr/versements")}`);
+    expect(r.url).toBe(`https://sca.sandbox.mangopay.com/?token=a&returnUrl=${encodeURIComponent("https://suivi-test.hopcab.fr/versements")}`);
     // Un seul jeton pour tous ces appels.
     expect(f.calls.filter((c) => c.url.endsWith("/oauth/token"))).toHaveLength(1);
     expect(f.calls[1].headers["idempotency-key"]).toBe("mp-user-d1");
@@ -104,8 +104,8 @@ describe("Mangopay (requêtes conformes à la documentation)", () => {
       headquarters: { line1: "3 rue du Port", postalCode: "13002", city: "Marseille", country: "FR" },
       representative: { firstName: "Iris", lastName: "Nakamura", email: "iris@azur.test", birthday: "1985-03-10", nationality: "FR", countryOfResidence: "FR" },
       iban: "FR76 3000 6000 0112 3456 7890 189", termsAccepted: true,
-    } }, null, "https://admin-test.clicab.fr/societe");
-    expect(f.calls[1].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/sca/users/legal");
+    } }, null, "https://admin-test.hopcab.fr/societe");
+    expect(f.calls[1].url).toBe("https://api.sandbox.mangopay.com/v2.01/hopcab/sca/users/legal");
     expect(JSON.parse(f.calls[1].body)).toMatchObject({
       LegalPersonType: "BUSINESS", Name: "Transports Azur", CompanyNumber: "123456789", UserCategory: "OWNER", ScaContext: "USER_PRESENT",
       HeadquartersAddress: { AddressLine1: "3 rue du Port", City: "Marseille", PostalCode: "13002", Country: "FR" },
@@ -116,7 +116,7 @@ describe("Mangopay (requêtes conformes à la documentation)", () => {
     expect(r.url).toContain("returnUrl=");
   });
 
-  it("versement : transfert CliCab → chauffeur puis virement vers son IBAN ; statut KYC REGULAR = compte prêt", async () => {
+  it("versement : transfert HopCab → chauffeur puis virement vers son IBAN ; statut KYC REGULAR = compte prêt", async () => {
     const f = fakeFetch([
       { body: { access_token: "tok", expires_in: 3600 } },
       { body: { Id: "tr_1", Status: "SUCCEEDED" } },
@@ -127,16 +127,16 @@ describe("Mangopay (requêtes conformes à la documentation)", () => {
     const acc = { accountId: "user_d1", extra: { walletId: "wlt_d1", bankAccountId: "bank_d1" } };
     expect(await m.payDriver({ account: acc, amountCents: 4400, reference: "semaine", idempotencyKey: "p1" })).toEqual({ externalRef: "po_1", status: "SENT" });
     expect(JSON.parse(f.calls[1].body)).toMatchObject({ AuthorId: "user_platform", DebitedWalletId: "wlt_platform", CreditedWalletId: "wlt_d1", DebitedFunds: { Currency: "EUR", Amount: 4400 }, Fees: { Currency: "EUR", Amount: 0 }, ScaContext: "USER_NOT_PRESENT" });
-    expect(f.calls[2].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/payouts/bankwire");
+    expect(f.calls[2].url).toBe("https://api.sandbox.mangopay.com/v2.01/hopcab/payouts/bankwire");
     expect(JSON.parse(f.calls[2].body)).toMatchObject({ AuthorId: "user_d1", DebitedWalletId: "wlt_d1", BankAccountId: "bank_d1", DebitedFunds: { Amount: 4400 } });
     expect(await m.accountStatus(acc)).toBe("ACTIVE");
   });
 
-  it("paiement par carte : page hébergée (RedirectURL) créditée sur le porte-monnaie CliCab", async () => {
+  it("paiement par carte : page hébergée (RedirectURL) créditée sur le porte-monnaie HopCab", async () => {
     const f = fakeFetch([{ body: { access_token: "tok", expires_in: 3600 } }, { body: { Id: "payer_1" } }, { body: { Id: "pi_1", RedirectURL: "https://pay.mangopay.com/x" } }]);
     const m = new MangopayProvider(f.fn, () => 0);
-    expect(await m.paymentLink({ amountCents: 11000, description: "Facture", reference: "CLI-2027-00001", returnUrl: "https://admin-test.clicab.fr/", email: "compta@hotel.fr", idempotencyKey: "invoice-1" })).toEqual({ externalRef: "pi_1", url: "https://pay.mangopay.com/x" });
-    expect(f.calls[2].url).toBe("https://api.sandbox.mangopay.com/v2.01/clicab/payins/card/web");
+    expect(await m.paymentLink({ amountCents: 11000, description: "Facture", reference: "CLI-2027-00001", returnUrl: "https://admin-test.hopcab.fr/", email: "compta@hotel.fr", idempotencyKey: "invoice-1" })).toEqual({ externalRef: "pi_1", url: "https://pay.mangopay.com/x" });
+    expect(f.calls[2].url).toBe("https://api.sandbox.mangopay.com/v2.01/hopcab/payins/card/web");
     expect(JSON.parse(f.calls[2].body)).toMatchObject({ AuthorId: "payer_1", CreditedWalletId: "wlt_platform", CardType: "CB_VISA_MASTERCARD", Culture: "FR", DebitedFunds: { Amount: 11000, Currency: "EUR" } });
   });
 });

@@ -1,5 +1,5 @@
-/** Identité visuelle CliCab. Le style graphique et le mode clair/sombre sont deux préférences indépendantes. */
-export const BRAND = process.env.EXPO_PUBLIC_CLICAB_TEST === "1" ? "CliCab TEST" : "CliCab";
+/** Identité visuelle HopCab. Le style graphique et le mode clair/sombre sont deux préférences indépendantes. */
+export const BRAND = process.env.EXPO_PUBLIC_HOPCAB_TEST === "1" ? "HopCab TEST" : "HopCab";
 
 export type ThemeMode = "light" | "dark";
 export type ThemeStyle = "classic" | "signature" | "prestige";

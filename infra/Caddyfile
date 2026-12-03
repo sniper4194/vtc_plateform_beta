@@ -30,7 +30,7 @@
 	reverse_proxy web-booking:3002
 }
 
-# Site vitrine (fichiers statiques de apps/site) : clicab.fr, et www redirigé vers clicab.fr.
+# Site vitrine (fichiers statiques de apps/site) : hopcab.fr, et www redirigé vers hopcab.fr.
 {$SITE_DOMAIN} {
 	import securite
 	root * /srv/site

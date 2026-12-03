@@ -13,7 +13,7 @@ vi.mock("expo-secure-store", () => ({
 const fetchMock = vi.fn();
 const protectedOptions = expect.objectContaining({
   requireAuthentication: true,
-  keychainService: "clicab_biometric",
+  keychainService: "hopcab_biometric",
 });
 
 beforeEach(async () => {

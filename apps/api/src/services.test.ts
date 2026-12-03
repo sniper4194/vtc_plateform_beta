@@ -46,7 +46,7 @@ const CDG = { address: "Aéroport CDG T2", lat: 49.0097, lng: 2.5479 }, PARIS = 
 const quote = (key: string) => call("/v1/quotes", { token: key, body: { pickup: CDG, dropoff: PARIS, pickupAt: new Date(Date.now() + 2 * 86400_000).toISOString(), category: "BERLINE", passengers: 1, luggage: 0 } });
 const isFrozen = (r: { status: number; json: any }) => r.status === 503 && r.json?.code === FROZEN_CODE && !JSON.stringify(r.json).match(/stack|prisma|Error/i);
 
-describe("gel des services hors CliCab Trip (contrôlé par le serveur)", () => {
+describe("gel des services hors HopCab Trip (contrôlé par le serveur)", () => {
   it("partenaires : Trip seul accepté ; un partenaire hors Trip est figé ; une course déjà réservée reste annulable", async () => {
     const trip = (await call("/admin/partners", { admin: true, body: { name: "Plateforme Trip", trip: true } })).json;
     const other = (await call("/admin/partners", { admin: true, body: { name: "Hôtel hors Trip" } })).json;
@@ -60,8 +60,8 @@ describe("gel des services hors CliCab Trip (contrôlé par le serveur)", () => 
     // Opération en cours : la course existante se consulte et s'annule encore.
     expect((await call(`/v1/bookings/${b.json.id}`, { token: other.apiKey })).status).toBe(200);
     expect((await call(`/v1/bookings/${b.json.id}`, { token: other.apiKey, method: "DELETE" })).status).toBe(200);
-    // CliCab Trip lui-même suit la même règle : fermé si son réglage est absent.
-    delete process.env.SERVICE_CLICAB_TRIP_ENABLED;
+    // HopCab Trip lui-même suit la même règle : fermé si son réglage est absent.
+    delete process.env.SERVICE_HOPCAB_TRIP_ENABLED;
     expect(isFrozen(await quote(trip.apiKey))).toBe(true);
   });
 
@@ -97,9 +97,9 @@ describe("gel des services hors CliCab Trip (contrôlé par le serveur)", () => 
     freeze("B2C");
     const list = (await call("/admin/services", { admin: true })).json;
     expect(list.find((s: any) => s.key === "B2C")).toMatchObject({ enabled: false, env: "SERVICE_B2C_ENABLED" });
-    expect(list.find((s: any) => s.key === "CLICAB_TRIP")).toMatchObject({ enabled: true });
+    expect(list.find((s: any) => s.key === "HOPCAB_TRIP")).toMatchObject({ enabled: true });
     expect((await call("/admin/services", { admin: true, body: { B2C: true } })).status).toBe(404); // aucune écriture
     expect((await call("/admin/services")).status).toBe(401);
-    expect((await call("/public/services")).json).toMatchObject({ B2C: false, CLICAB_TRIP: true });
+    expect((await call("/public/services")).json).toMatchObject({ B2C: false, HOPCAB_TRIP: true });
   });
 });

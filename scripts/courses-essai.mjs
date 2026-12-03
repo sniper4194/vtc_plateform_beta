@@ -1,10 +1,10 @@
-// Crée des courses d'ESSAI sur un serveur CliCab (vrai serveur ou démo), pour tester l'application chauffeur.
-// À lancer depuis votre PC (Node 20+) :   node scripts/courses-essai.mjs https://api.clicab.fr
+// Crée des courses d'ESSAI sur un serveur HopCab (vrai serveur ou démo), pour tester l'application chauffeur.
+// À lancer depuis votre PC (Node 20+) :   node scripts/courses-essai.mjs https://api.hopcab.fr
 // Variables : ADMIN_TOKEN (jeton de service du serveur), GOLIVE_PHONE (numéro du chauffeur de test), COURSES (nombre, 10 par défaut).
 // Les courses sont distribuées par le Radar. Toute attribution manuelle passe par le back-office après appel et accord.
 // Voyageurs fictifs, téléphone fictif : aucun SMS n'est envoyé aux voyageurs (partenaire « sans envoi »).
 const API = (process.argv[2] ?? "").replace(/\/+$/, "");
-if (!/^https?:\/\//.test(API)) { console.error("Usage : node scripts/courses-essai.mjs https://api.clicab.fr"); process.exit(1); }
+if (!/^https?:\/\//.test(API)) { console.error("Usage : node scripts/courses-essai.mjs https://api.hopcab.fr"); process.exit(1); }
 const need = (k) => { const v = process.env[k]; if (!v) { console.error(`Variable manquante : ${k}`); process.exit(1); } return v; };
 const ADMIN_TOKEN = need("ADMIN_TOKEN"), PHONE = need("GOLIVE_PHONE"), N = Math.min(30, Math.max(1, Number(process.env.COURSES) || 10));
 

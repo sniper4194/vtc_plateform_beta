@@ -1,4 +1,4 @@
-# Architecture CliCab
+# Architecture HopCab
 
 | Composant | Existant | Cible ou validation |
 |---|---|---|

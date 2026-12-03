@@ -11,7 +11,7 @@ type Session = { name: string; range: string | null; space: string; rangeLabel: 
 type Quote = { quoteId: string; total: number; distanceKm: number; durationMin: number; pickup: string; dropoff: string; pickupAt?: string; return?: { quoteId: string; total: number; pickupAt: string } };
 type List = { month: string; rows: HotelRow[]; totals: { billed: number; onBoard: number; unpaidOnBoard: number; cancellationFees: number } };
 
-const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL ?? "https://clicab.fr/confidentialite.html";
+const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL ?? "https://hopcab.fr/confidentialite.html";
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
 class ApiError extends Error { constructor(msg: string, public status: number) { super(msg); } }
@@ -60,12 +60,12 @@ export default function Hotel() {
   function logout() { forgetKey(); setKey(""); setSession(null); }
 
   if (open === false) return <Suspended what="L'espace de commande" />;
-  if (!ready) return <main className="wrap"><div className="brand">CliCab</div><p className="muted">…</p></main>;
+  if (!ready) return <main className="wrap"><div className="brand">HopCab</div><p className="muted">…</p></main>;
   if (!session) return <Login call={call} onOk={(k, s, remember) => { storeKey(k, remember); setKey(k); setSession(s); }} />;
   return (
     <main className="wrap wide" style={{ borderTop: `8px solid ${rangeText(session.range).color}` }}>
       <div className="hotel-head">
-        <div><div className="brand">CliCab</div><h1>{session.name}</h1><p className="muted">{session.rangeLabel ? <span className="hotel-range" style={{ background: rangeText(session.range).color, color: session.range === "HOTEL" ? "#14172b" : "#fff" }}>{session.rangeLabel}</span> : null}{session.space}{session.place ? ` · ${session.place.address}` : ""}</p><p className="small">{rangeText(session.range).intro}</p></div>
+        <div><div className="brand">HopCab</div><h1>{session.name}</h1><p className="muted">{session.rangeLabel ? <span className="hotel-range" style={{ background: rangeText(session.range).color, color: session.range === "HOTEL" ? "#14172b" : "#fff" }}>{session.rangeLabel}</span> : null}{session.space}{session.place ? ` · ${session.place.address}` : ""}</p><p className="small">{rangeText(session.range).intro}</p></div>
         <button type="button" className="link" onClick={logout}>Se déconnecter</button>
       </div>
       <div className="hotel-grid">
@@ -92,13 +92,13 @@ function Login({ call, onOk }: { call: Call; onOk: (key: string, s: Session, rem
   }
   return (
     <main className="wrap">
-      <div className="brand">CliCab</div>
+      <div className="brand">HopCab</div>
       <form className="card" onSubmit={submit}>
         <h1>Espace partenaire</h1>
         <p className="muted">Hôtels, garages et assurances, associations, établissements de santé : commandez les trajets de vos clients et suivez-les en direct.</p>
         <label className="field"><span>Clé de l'établissement</span>
           <input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="vtc_live_…" /></label>
-        <p className="small">Fournie par CliCab. Ne la communiquez qu'au personnel de la réception.</p>
+        <p className="small">Fournie par HopCab. Ne la communiquez qu'au personnel de la réception.</p>
         <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Rester connecté sur cet appareil (seulement sur un appareil de la réception, jamais sur un appareil personnel ou public)</span></label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="primary" disabled={busy || !draft.trim()}>{busy ? "Vérification…" : "Ouvrir l'espace"}</button>
@@ -130,7 +130,7 @@ function Order({ session, call }: { session: Session; call: Call }) {
   const withFlight = !free && hub?.airport && trip.direction === "FROM_HUB";
   const passengers = f.escorts ? carePassengers(trip.escorts) : Number(trip.passengers) || 1;
 
-  if (!free && !session.place) return <section className="card"><h2>Nouvelle commande</h2><p className="err">L'adresse de votre établissement n'est pas encore enregistrée. Contactez CliCab pour l'ajouter.</p></section>;
+  if (!free && !session.place) return <section className="card"><h2>Nouvelle commande</h2><p className="err">L'adresse de votre établissement n'est pas encore enregistrée. Contactez HopCab pour l'ajouter.</p></section>;
 
   async function getQuote(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setDone(null);
@@ -247,7 +247,7 @@ function Order({ session, call }: { session: Session; call: Call }) {
             <label className="check"><input type="radio" name="pay" checked={payOnBoard} onChange={() => setPayOnBoard(true)} /><span>Le {text.person}, par carte bancaire à bord</span></label>
           </fieldset>
           <label className="field"><span>Précisions pour le chauffeur (facultatif)</span><textarea rows={2} maxLength={300} value={pax.notes} onChange={(e) => setPax({ ...pax, notes: e.target.value })} /></label>
-          <label className="check"><input type="checkbox" checked={pax.consent} onChange={(e) => setPax({ ...pax, consent: e.target.checked })} /><span>Le {text.person} est d'accord pour que ses coordonnées soient transmises à CliCab et au chauffeur, uniquement pour ce trajet. <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Politique de confidentialité</a></span></label>
+          <label className="check"><input type="checkbox" checked={pax.consent} onChange={(e) => setPax({ ...pax, consent: e.target.checked })} /><span>Le {text.person} est d'accord pour que ses coordonnées soient transmises à HopCab et au chauffeur, uniquement pour ce trajet. <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Politique de confidentialité</a></span></label>
           {err && <p className="err" role="alert">{err}</p>}
           <button className="primary" disabled={busy || !pax.consent || !pax.firstName.trim() || !pax.lastName.trim() || pax.phone.trim().length < 6}>{busy ? "Envoi…" : quote.return ? "Commander l'aller et le retour" : "Commander la course"}</button>
         </form>
@@ -284,7 +284,7 @@ function Rides({ call, onRevoked, billed }: { call: Call; onRevoked: () => void;
   function download() {
     if (!list) return;
     const url = URL.createObjectURL(new Blob([statementCsv(list.rows)], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = `releve-clicab-${list.month}.csv`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `releve-hopcab-${list.month}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 

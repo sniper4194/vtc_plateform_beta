@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 const CATS = ["BERLINE", "BUSINESS", "VAN", "GREEN", "PRESTIGE"] as const;
 const CAT_LABEL: Record<string, string> = { BERLINE: "Berline", BUSINESS: "Business", VAN: "Van", GREEN: "Électrique", PRESTIGE: "Prestige" };
 const CODES = ["S1", "S2", "S3", "S4", "V1", "V2", "V3"] as const;
-/** Classe CliCab par défaut de chaque gamme (même table que l'API, réglable par VEHICLE_CLASS_MAP). */
+/** Classe HopCab par défaut de chaque gamme (même table que l'API, réglable par VEHICLE_CLASS_MAP). */
 const CODE_CAT: Record<string, string> = { S1: "BERLINE", S2: "BERLINE", S3: "BUSINESS", S4: "PRESTIGE", V1: "VAN", V2: "VAN", V3: "VAN" };
 const FUEL: Record<string, string> = { THERMAL: "thermique", HYBRID: "hybride", ELECTRIC: "électrique" };
 
@@ -55,7 +55,7 @@ function Row({ v, q, isAdmin, done, fail }: { v: Item; q: Queue; isAdmin: boolea
             <option value="">—</option>
             {CODES.map((c) => <option key={c} value={c}>{c} {q.labels[c]}{v.candidates.includes(c) ? " (possible)" : ""}</option>)}
           </select></label>
-          <label>Classe CliCab <select value={cat} onChange={(e) => setCat(e.target.value)}>
+          <label>Classe HopCab <select value={cat} onChange={(e) => setCat(e.target.value)}>
             {CATS.map((c) => <option key={c} value={c}>{CAT_LABEL[c]}{q.cdgPriceEuros[c] ? ` · CDG ${q.cdgPriceEuros[c]} €` : ""}</option>)}
           </select></label>
           <input placeholder="Motif (ex. carte grise vue)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ minWidth: 200 }} />

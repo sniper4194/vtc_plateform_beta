@@ -204,7 +204,7 @@ describe("bornes d'un mois en heure de Paris", () => {
   });
 });
 
-describe("gammes CliCab des partenaires", () => {
+describe("gammes HopCab des partenaires", () => {
   it("choisie à la création ou ensuite ; visible au tableau ; valeur inconnue refusée", async () => {
     const h = (await call("/admin/partners", { admin: true, body: { name: "Hôtel Le Belvédère", range: "HOTEL" } })).json;
     const g = (await call("/admin/partners", { admin: true, body: { name: "Garage Martin" } })).json;
@@ -260,7 +260,7 @@ describe("espace de commande adapté à la gamme", () => {
     expect(booking.externalReference).toBe("Dossier SIN-2026-118");
     expect(booking.details).toEqual({ caseNumber: "SIN-2026-118", brokenPlate: "GH-482-KT", asap: true });
     const offer = (await call("/driver/offers", { token: d.token })).json[0];
-    expect(offer.range).toBe("CliCab Dépannage");
+    expect(offer.range).toBe("HopCab Dépannage");
     expect(offer.instructions).toEqual(["Urgence : le client attend, partez dès que possible", "Dossier n° SIN-2026-118", "Véhicule en panne : GH-482-KT"]);
   });
 

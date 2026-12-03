@@ -13,7 +13,7 @@ const c = (make: string, model: string, extra: Partial<Parameters<typeof classif
   classifyVehicle({ make, model, seats: 5, fuel: "THERMAL", firstRegistrationAt: recent, ...extra }, { now: NOW, ...opts });
 
 describe("classement automatique (règles)", () => {
-  it("modèles connus : gamme et classe CliCab, sans intervention", () => {
+  it("modèles connus : gamme et classe HopCab, sans intervention", () => {
     expect(c("Toyota", "Camry", { fuel: "HYBRID" })).toMatchObject({ code: "S2", category: "BERLINE", status: "AUTO" });
     expect(c("Mercedes", "E-Class 220d")).toMatchObject({ code: "S3", category: "BUSINESS", status: "AUTO" });
     expect(c("BMW", "Série 7")).toMatchObject({ code: "S4", category: "PRESTIGE", status: "AUTO" });

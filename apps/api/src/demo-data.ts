@@ -12,7 +12,7 @@ import { AdminGuard, type AdminIdentity, AdminOnly, generateApiKey, generateComp
 import { deadlines } from "./support";
 
 /**
- * Démo complète du serveur de TEST, centrée sur CliCab Trip (choix de l'utilisateur ; les services figés restent figés).
+ * Démo complète du serveur de TEST, centrée sur HopCab Trip (choix de l'utilisateur ; les services figés restent figés).
  * « Effacer » retire seulement ce qui est marqué « (essai) » ou porte un numéro fictif ; ce que l'utilisateur a créé
  * lui-même est gardé. Jamais sur le serveur réel : refusé hors APP_ENV=staging, sauf démo locale explicite (DEMO_DATA=1).
  * Numéros britanniques fictifs (+44 7700 900…, réservés aux œuvres de fiction) : aucun SMS ne peut atteindre une vraie personne.
@@ -105,7 +105,7 @@ export function demoImportCsv(now = new Date()) {
     ["ATL-50102", day(2), "11:15", "Orly Airport", "Gare de Lyon, Paris", "James Miller", "+447700900402", "1", "1", "Sedan", "", "49,50", ""],
     ["ATL-50103", day(2), "14:00", "Gare du Nord, Paris", "Paris CDG Airport Terminal 2E", "Sophie Laurent", "+447700900403", "3", "4", "Business", "", "79,00", "Siège enfant non demandé"],
     ["ATL-50104", day(3), "06:45", "Place de l'Opéra, 75009 Paris", "Orly Airport", "Kwame Mensah", "+447700900404", "6", "6", "Minivan", "", "105,00", "Groupe de 6"],
-    ["ATL-50105", day(3), "17:30", "Paris CDG Airport Terminal 2E", "Château de Versailles, 78000 Versailles", "Lucía Romero", "+447700900405", "2", "3", "Sedan", "IB3436", "", "Prix non communiqué : grille CliCab"],
+    ["ATL-50105", day(3), "17:30", "Paris CDG Airport Terminal 2E", "Château de Versailles, 78000 Versailles", "Lucía Romero", "+447700900405", "2", "3", "Sedan", "IB3436", "", "Prix non communiqué : grille HopCab"],
     // Lignes à problème, pour voir ce que fait l'import :
     ["ATL-50106", "", "09:00", "Orly Airport", "Musée du Louvre, 75001 Paris", "Tom Becker", "+447700900406", "1", "1", "Sedan", "", "45,00", "ERREUR VOLONTAIRE : date manquante"],
     ["ATL-50107", day(2), "10:00", "99 rue Imaginaire, 00000 Nulle-Part", "Gare de Lyon, Paris", "Nora Haddad", "+447700900407", "1", "0", "Sedan", "", "40,00", "ERREUR VOLONTAIRE : adresse introuvable"],
@@ -228,7 +228,7 @@ export class DemoDataService {
 
     // ── Chauffeurs ──
     const drivers: Record<string, { id: string; vehicleId: string }> = {};
-    const specimen = (type: string, who: string, extra = "") => sealBytes(specimenPdf([`SPECIMEN - ${DOC_LABEL[type] ?? type}`, `Titulaire : ${who}`, "Donnees d'essai CliCab : aucun vrai document", extra].filter(Boolean)));
+    const specimen = (type: string, who: string, extra = "") => sealBytes(specimenPdf([`SPECIMEN - ${DOC_LABEL[type] ?? type}`, `Titulaire : ${who}`, "Donnees d'essai HopCab : aucun vrai document", extra].filter(Boolean)));
     for (const p of DRIVERS) {
       const d = await this.prisma.driver.create({ data: {
         firstName: p.firstName, lastName: p.lastName, phone: p.phone, email: `${p.key}.essai@example.invalid`,
@@ -260,7 +260,7 @@ export class DemoDataService {
       }
     }
 
-    // ── Donneurs d'ordre CliCab Trip (plateformes inventées) ──
+    // ── Donneurs d'ordre HopCab Trip (plateformes inventées) ──
     const keys: { name: string; key: string }[] = [];
     const partners: Record<string, Partner> = {};
     for (const [id, name] of [["atlas", "Atlas Transferts"], ["horizon", "Voyages Horizon"]] as const) {
@@ -300,7 +300,7 @@ export class DemoDataService {
     // Réservées dans le futur (le devis refuse le passé), puis ramenées à l'heure de la situation.
     await put(await book("atlas", "orly", "louvre", at(60), "SC10 Sur place (client absent ?)", { flightNumber: "IB3436" }), "sofia", "ARRIVED", { driverAckAt: new Date(), pickupAt: at(2) });
     await put(await book("atlas", "cdg", "ponthieu", at(60), "SC11 À bord"), "kenji", "IN_PROGRESS", { driverAckAt: new Date(), pickupAt: at(-20) });
-    // Conductrice demandée (CliCab Women) et paiement à bord.
+    // Conductrice demandée (HopCab Women) et paiement à bord.
     await book("horizon", "versailles", "cdg", tomorrow(18), "SC12 Conductrice demandée", { needs: ["WOMEN_DRIVER"] });
     await book("atlas", "lyon", "opera", tomorrow(11), "SC13 Paiement à bord", { payOnBoard: true });
     // Appel à un sauveteur : Lucas ne peut plus faire sa mission de demain ; les 3 sauveteurs la voient.

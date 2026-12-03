@@ -12,12 +12,12 @@ import { WebhooksService } from "./webhooks.service";
 import { sosSteps } from "./sos";
 
 /**
- * Secours externe (choix de l'utilisateur, nov. 2026) : quand aucun chauffeur CliCab ne peut honorer une course, la tour commande
+ * Secours externe (choix de l'utilisateur, nov. 2026) : quand aucun chauffeur HopCab ne peut honorer une course, la tour commande
  * un Uber, un Bolt, un taxi… pour respecter l'engagement pris envers le client, et saisit ici le coût réel.
- *  - surcoût = coût réel − ce que la course aurait payé au chauffeur CliCab (jamais négatif) ;
+ *  - surcoût = coût réel − ce que la course aurait payé au chauffeur HopCab (jamais négatif) ;
  *  - chauffeur fautif (désigné par un humain, jamais automatiquement) : il rembourse le surcoût réel, plafonné par le barème
  *    de pénalités (choix de l'utilisateur) ; s'il avait rendu la mission, sa pénalité est ramenée à ce montant ;
- *  - course sans coupable : le surcoût reste à la charge de CliCab (pas de réserve dans les prix, choix de l'utilisateur).
+ *  - course sans coupable : le surcoût reste à la charge de HopCab (pas de réserve dans les prix, choix de l'utilisateur).
  * La course est close comme terminée ; sa « rémunération transport » devient le coût du secours (la contribution reste juste).
  * Aucun encaissement réel : les pénalités sont déduites des relevés (paiements à construire, étape 4).
  */
@@ -25,7 +25,7 @@ export const COVER_PROVIDERS = ["UBER", "BOLT", "TAXI", "VTC", "OTHER"] as const
 export const PROVIDER_LABEL: Record<(typeof COVER_PROVIDERS)[number], string> = { UBER: "Uber", BOLT: "Bolt", TAXI: "Taxi", VTC: "Autre VTC", OTHER: "Autre" };
 const OPEN = ["DISPATCHING", "ASSIGNED", "EN_ROUTE", "ARRIVED"] as const;
 
-/** Partage du surcoût : part du chauffeur fautif (plafonnée) et reste à la charge de CliCab. */
+/** Partage du surcoût : part du chauffeur fautif (plafonnée) et reste à la charge de HopCab. */
 export function coverSplit(costCents: number, originalNetCents: number, capCents: number | null) {
   const surchargeCents = Math.max(0, costCents - originalNetCents);
   const driverShareCents = capCents == null ? 0 : Math.min(surchargeCents, Math.max(0, capCents));
@@ -55,7 +55,7 @@ export class ExternalCoverService {
     return sosSteps(ride, now);
   }
 
-  /** Déclaration du dispatcheur : chauffeurs CliCab appelés (nombre), ou chauffeur attribué injoignable. Tracée à son nom. */
+  /** Déclaration du dispatcheur : chauffeurs HopCab appelés (nombre), ou chauffeur attribué injoignable. Tracée à son nom. */
   async declare(rideId: string, admin: AdminIdentity, body: unknown) {
     const b = parse(z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("CALLS"), count: z.number().int().min(1).max(100), note: z.string().trim().max(300).optional() }).strict(),
@@ -141,7 +141,7 @@ export class ExternalCoverService {
     return result;
   }
 
-  /** Bilan du mois (heure de Paris) : coût des secours, surcoût, récupéré sur les chauffeurs fautifs, reste à la charge de CliCab. */
+  /** Bilan du mois (heure de Paris) : coût des secours, surcoût, récupéré sur les chauffeurs fautifs, reste à la charge de HopCab. */
   async report(month?: string) {
     const m = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7);
     const { from, to } = monthBounds(m);

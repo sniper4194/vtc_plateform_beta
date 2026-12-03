@@ -1,7 +1,7 @@
 /**
  * Import de courses depuis un fichier CSV envoyé par un donneur d'ordre (plateformes de transfert, agences…).
  * Les formats exacts de chaque plateforme ne sont PAS connus (aucune documentation publique trouvée) : la lecture repose
- * sur une correspondance « colonne du fichier → champ CliCab », devinée d'après les titres puis corrigeable par le dispatcheur
+ * sur une correspondance « colonne du fichier → champ HopCab », devinée d'après les titres puis corrigeable par le dispatcheur
  * et mémorisée pour chaque donneur d'ordre. Rien ne part au Radar sans un clic humain.
  */
 
@@ -147,7 +147,7 @@ export function parsePriceCents(text: string): number | null {
   return Number.isFinite(v) && v > 0 ? Math.round(v * 100) : null;
 }
 
-/** Catégorie du fichier → catégorie CliCab (par défaut : berline). */
+/** Catégorie du fichier → catégorie HopCab (par défaut : berline). */
 export function parseCategory(text: string): "BERLINE" | "BUSINESS" | "VAN" | "GREEN" | "PRESTIGE" {
   const s = norm(text);
   if (/van|minivan|minibus|monospace|mpv|vito|vclass|7seat|8seat|7places|8places/.test(s)) return "VAN";

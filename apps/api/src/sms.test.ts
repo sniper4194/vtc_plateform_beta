@@ -19,13 +19,13 @@ describe("numéros de téléphone", () => {
 describe("fournisseur Twilio", () => {
   it("poste le message avec authentification Basic, expéditeur et corps encodés", async () => {
     const f = vi.fn().mockResolvedValue({ ok: true, status: 201 });
-    await new TwilioSmsProvider("ACxxx", "tok", { from: "CliCab" }, f as any).send("+33612345678", "Votre code : 123456");
+    await new TwilioSmsProvider("ACxxx", "tok", { from: "HopCab" }, f as any).send("+33612345678", "Votre code : 123456");
     const [url, init] = f.mock.calls[0];
     expect(url).toBe("https://api.twilio.com/2010-04-01/Accounts/ACxxx/Messages.json");
     expect(init.headers.authorization).toBe("Basic " + Buffer.from("ACxxx:tok").toString("base64"));
     const body = init.body as URLSearchParams;
     expect(body.get("To")).toBe("+33612345678");
-    expect(body.get("From")).toBe("CliCab");
+    expect(body.get("From")).toBe("HopCab");
     expect(body.get("Body")).toBe("Votre code : 123456");
   });
   it("préfère le service de messagerie et signale les erreurs", async () => {
@@ -47,7 +47,7 @@ describe("fournisseur OVHcloud", () => {
   it("signe la requête avec l'heure du serveur OVHcloud et envoie le message", async () => {
     const serverTime = Math.round(Date.now() / 1000) + 5000; // horloge locale en retard : la signature doit suivre celle d'OVHcloud
     const f = fetchMock(serverTime);
-    await new OvhSmsProvider({ ...cfg, sender: "CliCab" }, f as any).send("+33612345678", "Votre code : 123456");
+    await new OvhSmsProvider({ ...cfg, sender: "HopCab" }, f as any).send("+33612345678", "Votre code : 123456");
     expect(f.mock.calls[0][0]).toBe("https://eu.api.ovh.com/1.0/auth/time");
     const [url, init] = f.mock.calls[1] as any;
     expect(url).toBe("https://eu.api.ovh.com/1.0/sms/sms-ab12345-1/jobs");
@@ -58,7 +58,7 @@ describe("fournisseur OVHcloud", () => {
     expect(init.headers["x-ovh-signature"]).toBe(expected);
     expect(init.headers["x-ovh-application"]).toBe("AK");
     expect(init.headers["x-ovh-consumer"]).toBe("CK");
-    expect(JSON.parse(init.body)).toEqual({ message: "Votre code : 123456", receivers: ["+33612345678"], charset: "UTF-8", priority: "high", noStopClause: true, sender: "CliCab" });
+    expect(JSON.parse(init.body)).toEqual({ message: "Votre code : 123456", receivers: ["+33612345678"], charset: "UTF-8", priority: "high", noStopClause: true, sender: "HopCab" });
   });
   it("sans expéditeur validé, utilise le numéro court par défaut (jamais les deux à la fois)", async () => {
     const f = fetchMock(Math.round(Date.now() / 1000));
@@ -93,18 +93,18 @@ describe("choix du fournisseur", () => {
   });
   it("Twilio exige une configuration complète", () => {
     expect(() => smsProviderFromEnv({ SMS_PROVIDER: "twilio" } as any)).toThrow();
-    expect(smsProviderFromEnv({ SMS_PROVIDER: "twilio", TWILIO_ACCOUNT_SID: "AC", TWILIO_AUTH_TOKEN: "t", TWILIO_FROM: "CliCab" } as any)).toBeInstanceOf(TwilioSmsProvider);
+    expect(smsProviderFromEnv({ SMS_PROVIDER: "twilio", TWILIO_ACCOUNT_SID: "AC", TWILIO_AUTH_TOKEN: "t", TWILIO_FROM: "HopCab" } as any)).toBeInstanceOf(TwilioSmsProvider);
   });
 });
 
 describe("fournisseur Infobip", () => {
   it("poste sur l'adresse personnelle avec la clé « App », numéro international sans +", async () => {
     const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ messages: [{ status: { groupName: "PENDING" } }] }) });
-    await new InfobipSmsProvider({ baseUrl: "https://abc12.api.infobip.com/", apiKey: "k1", from: "CliCab" }, f as any).send("+33612345678", "Votre code : 123456");
+    await new InfobipSmsProvider({ baseUrl: "https://abc12.api.infobip.com/", apiKey: "k1", from: "HopCab" }, f as any).send("+33612345678", "Votre code : 123456");
     const [url, init] = f.mock.calls[0];
     expect(url).toBe("https://abc12.api.infobip.com/sms/2/text/advanced");
     expect(init.headers.authorization).toBe("App k1");
-    expect(JSON.parse(init.body)).toEqual({ messages: [{ destinations: [{ to: "33612345678" }], from: "CliCab", text: "Votre code : 123456" }] });
+    expect(JSON.parse(init.body)).toEqual({ messages: [{ destinations: [{ to: "33612345678" }], from: "HopCab", text: "Votre code : 123456" }] });
     // adresse saisie sans https://
     await new InfobipSmsProvider({ baseUrl: "abc12.api.infobip.com", apiKey: "k1" }, f as any).send("+33612345678", "x");
     expect(f.mock.calls[1][0]).toBe("https://abc12.api.infobip.com/sms/2/text/advanced");

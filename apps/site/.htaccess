@@ -1,4 +1,4 @@
-# Sécurité du site CliCab (Apache / LiteSpeed).
+# Sécurité du site HopCab (Apache / LiteSpeed).
 # Chaque bloc est conditionné à la présence de son module : si un module manque, le bloc est ignoré et le site continue de fonctionner.
 
 Options -Indexes -MultiViews
@@ -8,7 +8,7 @@ ErrorDocument 403 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 # 1. HTTPS obligatoire : géré par Hostinger (option « Forcer HTTPS » du domaine, activée). Pas de règle ici : avec le CDN, elle risquerait de créer une boucle de redirection.
-# 2. www.clicab.fr redirige vers clicab.fr
+# 2. www.hopcab.fr redirige vers hopcab.fr
 RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 # 3. Aucun accès aux fichiers et dossiers cachés (sauf .well-known, pour security.txt)

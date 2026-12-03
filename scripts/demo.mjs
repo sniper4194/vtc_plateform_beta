@@ -7,7 +7,7 @@ import net from "node:net";
 
 const win = process.platform === "win32";
 const API = "http://localhost:3000";
-const ADMIN_EMAIL = "demo@clicab.local";
+const ADMIN_EMAIL = "demo@hopcab.local";
 const ADMIN_PASSWORD = "Bureau-Soleil-2026!"; // ne doit pas contenir l'identifiant (règle de sécurité)
 const say = (m) => console.log(m);
 
@@ -60,9 +60,9 @@ const stop = () => {
 process.on("SIGINT", stop); process.on("SIGTERM", stop);
 
 say("\n▶ Démarrage de l'API…");
-// Recentrage CliCab Trip : la démo montre l'état cible (Trip ouvert, le reste figé), même avec un ancien fichier .env.
+// Recentrage HopCab Trip : la démo montre l'état cible (Trip ouvert, le reste figé), même avec un ancien fichier .env.
 // Pour rouvrir un service figé en démo : SERVICE_B2C_ENABLED=true pnpm demo (variables dans .env.example).
-start("api", ["-F", "@vtc/api", "dev:demo"], { SERVICE_CLICAB_TRIP_ENABLED: process.env.SERVICE_CLICAB_TRIP_ENABLED ?? "true" });
+start("api", ["-F", "@vtc/api", "dev:demo"], { SERVICE_HOPCAB_TRIP_ENABLED: process.env.SERVICE_HOPCAB_TRIP_ENABLED ?? "true" });
 const up = async (url, secs) => { for (let i = 0; i < secs; i++) { try { if ((await fetch(url)).ok) return true; } catch { /* pas encore prêt */ } await new Promise((r) => setTimeout(r, 1000)); } return false; };
 if (!(await up(`${API}/health`, 90))) { console.error("\n✗ L'API ne répond pas après 90 s. Regardez les lignes [api] ci-dessus (erreur de base de données ?)."); stop(); }
 
@@ -80,14 +80,14 @@ start("suivi", ["-F", "@vtc/web-booking", "dev"], { NEXT_PUBLIC_API_URL: API });
 await up("http://localhost:8081", 120);
 say(`
 ══════════════════════════════════════════════════════════════
- CliCab, démonstration prête (laissez cette fenêtre ouverte)
+ HopCab, démonstration prête (laissez cette fenêtre ouverte)
 
  Application chauffeur : http://localhost:8081
      téléphone 06 00 00 00 01   code 000000
  Back-office           : http://localhost:3001
      e-mail ${ADMIN_EMAIL}   mot de passe ${ADMIN_PASSWORD}
  Espace société        : http://localhost:3001/societe
-     clé d'accès cmp_demo_clicab_cle_de_demonstration_2026
+     clé d'accès cmp_demo_hopcab_cle_de_demonstration_2026
  Page de suivi voyageur: ${links.length ? links.join("\n                         ") : "(aucun lien affiché plus haut)"}
  API                   : ${API}/health
 

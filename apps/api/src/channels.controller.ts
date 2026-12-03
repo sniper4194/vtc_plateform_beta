@@ -87,7 +87,7 @@ export class AdminChannelsController {
     return { channel };
   }
 
-  /** CliCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement, nom « CliCab Trip » côté chauffeur. Prochains devis. */
+  /** HopCab Trip (Booking.com et toute autre plateforme de voyage) : voitures haut de gamme seulement, nom « HopCab Trip » côté chauffeur. Prochains devis. */
   @Post("partners/:id/trip")
   @AdminOnly()
   async setTrip(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {

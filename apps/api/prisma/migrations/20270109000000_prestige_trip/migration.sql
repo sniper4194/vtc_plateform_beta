@@ -1,4 +1,4 @@
--- Catégorie Prestige et CliCab Trip (courses Booking.com réservées aux voitures haut de gamme).
+-- Catégorie Prestige et HopCab Trip (courses Booking.com réservées aux voitures haut de gamme).
 -- AlterEnum
 ALTER TYPE "VehicleCategory" ADD VALUE 'PRESTIGE';
 

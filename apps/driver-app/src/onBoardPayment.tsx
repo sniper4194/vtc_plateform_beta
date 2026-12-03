@@ -9,7 +9,7 @@ export { ON_BOARD_ISSUE_LABEL, paymentBody, type OnBoardPayment } from "./onBoar
 
 /**
  * Fin d'une course payée à bord : la course ne se termine qu'après une réponse du chauffeur.
- * Pourquoi : un encaissement oublié est une perte pour le chauffeur et pour CliCab ; un impayé signalé part en alerte à la tour.
+ * Pourquoi : un encaissement oublié est une perte pour le chauffeur et pour HopCab ; un impayé signalé part en alerte à la tour.
  */
 export function OnBoardPaymentModal({ amountCents, busy, onAnswer, onClose }: { amountCents: number; busy: boolean; onAnswer: (p: OnBoardPayment) => void; onClose: () => void }) {
   const [issue, setIssue] = useState(false);

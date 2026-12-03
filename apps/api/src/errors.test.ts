@@ -10,7 +10,7 @@ import { AllExceptionsFilter, ErrorReporter, formatReport } from "./errors";
 describe("rapport d'erreur", () => {
   it("met en forme source, message, contexte et trace courte, sans dépasser la limite", () => {
     const t = formatReport({ source: "api", message: "boum", stack: "Error: boum\n  a\n  b\n  c\n  d\n  e", context: { route: "GET /x", status: 500, vide: "", absent: undefined } });
-    expect(t).toContain("⚠ CliCab [api] boum");
+    expect(t).toContain("⚠ HopCab [api] boum");
     expect(t).toContain("route=GET /x · status=500");
     expect(t).not.toContain("vide=");
     expect(t.split("\n").length).toBeLessThanOrEqual(6); // 1 + contexte + 4 lignes de trace

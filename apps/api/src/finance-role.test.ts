@@ -36,9 +36,9 @@ async function staff(role: string, email: string) {
 
 describe("rôle Financier (comptabilité seulement)", () => {
   it("le financier voit la comptabilité, rien d'autre ; le régulateur ne voit pas la comptabilité ; l'administrateur voit tout", async () => {
-    const fin = await staff("FINANCE", "compta@clicab.test");
-    const disp = await staff("DISPATCHER", "regul@clicab.test");
-    const adm = await staff("ADMIN", "chef@clicab.test");
+    const fin = await staff("FINANCE", "compta@hopcab.test");
+    const disp = await staff("DISPATCHER", "regul@hopcab.test");
+    const adm = await staff("ADMIN", "chef@hopcab.test");
     // Comptabilité
     for (const p of ["/admin/payments/settings", "/admin/payments/batches", "/admin/payments/invoices", "/admin/channels/report", "/admin/covers"]) {
       expect((await call(p, { token: fin })).status).toBe(200);

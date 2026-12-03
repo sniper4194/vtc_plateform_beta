@@ -1,4 +1,4 @@
-# CliCab
+# HopCab
 
 Plateforme de mobilité VTC. Le socle de transferts à prix fixe réunit l’API partenaire, l’application chauffeur et le back-office. Le modèle cible ajoute un portail B2B et la réservation directe B2C.
 
@@ -56,7 +56,7 @@ Le simulateur crée un partenaire et deux chauffeurs, réserve un CDG → Paris 
 
 Connexion chauffeur en dev : téléphone d'un chauffeur créé via `/admin/drivers`, code `DRIVER_DEV_OTP` (000000 par défaut).
 
-**Identité visuelle** : aplats bleu/jaune/rouge, serif massif, pastilles, grain d'impression (voir `apps/driver-app/src/theme.ts`). « CliCab » est le nom retenu, pas encore vérifié (marque, domaine, boutiques d'applications) : il se change dans une seule constante (`BRAND`) et dans le back-office.
+**Identité visuelle** : aplats bleu/jaune/rouge, serif massif, pastilles, grain d'impression (voir `apps/driver-app/src/theme.ts`). « HopCab » est le nom retenu, pas encore vérifié (marque, domaine, boutiques d'applications) : il se change dans une seule constante (`BRAND`) et dans le back-office.
 
 ## Google Maps (app chauffeur)
 
@@ -221,7 +221,7 @@ Bouton « Signaler un incident » (onglet Cap, et « Un souci ? » dans une miss
 
 ## APK de l'application chauffeur (Android)
 
-L’APK de préproduction est disponible dans les artefacts du workflow « APK CliCab TEST ». Le build de la référence TEST a réussi. Les essais sur téléphone restent distincts de la compilation. [Build de référence](https://github.com/sniper4194/vtc_plateform_beta/actions/runs/45859190062)
+L’APK de préproduction est disponible dans les artefacts du workflow « APK HopCab TEST ». Le build de la référence TEST a réussi. Les essais sur téléphone restent distincts de la compilation. [Build de référence](https://github.com/sniper4194/vtc_plateform_beta/actions/runs/45859190062)
 - **Sans compte Expo** : sur GitHub, onglet *Actions* → *APK chauffeur (Android)* → *Run workflow*, en indiquant l'adresse **HTTPS** de l'API. Le fichier `.apk` est téléchargeable à la fin, dans les artefacts du déroulé. Pour une carte, ajouter le secret `GOOGLE_MAPS_API_KEY`.
 - **Avec un compte Expo (gratuit)** : `cd apps/driver-app && npx eas-cli login && npx eas-cli build -p android --profile apk` (changer d'abord l'adresse de l'API dans `eas.json`) ; un lien de téléchargement est fourni.
 - L'APK est signé avec la clé de débogage : bon pour des essais, pas pour Google Play (il faudra une clé de signature propre).
@@ -245,7 +245,7 @@ pnpm install
 pnpm db:up
 pnpm demo
 ```
-`pnpm demo` prépare tout (fichiers `.env`, compilation, migrations, données de base), lance l'API (3000), l'application chauffeur dans le navigateur (8081), le back-office (3001) et la page de suivi voyageur (3002), crée le chauffeur de démonstration (`06 00 00 00 01`, code `000000`), une **société de démonstration** (« Taxis Démo SARL », espace `http://localhost:3001/societe`, clé d'accès fixe `cmp_demo_clicab_cle_de_demonstration_2026`, avec un chauffeur rattaché `06 00 00 00 02`) et un administrateur (`demo@clicab.local`, mot de passe `Bureau-Soleil-2026!`), puis affiche les adresses. Ctrl+C arrête tout. Le compte et le code fixe sont réservés à la démonstration locale.
+`pnpm demo` prépare tout (fichiers `.env`, compilation, migrations, données de base), lance l'API (3000), l'application chauffeur dans le navigateur (8081), le back-office (3001) et la page de suivi voyageur (3002), crée le chauffeur de démonstration (`06 00 00 00 01`, code `000000`), une **société de démonstration** (« Taxis Démo SARL », espace `http://localhost:3001/societe`, clé d'accès fixe `cmp_demo_hopcab_cle_de_demonstration_2026`, avec un chauffeur rattaché `06 00 00 00 02`) et un administrateur (`demo@hopcab.local`, mot de passe `Bureau-Soleil-2026!`), puis affiche les adresses. Ctrl+C arrête tout. Le compte et le code fixe sont réservés à la démonstration locale.
 
 ## Recrutement des chauffeurs (candidature sur parrainage)
 

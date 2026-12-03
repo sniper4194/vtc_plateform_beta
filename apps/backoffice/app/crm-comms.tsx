@@ -10,10 +10,10 @@ type Data={enabled:boolean;email:string|null;permission:{allowed:boolean;reason:
 type Agenda={appointments:(Appointment&{account:Account})[];followUps:{id:string;name:string;nextAction:string;nextActionAt:string}[];renewals:{id:string;contractRef:string;renewalOn:string;endsOn:string;account:Account}[]};
 type Kind="PROSPECTING"|"FOLLOW_UP"|"QUOTE"|"RENEWAL";
 const builtins:Record<Kind,{subject:string;body:string}>={
- PROSPECTING:{subject:"Partenariat transport — CliCab",body:"Bonjour {{contact}},\n\nNous souhaitons vous présenter CliCab et échanger sur les besoins de transport de {{company}}. Seriez-vous disponible pour un rendez-vous ?\n\nCordialement,\nL’équipe CliCab"},
- FOLLOW_UP:{subject:"Suite à notre échange — CliCab",body:"Bonjour {{contact}},\n\nJe reviens vers vous au sujet de notre échange. Avez-vous eu le temps d’étudier notre proposition ?\n\nCordialement,\nL’équipe CliCab"},
- QUOTE:{subject:"Votre devis CliCab — {{company}}",body:"Bonjour {{contact}},\n\nVous trouverez ci-dessous notre proposition commerciale. Nous restons disponibles pour en discuter.\n\nCordialement,\nL’équipe CliCab"},
- RENEWAL:{subject:"Renouvellement du partenariat CliCab",body:"Bonjour {{contact}},\n\nNous souhaitons faire le point avec vous sur le renouvellement de notre partenariat avec {{company}}.\n\nCordialement,\nL’équipe CliCab"}
+ PROSPECTING:{subject:"Partenariat transport — HopCab",body:"Bonjour {{contact}},\n\nNous souhaitons vous présenter HopCab et échanger sur les besoins de transport de {{company}}. Seriez-vous disponible pour un rendez-vous ?\n\nCordialement,\nL’équipe HopCab"},
+ FOLLOW_UP:{subject:"Suite à notre échange — HopCab",body:"Bonjour {{contact}},\n\nJe reviens vers vous au sujet de notre échange. Avez-vous eu le temps d’étudier notre proposition ?\n\nCordialement,\nL’équipe HopCab"},
+ QUOTE:{subject:"Votre devis HopCab — {{company}}",body:"Bonjour {{contact}},\n\nVous trouverez ci-dessous notre proposition commerciale. Nous restons disponibles pour en discuter.\n\nCordialement,\nL’équipe HopCab"},
+ RENEWAL:{subject:"Renouvellement du partenariat HopCab",body:"Bonjour {{contact}},\n\nNous souhaitons faire le point avec vous sur le renouvellement de notre partenariat avec {{company}}.\n\nCordialement,\nL’équipe HopCab"}
 };
 const labels:Record<string,string>={DRAFT:"Brouillon",SENDING:"Envoi à vérifier",ACCEPTED:"Accepté par le prestataire",UNKNOWN:"Résultat non confirmé"};
 const date=(s:string)=>s.slice(0,10).split("-").reverse().join("/");
@@ -26,9 +26,9 @@ export function CrmAgenda({onOpen,revision}:{onOpen:(id:string)=>void;revision:n
 function calendarFile(a:Appointment){
  const esc=(s:string)=>s.replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r/g,"");
  const stamp=(s:string)=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
- const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CliCab//CRM//FR","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+a.id+"@clicab.fr","DTSTAMP:"+stamp(new Date().toISOString()),"DTSTART:"+stamp(a.startsAt),"DTEND:"+stamp(a.endsAt),"SUMMARY:"+esc(a.title),...(a.location?["LOCATION:"+esc(a.location)]:[]),"END:VEVENT","END:VCALENDAR"];
+ const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HopCab//CRM//FR","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+a.id+"@hopcab.fr","DTSTAMP:"+stamp(new Date().toISOString()),"DTSTART:"+stamp(a.startsAt),"DTEND:"+stamp(a.endsAt),"SUMMARY:"+esc(a.title),...(a.location?["LOCATION:"+esc(a.location)]:[]),"END:VEVENT","END:VCALENDAR"];
  const url=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"}));
- const link=document.createElement("a");link.href=url;link.download="clicab-rendez-vous.ics";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const link=document.createElement("a");link.href=url;link.download="hopcab-rendez-vous.ics";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function CrmComms({accountId,onChange}:{accountId:string;onChange:()=>void}){
  const base="/admin/crm/"+accountId+"/communications";

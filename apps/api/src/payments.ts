@@ -28,7 +28,7 @@ export const lastFullWeek = (now = new Date()) => weekOf(new Date(weekOf(now).fr
 export interface StatementInput {
   /** Gains de la période (courses, indemnités, primes) moins les pénalités non annulées : `EarningsService.compute().totals.netCents`. */
   earningsNetCents: number;
-  /** Courses payées à bord et ENCAISSÉES par le chauffeur : il garde le prix client, CliCab reprend sa part. */
+  /** Courses payées à bord et ENCAISSÉES par le chauffeur : il garde le prix client, HopCab reprend sa part. */
   paidOnBoard: { ref: number; priceCents: number; netCents: number }[];
   /** Soldes négatifs des semaines précédentes, reportés (le chauffeur doit encore cette somme). */
   carriedCents: number;
@@ -37,7 +37,7 @@ export interface StatementInput {
 /**
  * Relevé de la semaine : gains − (prix encaissés à bord) + report négatif. Pour une course payée à bord, le chauffeur
  * a déjà le prix client en poche alors que ses gains comptent sa part : on retire donc le prix entier, ce qui revient à
- * reprendre la commission de CliCab. Un impayé à bord (problème de paiement) n'est pas retiré : la tour le traite à part.
+ * reprendre la commission de HopCab. Un impayé à bord (problème de paiement) n'est pas retiré : la tour le traite à part.
  */
 export function statement(i: StatementInput) {
   const onBoardCents = i.paidOnBoard.reduce((s, r) => s + r.priceCents, 0);

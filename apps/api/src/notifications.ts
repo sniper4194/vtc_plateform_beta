@@ -39,7 +39,7 @@ export class NotificationsService {
       await this.prisma.notification.create({ data: { driverId, type: m.type, title: m.title, body: m.body, data: m.data as any } });
       void this.push.toDriver(driverId, { title: m.title, body: m.body, channel: opts.channel ?? "driver-messages", data: { type: m.type } });
       if (opts.email && driver?.email && this.email.provider) {
-        await this.email.provider.send({ to: driver.email, subject: m.title, text: `${m.body}\n\n— ${process.env.BRAND_NAME ?? "CliCab"}` });
+        await this.email.provider.send({ to: driver.email, subject: m.title, text: `${m.body}\n\n— ${process.env.BRAND_NAME ?? "HopCab"}` });
       }
     } catch (e: any) {
       this.log.warn(`notification chauffeur ${driverId} (${m.type}) : ${e?.message ?? e}`);

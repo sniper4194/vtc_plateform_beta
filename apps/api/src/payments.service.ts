@@ -47,7 +47,7 @@ export class PaymentsService {
 
   /**
    * Semaine d'un chauffeur : relevé (gains − prix encaissés à bord) et, pour la facture, les prestations de transport payées
-   * par CliCab (courses hors paiement à bord, indemnités d'annulation) séparées des ajustements (pénalités, part CliCab des
+   * par HopCab (courses hors paiement à bord, indemnités d'annulation) séparées des ajustements (pénalités, part HopCab des
    * courses encaissées à bord, primes). Total facture + ajustements = montant du relevé.
    */
   private async driverWeek(driverId: string, week: { from: Date; to: Date }) {
@@ -64,7 +64,7 @@ export class PaymentsService {
     ];
     const adjustments = [
       ...e.penalties.map((p) => ({ kind: "PENALTY", ref: p.ref, at: p.at, label: "Pénalité", cents: -p.cents })),
-      ...onBoard.map((r) => ({ kind: "ONBOARD_COMMISSION", ref: r.ref, at: null, label: "Part CliCab d'une course encaissée à bord", cents: -(r.priceCents - r.driverNetCents) })),
+      ...onBoard.map((r) => ({ kind: "ONBOARD_COMMISSION", ref: r.ref, at: null, label: "Part HopCab d'une course encaissée à bord", cents: -(r.priceCents - r.driverNetCents) })),
       ...e.referrals.map((r) => ({ kind: "REFERRAL", ref: null, at: r.at, label: `Prime de parrainage (${r.filleul})`, cents: r.cents })),
     ];
     return { st, lines, adjustments, totals: e.totals };
@@ -196,7 +196,7 @@ export class PaymentsService {
         await this.prisma.payout.update({ where: { id: p.id }, data: { status: "FAILED", provider: provider.name, failure: "Compte de versement absent ou pas encore vérifié" } });
       } else {
         try {
-          const r = await provider.payDriver({ account: { accountId: acc.accountId, extra: acc.extra as any }, amountCents: p.amountCents, reference: `CliCab ${p.batch.periodStart.toISOString().slice(0, 10)}`, idempotencyKey: p.id });
+          const r = await provider.payDriver({ account: { accountId: acc.accountId, extra: acc.extra as any }, amountCents: p.amountCents, reference: `HopCab ${p.batch.periodStart.toISOString().slice(0, 10)}`, idempotencyKey: p.id });
           await this.prisma.payout.update({ where: { id: p.id }, data: { status: r.status, provider: provider.name, externalRef: r.externalRef, sentAt: new Date(), failure: r.pendingUserActionUrl ? "Validation du bénéficiaire demandée par le prestataire" : null, ...(r.status === "PAID" ? { paidAt: new Date() } : {}) } });
         } catch (e: any) {
           this.log.warn(`Versement ${p.id} : ${e?.message}`);
@@ -219,7 +219,7 @@ export class PaymentsService {
   }
 
   /**
-   * Bouton « Envoyer facture » : CliCab établit la facture AU NOM du bénéficiaire (autofacturation, choix de l'utilisateur).
+   * Bouton « Envoyer facture » : HopCab établit la facture AU NOM du bénéficiaire (autofacturation, choix de l'utilisateur).
    * Exige : ouverture de l'autofacturation (SELF_BILLING_ENABLED, après accord de l'expert-comptable), mandat signé du
    * bénéficiaire enregistré, e-mail, adresse et SIRET. Numéro dans une série propre au bénéficiaire, attribué à l'envoi.
    */
@@ -248,14 +248,14 @@ export class PaymentsService {
     const eur = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
     const lines = (inv.lines as any[]).map((l) => `- ${l.ref ? `R-${l.ref} · ` : ""}${l.label}${l.driver ? ` · ${l.driver}` : ""} : ${eur(l.cents)}`);
     await this.email.provider?.send({
-      to: sup.email!, subject: `Facture ${number} établie par CliCab pour votre compte (autofacturation)`,
+      to: sup.email!, subject: `Facture ${number} établie par HopCab pour votre compte (autofacturation)`,
       text: [
         `Bonjour,`, ``,
-        `Conformément au mandat d'autofacturation que vous avez signé, CliCab a établi en votre nom la facture ${number} pour vos prestations de transport du ${p.periodStart.toISOString().slice(0, 10)} au ${new Date(p.periodEnd.getTime() - 1).toISOString().slice(0, 10)}.`, ``,
-        `Fournisseur : ${sup.name} · SIRET ${sup.siret}`, `Client : ${process.env.CLICAB_LEGAL_NAME ?? "CliCab"}`, ``,
+        `Conformément au mandat d'autofacturation que vous avez signé, HopCab a établi en votre nom la facture ${number} pour vos prestations de transport du ${p.periodStart.toISOString().slice(0, 10)} au ${new Date(p.periodEnd.getTime() - 1).toISOString().slice(0, 10)}.`, ``,
+        `Fournisseur : ${sup.name} · SIRET ${sup.siret}`, `Client : ${process.env.HOPCAB_LEGAL_NAME ?? process.env.CLICAB_LEGAL_NAME ?? "HopCab"}`, ``,
         ...lines, ``, `Total des prestations : ${eur(inv.totalCents)} (montants sans traitement de TVA : à valider avec l'expert-comptable).`,
         `Versement de la semaine (après ajustements) : ${eur(p.amountCents)}.`, ``,
-        `Vous disposez d'un délai pour contester cette facture auprès de CliCab, conformément au mandat.`,
+        `Vous disposez d'un délai pour contester cette facture auprès de HopCab, conformément au mandat.`,
       ].join("\n"),
     }).catch((e: any) => this.log.warn(`E-mail facture ${number} : ${e?.message}`));
     return { number };
@@ -267,7 +267,7 @@ export class PaymentsService {
     return p.batchId;
   }
 
-  /** Mandat d'autofacturation reçu signé (copie gardée hors de CliCab) : date et personne qui l'enregistre. */
+  /** Mandat d'autofacturation reçu signé (copie gardée hors de HopCab) : date et personne qui l'enregistre. */
   async recordMandate(input: { companyId?: string; driverId?: string; signedAt: string }, admin: AdminIdentity) {
     const at = new Date(input.signedAt);
     if (input.companyId) await this.prisma.company.update({ where: { id: input.companyId }, data: { selfBillingMandateAt: at, selfBillingMandateBy: admin.actor } });

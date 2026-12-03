@@ -18,12 +18,12 @@ while true; do
   f=$(ls -1t "$DIR"/vtc-*.dump 2>/dev/null | head -1 || true)
   if [ -z "$f" ]; then
     echo "ÉCHEC : aucune sauvegarde dans $DIR"
-    alert "⚠ CliCab [sauvegarde] aucune sauvegarde trouvée dans $DIR"
+    alert "⚠ HopCab [sauvegarde] aucune sauvegarde trouvée dans $DIR"
   elif out=$(TOLERATE=1 sh "$DRILL" "$f" 2>&1); then
     echo "contrôle ok : $(basename "$f")"; echo "$out" | tail -2
   else
     echo "ÉCHEC du contrôle : $(basename "$f")"; echo "$out" | tail -5
-    alert "⚠ CliCab [sauvegarde] la restauration de $(basename "$f") a échoué : les sauvegardes ne sont peut-être pas exploitables"
+    alert "⚠ HopCab [sauvegarde] la restauration de $(basename "$f") a échoué : les sauvegardes ne sont peut-être pas exploitables"
   fi
   [ "${CHECK_ONCE:-0}" = "1" ] && break
   sleep "$((EVERY * 3600))"

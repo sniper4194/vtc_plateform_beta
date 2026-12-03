@@ -1,4 +1,4 @@
--- CliCab Intent : préférences volontaires du chauffeur (effaçables, sans effet sur le dispatch).
+-- HopCab Intent : préférences volontaires du chauffeur (effaçables, sans effet sur le dispatch).
 -- CreateTable
 CREATE TABLE "DriverIntent" (
     "driverId" TEXT NOT NULL,

@@ -16,7 +16,7 @@ const split = (cost: number, net: number, cap: number | null) => {
 
 /**
  * Bouton SOS (choix de l'utilisateur) : commander un taxi ou un chauffeur d'une autre plateforme. Verrouillé tant que toutes
- * les solutions CliCab n'ont pas été essayées (liste vérifiée par le serveur, qui refuse aussi la saisie). Une fois ouvert :
+ * les solutions HopCab n'ont pas été essayées (liste vérifiée par le serveur, qui refuse aussi la saisie). Une fois ouvert :
  * le chauffeur fautif est désigné par la personne qui saisit (aucun choix par défaut) ; il rembourse le surcoût réel, plafonné.
  */
 export function ExternalCoverButton({ rideId, onDone, onError }: { rideId: string; onDone: () => void; onError: (m: string) => void }) {
@@ -30,7 +30,7 @@ export function ExternalCoverButton({ rideId, onDone, onError }: { rideId: strin
   const load = () => api<Info>(`/admin/rides/${rideId}/cover`).then(setInfo).catch((e) => onError(e.message));
   // Tant que le panneau est ouvert : mise à jour régulière (les étapes automatiques arrivent d'elles-mêmes).
   useEffect(() => { if (!open) return; void load(); const id = setInterval(load, 15000); return () => clearInterval(id); }, [open, rideId]);
-  if (!open) return <button className="btn danger" style={{ marginTop: 6 }} onClick={() => setOpen(true)} title="Commander un taxi ou un chauffeur d'une autre plateforme : se déverrouille quand toutes les solutions CliCab ont été essayées">🔒 SOS · taxi ou autre plateforme</button>;
+  if (!open) return <button className="btn danger" style={{ marginTop: 6 }} onClick={() => setOpen(true)} title="Commander un taxi ou un chauffeur d'une autre plateforme : se déverrouille quand toutes les solutions HopCab ont été essayées">🔒 SOS · taxi ou autre plateforme</button>;
   if (info && !info.gate.unlocked) return <SosLock rideId={rideId} gate={info.gate} onChange={(g) => setInfo({ ...info, gate: g })} onClose={() => setOpen(false)} onError={onError} />;
   const costCents = Math.round(Number(cost.replace(",", ".")) * 100);
   const valid = cost.trim() !== "" && Number.isFinite(costCents) && costCents >= 0;
@@ -60,8 +60,8 @@ export function ExternalCoverButton({ rideId, onDone, onError }: { rideId: strin
       <input placeholder="Note (facultatif : n° de reçu…)" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: "100%", marginTop: 8 }} />
       {s && info && (
         <p style={{ margin: "8px 0 0", fontSize: 14 }} data-testid="cover-split">
-          Prévu pour le chauffeur CliCab : {eur(info.originalNetCents)} · surcoût {eur(s.surcharge)}
-          {suspect ? ` · à la charge de ${suspect.name} : ${eur(s.driver)}` : ""} · reste à la charge de CliCab : {eur(s.platform)}
+          Prévu pour le chauffeur HopCab : {eur(info.originalNetCents)} · surcoût {eur(s.surcharge)}
+          {suspect ? ` · à la charge de ${suspect.name} : ${eur(s.driver)}` : ""} · reste à la charge de HopCab : {eur(s.platform)}
         </p>
       )}
       <div className="row" style={{ gap: 8, marginTop: 8 }}>
@@ -83,7 +83,7 @@ function SosLock({ rideId, gate, onChange, onClose, onError }: { rideId: string;
   return (
     <div className="card" style={{ marginTop: 8, padding: 12, borderColor: "var(--red, #ee2a14)" }} data-testid="sos-lock">
       <b>🔒 SOS verrouillé</b>
-      <p className="muted" style={{ margin: "4px 0 8px", fontSize: 13 }}>Il s'ouvre quand toutes les solutions CliCab ont été essayées :</p>
+      <p className="muted" style={{ margin: "4px 0 8px", fontSize: 13 }}>Il s'ouvre quand toutes les solutions HopCab ont été essayées :</p>
       {!gate.applicable && <p>SOS impossible à cette étape de la course.</p>}
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {gate.steps.map((x) => <li key={x.key} style={{ margin: "4px 0" }}>{x.done ? "✅" : "⬜"} {x.label}{x.detail ? <span className="muted"> · {x.detail}</span> : null}</li>)}
@@ -131,12 +131,12 @@ export function ExternalCoverReport() {
         <>
           <p style={{ margin: "8px 0" }}>
             <b>{r.totals.count}</b> course(s) sauvée(s) · coût {eur(r.totals.costCents)} · surcoût {eur(r.totals.surchargeCents)} ·
-            récupéré sur les chauffeurs fautifs {eur(r.totals.recoveredCents)} · <b>reste à la charge de CliCab {eur(r.totals.platformCents)}</b>
+            récupéré sur les chauffeurs fautifs {eur(r.totals.recoveredCents)} · <b>reste à la charge de HopCab {eur(r.totals.platformCents)}</b>
           </p>
           <p className="muted" style={{ margin: "0 0 8px", fontSize: 13 }}>« Récupéré » = pénalités enregistrées, déduites des relevés : rien n'est encore encaissé (paiements à construire).</p>
           {r.rows.length > 0 && (
             <table>
-              <thead><tr><th>Course</th><th>Transport</th><th>Coût</th><th>Surcoût</th><th>Chauffeur fautif</th><th>Récupéré</th><th>CliCab</th></tr></thead>
+              <thead><tr><th>Course</th><th>Transport</th><th>Coût</th><th>Surcoût</th><th>Chauffeur fautif</th><th>Récupéré</th><th>HopCab</th></tr></thead>
               <tbody>{r.rows.map((x) => (
                 <tr key={x.id}>
                   <td>R-{x.ref} · {dt(x.pickupAt)}</td><td>{PROVIDER[x.provider] ?? x.provider}{x.note ? ` · ${x.note}` : ""}</td><td>{eur(x.costCents)}</td><td>{eur(x.surchargeCents)}</td>

@@ -7,7 +7,7 @@ import { API_URL } from "../../../lib/tracking";
 type Info = { name: string; place: { label: string; address: string }; needsCode: boolean; hubs: { id: string; label: string; airport: boolean }[]; categories: string[]; needs: string[] };
 type Quote = { quoteId: string; total: string; currency: string; distanceKm: number; durationMin: number; pickup: string; dropoff: string; expiresAt: string };
 
-const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL ?? "https://clicab.fr/confidentialite.html";
+const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL ?? "https://hopcab.fr/confidentialite.html";
 
 async function post<R>(path: string, body: unknown): Promise<R> {
   const r = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -19,7 +19,7 @@ async function post<R>(path: string, body: unknown): Promise<R> {
   return j as R;
 }
 
-/** Page de réservation hébergée par CliCab au nom d'un hôtel ou d'une agence (sans compte, sans clé d'API). */
+/** Page de réservation hébergée par HopCab au nom d'un hôtel ou d'une agence (sans compte, sans clé d'API). */
 export default function Reserver({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const [lang, setLang] = useState<Lang>("fr");
@@ -79,7 +79,7 @@ export default function Reserver({ params }: { params: Promise<{ slug: string }>
 
   const head = (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div className="brand">CliCab</div>
+      <div className="brand">HopCab</div>
       <button type="button" className="link" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "English" : "Français"}</button>
     </div>
   );

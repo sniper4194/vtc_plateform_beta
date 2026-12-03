@@ -97,7 +97,7 @@ export function driverRideView(r: RideFull & { booking: Booking & { partner?: { 
       : null,
     durationMin: Math.round(r.durationMin),
     needs: r.needs,
-    // Paiement à bord par carte : montant à encaisser auprès du voyageur (prix client), commission CliCab retenue ensuite.
+    // Paiement à bord par carte : montant à encaisser auprès du voyageur (prix client), commission HopCab retenue ensuite.
     payOnBoard: r.payOnBoard ? { collectCents: r.priceCents, commissionCents: r.commissionCents, status: r.onBoardPayment ?? null } : null,
     swapOfferedAt: r.swapOfferedAt,
     // Limite pour mettre la mission à l'échange (sans pénalité) ; au-delà, rendre ou appeler un sauveteur.

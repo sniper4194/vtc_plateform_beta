@@ -1,8 +1,8 @@
 import { applyDecorators, CanActivate, ExecutionContext, HttpException, Injectable, Logger, UseGuards } from "@nestjs/common";
 
 /**
- * Recentrage sur CliCab Trip (plan « CLICAB_TRIP_FREEZE_PLAN », choix de l'utilisateur) : les services qui ne servent pas
- * CliCab Trip sont FIGÉS, pas supprimés. Code, tables, historiques et tests restent en place ; un réglage les rouvre.
+ * Recentrage sur HopCab Trip (plan « HOPCAB_TRIP_FREEZE_PLAN », choix de l'utilisateur) : les services qui ne servent pas
+ * HopCab Trip sont FIGÉS, pas supprimés. Code, tables, historiques et tests restent en place ; un réglage les rouvre.
  *
  * Règles du plan (§4.2) :
  *  - refus par défaut : variable absente ou invalide = service fermé (seuls « true » et « 1 » ouvrent) ;
@@ -11,14 +11,14 @@ import { applyDecorators, CanActivate, ExecutionContext, HttpException, Injectab
  *  - aucun bouton ne rouvre un service : le réglage se fait dans l'hébergeur (hPanel), par la personne qui y a accès.
  */
 export const SERVICES = {
-  CLICAB_TRIP: {
-    env: "SERVICE_CLICAB_TRIP_ENABLED",
-    label: "CliCab Trip",
+  HOPCAB_TRIP: {
+    env: "SERVICE_HOPCAB_TRIP_ENABLED",
+    label: "HopCab Trip",
     detail: "Courses pré-réservées des plateformes de voyage (partenaires marqués « Trip ») : devis, réservation, import, dispatch, suivi.",
   },
   B2C: {
     env: "SERVICE_B2C_ENABLED",
-    label: "Réservation hors CliCab Trip",
+    label: "Réservation hors HopCab Trip",
     detail: "Pages de réservation et QR code des hôtels, espace de commande /hotel (toutes gammes : Hôtel, Dépannage, Association, Care), devis et réservations des partenaires non marqués « Trip ».",
   },
   MARKETPLACE: {
@@ -39,12 +39,12 @@ export const SERVICES = {
   PROMOTIONS: {
     env: "SERVICE_PROMOTIONS_ENABLED",
     label: "Promotions",
-    detail: "Aucun module de promotion n'existe dans CliCab : réglage réservé.",
+    detail: "Aucun module de promotion n'existe dans HopCab : réglage réservé.",
   },
   BIDDING: {
     env: "SERVICE_BIDDING_ENABLED",
     label: "Enchères entre chauffeurs",
-    detail: "Aucun module d'enchères n'existe dans CliCab : réglage réservé. Le prix chauffeur qui monte (échelle B2B) fait partie de la politique tarifaire et n'est pas touché.",
+    detail: "Aucun module d'enchères n'existe dans HopCab : réglage réservé. Le prix chauffeur qui monte (échelle B2B) fait partie de la politique tarifaire et n'est pas touché.",
   },
   CRM: {
     env: "SERVICE_CRM_ENABLED",
@@ -60,7 +60,9 @@ export const SERVICES = {
 export type ServiceKey = keyof typeof SERVICES;
 
 export function serviceEnabled(key: ServiceKey, env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = (env[SERVICES[key].env] ?? "").trim().toLowerCase();
+  // Changement de nom (CliCab → HopCab) : l'ancien réglage reste lu tant que le nouveau n'est pas posé dans l'hébergeur.
+  const legacy = key === "HOPCAB_TRIP" ? env.SERVICE_CLICAB_TRIP_ENABLED : undefined;
+  const v = (env[SERVICES[key].env] ?? legacy ?? "").trim().toLowerCase();
   return v === "true" || v === "1";
 }
 
@@ -78,11 +80,11 @@ export function assertService(key: ServiceKey, where: string) {
 }
 
 /**
- * Courses : un partenaire « Trip » relève de CliCab Trip, tout autre donneur d'ordre relève des services hors Trip (B2C).
+ * Courses : un partenaire « Trip » relève de HopCab Trip, tout autre donneur d'ordre relève des services hors Trip (B2C).
  * Utilisé au devis, à la réservation, à l'import et à la publication d'une course importée.
  */
 export function assertPartnerService(partner: { trip?: boolean | null }, where: string) {
-  assertService(partner.trip ? "CLICAB_TRIP" : "B2C", where);
+  assertService(partner.trip ? "HOPCAB_TRIP" : "B2C", where);
 }
 
 const WRITE = new Set(["POST", "PUT", "PATCH", "DELETE"]);

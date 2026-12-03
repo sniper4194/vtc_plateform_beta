@@ -5,7 +5,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
  * est refusé au lieu d'être lu de travers. La clé est dérivée de TOKEN_SECRET, qui reste dans hPanel :
  * une copie de la base (sauvegarde) ne suffit donc pas à lire la clé Firebase.
  */
-const keyFrom = (secret: string) => createHash("sha256").update(`clicab:app-secret:v1:${secret}`).digest();
+const keyFrom = (secret: string) => createHash("sha256").update(`hopcab:app-secret:v1:${secret}`).digest();
 
 export function seal(plain: string, secret: string): string {
   const iv = randomBytes(12);

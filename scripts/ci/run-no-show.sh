@@ -10,8 +10,8 @@ maestro test --format junit --output maestro.xml --debug-output maestro-debug ap
 # Capture Android native explicite : la relance vérifie aussi que la session du chauffeur est conservée.
 # Le fichier est créé dans le dossier de travail, donc toujours inclus dans l'artefact GitHub.
 if (( maestro_status == 0 )); then
-  adb shell am force-stop com.clicab.driver
-  adb shell monkey -p com.clicab.driver -c android.intent.category.LAUNCHER 1 >/dev/null
+  adb shell am force-stop com.hopcab.driver
+  adb shell monkey -p com.hopcab.driver -c android.intent.category.LAUNCHER 1 >/dev/null
   sleep 10
   adb exec-out screencap -p > chauffeur-accueil-reel.png
   test -s chauffeur-accueil-reel.png
@@ -24,6 +24,12 @@ if (( maestro_status == 0 )); then
   maestro test --debug-output maestro-themes apps/driver-app/e2e/themes.yaml || echo "::warning::Captures des thèmes non prises"
   adb shell wm size reset || true
   adb shell wm density reset || true
+  # Les artefacts GitHub sont servis par des serveurs de stockage qui changent d'un passage à l'autre (inaccessibles
+  # depuis la session de développement) : les captures du site sont aussi écrites dans le journal, en base64.
+  for f in site-*.png; do
+    [ -s "$f" ] || continue
+    echo "BEGIN-CAPTURE $f"; base64 -w 100 "$f"; echo "END-CAPTURE $f"
+  done
 fi
 
 sleep 8
@@ -34,7 +40,7 @@ cat crash-no-show.txt
 echo "=== Erreurs ==="
 grep -E "FATAL|AndroidRuntime|ReactNativeJS|JavascriptException|IllegalState|API key" logcat-no-show.txt | head -120 || true
 
-if ! adb shell pidof com.clicab.driver || grep -Eq 'FATAL EXCEPTION|Process: com\.clicab\.driver(,|$)' crash-no-show.txt; then
+if ! adb shell pidof com.hopcab.driver || grep -Eq 'FATAL EXCEPTION|Process: com\.hopcab\.driver(,|$)' crash-no-show.txt; then
   echo "::error::L’application chauffeur s’est arrêtée ou a planté pendant le parcours no-show."
   exit 1
 fi

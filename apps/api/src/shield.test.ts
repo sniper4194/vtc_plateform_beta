@@ -58,7 +58,7 @@ async function book(apiKey: string, inMinutes: number) {
 }
 const partner = async () => (await call("/admin/partners", { admin: true, body: { name: `Shield ${Math.random()}` } })).json.apiKey as string;
 
-describe("CliCab Shield : accusés de réception", () => {
+describe("HopCab Shield : accusés de réception", () => {
   it("l'offre est « vue » quand elle s'affiche dans le Radar ; la tour le voit", async () => {
     const key = await partner();
     const a = await mkDriver(), b = await mkDriver();
@@ -86,7 +86,7 @@ describe("CliCab Shield : accusés de réception", () => {
   });
 });
 
-describe("CliCab Shield : secours et alertes", () => {
+describe("HopCab Shield : secours et alertes", () => {
   it("mission attribuée jamais vue : SMS de secours une seule fois, puis alerte à la tour ; disparaît une fois vue", async () => {
     const key = await partner();
     const d = await mkDriver();

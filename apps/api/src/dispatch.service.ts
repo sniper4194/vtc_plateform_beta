@@ -292,7 +292,7 @@ export class DispatchService {
   }
 
   /**
-   * CliCab Loop : prendre un enchaînement en une seule opération, tout ou rien (« réservation atomique », document 04).
+   * HopCab Loop : prendre un enchaînement en une seule opération, tout ou rien (« réservation atomique », document 04).
    * Chaque course passe par les mêmes contrôles que « Je prends » ; le contrôle de chevauchement voit les courses déjà prises
    * dans la même opération. Si une seule échoue (déjà attribuée, conflit…), aucune n'est prise.
    */

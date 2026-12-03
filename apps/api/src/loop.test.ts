@@ -12,7 +12,7 @@ const T0 = Date.parse("2026-12-03T07:00:00Z");
 const ride = (id: string, from: { lat: number; lng: number }, to: { lat: number; lng: number }, startMin: number, durationMin = 45, netCents = 4000): LoopRide =>
   ({ id, startAt: T0 + startMin * 60_000, durationMin, pickupLat: from.lat, pickupLng: from.lng, dropoffLat: to.lat, dropoffLng: to.lng, distanceKm: 30, netCents });
 
-describe("règles de CliCab Loop", () => {
+describe("règles de HopCab Loop", () => {
   it("enchaîne des courses faisables (approche + marge), la moins coûteuse en km à vide d'abord", () => {
     const rides = [
       ride("a", P, CDG, 60), // départ près du chauffeur
@@ -77,7 +77,7 @@ async function book(key: string, from: object, to: object, at: Date) {
   return prisma.ride.findFirstOrThrow({ where: { bookingId: b.json.id } });
 }
 
-describe("CliCab Loop dans l'application", () => {
+describe("HopCab Loop dans l'application", () => {
   it("propose Paris → CDG puis CDG → Paris ; « Prendre l'enchaînement » prend tout ; tout ou rien si une course a été prise entre-temps", async () => {
     const d = await mkDriver(1), other = await mkDriver(2);
     const key = (await call("/admin/partners", { admin: true, body: { name: "Loop" } })).json.apiKey;

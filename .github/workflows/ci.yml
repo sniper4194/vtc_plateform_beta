@@ -43,7 +43,7 @@ jobs:
       PUBLISH_PILOT: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/claude/optimistic-maxwell-sagq8e' || github.ref == 'refs/heads/main') }}
       PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/claude/optimistic-maxwell-sagq8e' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/crm-sav' || github.ref == 'refs/heads/staging/clicab') }}
       REGISTRY: ghcr.io/sniper4194
-      API_URL: ${{ github.ref == 'refs/heads/staging/clicab' && 'https://api-test.clicab.fr' || vars.API_URL || 'https://api.clicab.fr' }}
+      API_URL: ${{ github.ref == 'refs/heads/staging/clicab' && format('https://api-test.{0}', vars.TEST_DOMAIN || 'clicab.fr') || vars.API_URL || 'https://api.hopcab.fr' }}
       IMAGE_VERSION: ${{ github.ref == 'refs/heads/staging/clicab' && format('staging-{0}', github.sha) || github.sha }}
     steps:
       - uses: actions/checkout@v4
@@ -61,9 +61,12 @@ jobs:
           context: .
           file: apps/api/Dockerfile
           push: ${{ env.PUBLISH == 'true' }}
+          # Ancien nom (clicab-*) publié aussi pendant le changement CliCab → HopCab : les projets hPanel actuels le téléchargent encore.
           tags: |
+            ${{ env.REGISTRY }}/hopcab-api:${{ env.IMAGE_VERSION }}
             ${{ env.REGISTRY }}/clicab-api:${{ env.IMAGE_VERSION }}
             ${{ env.PUBLISH_PILOT == 'true' && format('{0}/clicab-api:pilote', env.REGISTRY) || '' }}
+            ${{ env.PUBLISH_PILOT == 'true' && format('{0}/hopcab-api:pilote', env.REGISTRY) || '' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
@@ -73,9 +76,12 @@ jobs:
           context: .
           file: apps/backoffice/Dockerfile
           push: ${{ env.PUBLISH == 'true' }}
+          # Ancien nom (clicab-*) publié aussi pendant le changement CliCab → HopCab : les projets hPanel actuels le téléchargent encore.
           tags: |
+            ${{ env.REGISTRY }}/hopcab-backoffice:${{ env.IMAGE_VERSION }}
             ${{ env.REGISTRY }}/clicab-backoffice:${{ env.IMAGE_VERSION }}
             ${{ env.PUBLISH_PILOT == 'true' && format('{0}/clicab-backoffice:pilote', env.REGISTRY) || '' }}
+            ${{ env.PUBLISH_PILOT == 'true' && format('{0}/hopcab-backoffice:pilote', env.REGISTRY) || '' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           build-args: NEXT_PUBLIC_API_URL=${{ env.API_URL }}
           cache-from: type=gha,scope=backoffice
@@ -86,9 +92,12 @@ jobs:
           context: .
           file: apps/web-booking/Dockerfile
           push: ${{ env.PUBLISH == 'true' }}
+          # Ancien nom (clicab-*) publié aussi pendant le changement CliCab → HopCab : les projets hPanel actuels le téléchargent encore.
           tags: |
+            ${{ env.REGISTRY }}/hopcab-suivi:${{ env.IMAGE_VERSION }}
             ${{ env.REGISTRY }}/clicab-suivi:${{ env.IMAGE_VERSION }}
             ${{ env.PUBLISH_PILOT == 'true' && format('{0}/clicab-suivi:pilote', env.REGISTRY) || '' }}
+            ${{ env.PUBLISH_PILOT == 'true' && format('{0}/hopcab-suivi:pilote', env.REGISTRY) || '' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           build-args: NEXT_PUBLIC_API_URL=${{ env.API_URL }}
           cache-from: type=gha,scope=web-booking

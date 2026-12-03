@@ -8,7 +8,7 @@ import { cancellationFeeCents, driverCompensationCents } from "./bookings.servic
 import { giveBackPenaltyCents, rescuePenaltyCents, sanctionFor, SANCTION_HOURS } from "./penalties";
 
 /**
- * Tests de caractérisation (plan de recentrage CliCab Trip, §6.0) : ils figent les prix, commissions, frais d'annulation et
+ * Tests de caractérisation (plan de recentrage HopCab Trip, §6.0) : ils figent les prix, commissions, frais d'annulation et
  * pénalités tels qu'ils sont AVANT le gel. Les mêmes entrées doivent donner exactement les mêmes montants après. Un écart
  * fait échouer ce test : il ne se corrige jamais en mettant à jour l'instantané sans décision métier écrite.
  */

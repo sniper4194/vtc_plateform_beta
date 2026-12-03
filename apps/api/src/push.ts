@@ -244,7 +244,7 @@ export class PushConfigController {
   @Post("test") @AdminOnly()
   async test(@Body() body: unknown) {
     const { driverId } = parse(TestSchema, body);
-    const r = await this.push.deliver(driverId, { title: "Essai CliCab", body: "Notification d'essai envoyée depuis la tour de contrôle.", channel: "driver-messages", data: { type: "test" } });
+    const r = await this.push.deliver(driverId, { title: "Essai HopCab", body: "Notification d'essai envoyée depuis la tour de contrôle.", channel: "driver-messages", data: { type: "test" } });
     const driver = await this.prisma.driver.findUnique({ where: { id: driverId }, select: { availability: true, status: true } });
     return { ...r, availability: driver?.availability ?? null, status: driver?.status ?? null };
   }

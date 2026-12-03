@@ -13,14 +13,14 @@ on:
       api_url:
         description: "Adresse HTTPS de l'API (facultatif, modifiable dans l'application)"
         required: false
-        default: "https://api.clicab.fr"
+        default: "https://api.hopcab.fr"
         type: string
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      API_URL: ${{ inputs.api_url || 'https://api.clicab.fr' }}
+      API_URL: ${{ inputs.api_url || 'https://api.hopcab.fr' }}
       # APK de test seulement : autorise le HTTP simple pour joindre un PC du même Wi-Fi. Jamais pour une version publiée.
       ALLOW_CLEARTEXT: "1"
     steps:
@@ -41,7 +41,7 @@ jobs:
       - name: Fichier Firebase (notifications push)
         working-directory: apps/driver-app
         env:
-          PKG: com.clicab.driver
+          PKG: com.hopcab.driver
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         # Secret absent : APK sans notifications push (l'application vérifie les offres quand elle est ouverte).
         run: |
@@ -64,7 +64,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: clicab-chauffeur-apk
+          name: hopcab-chauffeur-apk
           path: apps/driver-app/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: clicab-chauffeur-apk, path: apk }
+        with: { name: hopcab-chauffeur-apk, path: apk }
       - name: Autoriser l'accélération matérielle (KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -91,11 +91,11 @@ jobs:
           script: |
             adb install -r apk/*.apk
             adb logcat -c
-            adb shell monkey -p com.clicab.driver -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p com.hopcab.driver -c android.intent.category.LAUNCHER 1
             sleep 40
             adb logcat -d > logcat.txt
             adb logcat -d -b crash > crash.txt || true
-            adb shell pidof com.clicab.driver > pid.txt || true
+            adb shell pidof com.hopcab.driver > pid.txt || true
             echo "=== Plantages (tampon crash) ===" ; cat crash.txt
             echo "=== Erreurs JavaScript et Android ===" ; grep -E "FATAL|AndroidRuntime|ReactNativeJS|JavascriptException|Exception" logcat.txt | head -80 || true
             if [ ! -s pid.txt ] || grep -q "FATAL EXCEPTION" logcat.txt; then echo "L'application s'est arrêtée au démarrage" ; exit 1 ; fi
@@ -145,8 +145,8 @@ jobs:
           IDENTITY_SPOT: "0"
           VEHICLE_RULES: "0"
           CORS_ORIGINS: "*"
-          # Recentrage CliCab Trip : même réglage que le serveur (docker-compose VPS) ; sans lui, Trip est figé (refus par défaut).
-          SERVICE_CLICAB_TRIP_ENABLED: "true"
+          # Recentrage HopCab Trip : même réglage que le serveur (docker-compose VPS) ; sans lui, Trip est figé (refus par défaut).
+          SERVICE_HOPCAB_TRIP_ENABLED: "true"
         run: |
           nohup node dist/main.js > ../../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done
@@ -155,7 +155,7 @@ jobs:
           (sleep 8; echo 000000) | node scripts/golive.mjs http://localhost:3000
           sh scripts/ci/seed-no-show.sh
       - uses: actions/download-artifact@v4
-        with: { name: clicab-chauffeur-apk, path: apk }
+        with: { name: hopcab-chauffeur-apk, path: apk }
       - name: Installer Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash

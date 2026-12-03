@@ -15,7 +15,7 @@ function testAdvice(t: Test): { ok: boolean; text: string } {
   if (t.devices === 0) return { ok: false, text: "Aucun téléphone enregistré pour ce chauffeur. Sur le téléphone : installer la dernière APK de test, ouvrir l'application, se connecter, accepter les notifications ; puis fermer et rouvrir l'application une fois, et réessayer." };
   if (t.sent === 0) return { ok: false, text: `Firebase a refusé l'envoi : ${t.errors.join(" ; ")}` };
   const offline = t.availability !== "AVAILABLE" ? " Attention : ce chauffeur n'est pas « en ligne », il ne recevra donc pas les offres de courses (seulement les messages)." : "";
-  return { ok: true, text: `Envoyée à ${t.sent} téléphone(s). Si rien n'apparaît sur le téléphone : Réglages Android → Applications → CliCab TEST → Notifications doivent être autorisées.${offline}` };
+  return { ok: true, text: `Envoyée à ${t.sent} téléphone(s). Si rien n'apparaît sur le téléphone : Réglages Android → Applications → HopCab TEST → Notifications doivent être autorisées.${offline}` };
 }
 
 const fmt = (d: string) => new Date(d).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" });

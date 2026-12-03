@@ -6,8 +6,8 @@ import { c, font } from "./theme";
 import { Btn, Card, Chip, Cond, Slab } from "./ui";
 
 /**
- * « Mes versements » : versements de chaque semaine et inscription chez le prestataire de paiement de CliCab (Stripe Connect ou
- * Mangopay). L'identité et l'IBAN sont saisis chez le prestataire (Stripe) ou transmis tels quels à Mangopay : CliCab ne les
+ * « Mes versements » : versements de chaque semaine et inscription chez le prestataire de paiement de HopCab (Stripe Connect ou
+ * Mangopay). L'identité et l'IBAN sont saisis chez le prestataire (Stripe) ou transmis tels quels à Mangopay : HopCab ne les
  * garde pas. Rien n'est prélevé : un solde négatif est reporté sur la semaine suivante.
  */
 type Notify = (msg: string, tone?: "ok" | "bad") => void;
@@ -52,7 +52,7 @@ export function PayoutsCard({ notify }: { notify: Notify }) {
     <Card>
       <Slab size={15} color={c.ink} shadow={null}>Mes versements</Slab>
       <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
-        Chaque semaine (lundi → lundi), CliCab verse vos courses terminées, moins les pénalités et la part CliCab des courses payées à bord. Un solde négatif est reporté, jamais prélevé.
+        Chaque semaine (lundi → lundi), HopCab verse vos courses terminées, moins les pénalités et la part HopCab des courses payées à bord. Un solde négatif est reporté, jamais prélevé.
       </Text>
       {d.provider !== "none" && (
         <View style={{ marginTop: 10 }}>
@@ -70,7 +70,7 @@ export function PayoutsCard({ notify }: { notify: Notify }) {
                   <TextInput style={input} placeholder="IBAN" placeholderTextColor="#9a9ab0" autoCapitalize="characters" value={f.iban} onChangeText={(v) => setF({ ...f, iban: v })} accessibilityLabel="IBAN" />
                   <Pressable onPress={() => setF({ ...f, terms: !f.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: f.terms }} style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                     <Text style={{ color: c.ink }}>{f.terms ? "☑" : "☐"}</Text>
-                    <Text style={{ color: c.ink, flex: 1, fontSize: 13 }}>J'accepte les conditions générales de Mangopay. Ces informations sont transmises à Mangopay ; CliCab ne les conserve pas.</Text>
+                    <Text style={{ color: c.ink, flex: 1, fontSize: 13 }}>J'accepte les conditions générales de Mangopay. Ces informations sont transmises à Mangopay ; HopCab ne les conserve pas.</Text>
                   </Pressable>
                 </View>
               )}

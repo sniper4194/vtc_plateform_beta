@@ -33,5 +33,5 @@ export function stampLines(s: StampInput): string[] {
 
 /** Ligne d'en-tête du cachet : de quelle mission et de quelle nature est la preuve. */
 export function stampHeader(s: Pick<StampInput, "ref" | "kind">): string {
-  return ["CliCab", s.ref, s.kind ? PROOF_KIND_LABEL[s.kind] ?? s.kind : null].filter(Boolean).join(" · ");
+  return ["HopCab", s.ref, s.kind ? PROOF_KIND_LABEL[s.kind] ?? s.kind : null].filter(Boolean).join(" · ");
 }

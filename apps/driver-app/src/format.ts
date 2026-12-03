@@ -104,7 +104,7 @@ export function normalizeApiUrl(raw: string): string | null {
 }
 
 /** Besoins particuliers du voyageur, tels qu'affichés au chauffeur. */
-/** Couleur de la gamme CliCab du donneur d'ordre (mêmes couleurs que le tableau du dispatcheur). */
+/** Couleur de la gamme HopCab du donneur d'ordre (mêmes couleurs que le tableau du dispatcheur). */
 export function rangeColor(label?: string | null): string | null {
   if (!label) return null;
   if (/Hôtel/.test(label)) return "#ffbc00";
@@ -114,13 +114,13 @@ export function rangeColor(label?: string | null): string | null {
   return null;
 }
 
-export const NEED_LABEL: Record<string, string> = { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (coffre)", PET: "Animal", TPMR: "Véhicule adapté TPMR", WOMEN_DRIVER: "CliCab Women : conductrice demandée" };
+export const NEED_LABEL: Record<string, string> = { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (coffre)", PET: "Animal", TPMR: "Véhicule adapté TPMR", WOMEN_DRIVER: "HopCab Women : conductrice demandée" };
 /** Équipements du véhicule (« conductrice » concerne la personne, voir la ligne dédiée). */
 export const VEHICLE_NEED_KEYS = ["CHILD_SEAT", "BOOSTER", "WHEELCHAIR", "PET", "TPMR"] as const;
 export const WOMEN_COLOR = "#7c3aed";
 
 /** Sous-titre d'un équipement dans « Mes équipements » : TPMR doit être validé par la tour. */
-/** Sous-titre de la ligne CliCab Women dans « Mes équipements ». */
+/** Sous-titre de la ligne HopCab Women dans « Mes équipements ». */
 export function womenHint(me: { womanDeclared?: boolean; womanVerified?: boolean } | null | undefined): string {
   if (me?.womanVerified) return "Validée par la tour : vous recevez les courses « conductrice demandée »";
   if (me?.womanDeclared) return "En attente de validation par la tour de contrôle";

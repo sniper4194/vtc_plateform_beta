@@ -13,7 +13,7 @@ export const DocumentUploadSchema = z.object({
   storageKey: z.string().min(1),
   expiresAt: z.string().datetime().optional(),
 });
-/** Gammes CliCab : Hôtel (hôtels, restaurants), Dépannage (garages, assurances), Association, Care (établissements de santé). */
+/** Gammes HopCab : Hôtel (hôtels, restaurants), Dépannage (garages, assurances), Association, Care (établissements de santé). */
 export const PARTNER_RANGES = ["HOTEL", "DEPANNAGE", "ASSOCIATION", "CARE"] as const;
 export const PartnerCreateSchema = z.object({
   name: z.string().min(1),
@@ -23,7 +23,7 @@ export const PartnerCreateSchema = z.object({
   paymentMode: z.enum(["PREPAID", "INVOICE"]).default("INVOICE"),
   notifyPassenger: z.boolean().default(true),
   range: z.enum(PARTNER_RANGES).nullable().optional(),
-  /** CliCab Trip : plateforme de voyage (Booking.com, Transferz, Mozio…), voitures haut de gamme seulement. */
+  /** HopCab Trip : plateforme de voyage (Booking.com, Transferz, Mozio…), voitures haut de gamme seulement. */
   trip: z.boolean().optional(),
 });
 /** Caractéristiques contrôlées à l'admission du véhicule (voir vehicle-rules.ts). */

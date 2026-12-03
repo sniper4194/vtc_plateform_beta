@@ -35,7 +35,7 @@ export function pickFlight(flights: AeroFlight[], expectedLanding: Date): AeroFl
   return gap(best) <= 6 * 3600_000 ? best : null;
 }
 
-/** Traduction d'un vol FlightAware pour le suivi CliCab. */
+/** Traduction d'un vol FlightAware pour le suivi HopCab. */
 export function toFlightInfo(f: AeroFlight): { estimatedArrivalAt: Date | null; status?: FlightStatus } {
   if (f.actual_on) return { estimatedArrivalAt: new Date(f.actual_on), status: "LANDED" };
   const est = f.estimated_on ?? f.scheduled_on ?? null;

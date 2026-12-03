@@ -13,7 +13,7 @@ import { RequireService } from "./services";
 
 /**
  * Page de réservation clé en main. Pourquoi : beaucoup de petits hôtels et agences n'ont personne pour brancher une API.
- * CliCab héberge une page à leur nom ; la réservation est créée au compte du partenaire, exactement comme par l'API
+ * HopCab héberge une page à leur nom ; la réservation est créée au compte du partenaire, exactement comme par l'API
  * (même prix, même facturation). Trajets proposés : entre l'adresse du partenaire et une liste d'aéroports et de gares,
  * faute de recherche d'adresses (géocodage) dans le projet.
  * Coordonnées des lieux : points approximatifs (centre du terminal ou de la gare), À VÉRIFIER avant mise en ligne ;

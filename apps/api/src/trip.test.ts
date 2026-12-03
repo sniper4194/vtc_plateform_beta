@@ -7,7 +7,7 @@ import { AppModule } from "./app.module";
 import { parseCategory } from "./csv-import";
 import { tripCategory } from "./trip";
 
-describe("règles CliCab Trip et Prestige", () => {
+describe("règles HopCab Trip et Prestige", () => {
   it("catégories haut de gamme gardées, Green surclassée en Berline", () => {
     expect(["BERLINE", "BUSINESS", "VAN", "PRESTIGE"].map((c) => tripCategory(c))).toEqual(["BERLINE", "BUSINESS", "VAN", "PRESTIGE"]);
     expect(tripCategory("GREEN")).toBe("BERLINE");
@@ -66,8 +66,8 @@ async function book(key: string, category: string) {
   return { quote: q.json, ride: await prisma.ride.findFirstOrThrow({ where: { bookingId: b.json.id } }) };
 }
 
-describe("CliCab Trip (Booking.com et autres plateformes de voyage)", () => {
-  it("Green demandée → Berline au prix Berline ; le chauffeur voit « CliCab Trip », jamais « Booking.com »", async () => {
+describe("HopCab Trip (Booking.com et autres plateformes de voyage)", () => {
+  it("Green demandée → Berline au prix Berline ; le chauffeur voit « HopCab Trip », jamais « Booking.com »", async () => {
     const booking = await partner("Booking.com", true);
     const berline = await mkDriver("BERLINE"), green = await mkDriver("GREEN");
     const { quote, ride } = await book(booking.apiKey, "GREEN");
@@ -75,12 +75,12 @@ describe("CliCab Trip (Booking.com et autres plateformes de voyage)", () => {
     expect(ride).toMatchObject({ category: "BERLINE", trip: true });
     const seen = (await call("/driver/open-rides", { token: berline.token })).json.rides;
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ partner: "CliCab Trip", trip: true });
+    expect(seen[0]).toMatchObject({ partner: "HopCab Trip", trip: true });
     expect(JSON.stringify(seen)).not.toContain("Booking");
     expect((await call("/driver/open-rides", { token: green.token })).json.rides).toEqual([]); // voiture non haut de gamme
     await call(`/driver/open-rides/${ride.id}/take`, { token: berline.token, body: {} });
     const agenda = (await call("/driver/rides", { token: berline.token })).json;
-    expect(agenda[0].partner).toBe("CliCab Trip");
+    expect(agenda[0].partner).toBe("HopCab Trip");
   });
 
   it("toute autre plateforme de voyage, cochée dès sa création (ex. Transferz)", async () => {
@@ -89,7 +89,7 @@ describe("CliCab Trip (Booking.com et autres plateformes de voyage)", () => {
     const { ride } = await book(created.apiKey, "GREEN");
     expect(ride).toMatchObject({ category: "BERLINE", trip: true });
     const seen = (await call("/driver/open-rides", { token: berline.token })).json.rides[0];
-    expect(seen.partner).toBe("CliCab Trip");
+    expect(seen.partner).toBe("HopCab Trip");
     expect(JSON.stringify(seen)).not.toContain("Transferz");
   });
 

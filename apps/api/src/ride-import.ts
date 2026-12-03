@@ -41,7 +41,7 @@ export class RideImportService {
   private async partner(id: string): Promise<Partner> {
     const p = await this.prisma.partner.findUnique({ where: { id } });
     if (!p || !p.active) throw new HttpException("Donneur d'ordre introuvable ou inactif", 404);
-    assertPartnerService(p, "import de courses"); // hors CliCab Trip : figé tant que le service B2C est fermé
+    assertPartnerService(p, "import de courses"); // hors HopCab Trip : figé tant que le service B2C est fermé
     return p;
   }
 
@@ -100,7 +100,7 @@ export class RideImportService {
     return rows.map((r) => ({ id: r.id, partner: r.partner.name, ...summary({ ...(r.data as any), pickupAt: r.pickupAt, errors: r.errors }) }));
   }
 
-  /** Met une ligne au Radar : devis (grille CliCab, ou prix du fichier), réservation, puis dispatch habituel. */
+  /** Met une ligne au Radar : devis (grille HopCab, ou prix du fichier), réservation, puis dispatch habituel. */
   async publish(id: string, admin: AdminIdentity) {
     const row = await this.prisma.importedRide.findUnique({ where: { id }, include: { partner: true } });
     if (!row || row.status !== "PENDING") throw new HttpException("Course importée introuvable ou déjà traitée", 409);
@@ -127,7 +127,7 @@ export class RideImportService {
         ...(d.flightNumber ? { flightNumber: d.flightNumber } : {}),
       });
       if (d.priceCents) {
-        // Prix fixé par le donneur d'ordre dans son fichier : la commission CliCab s'applique dessus (taux du partenaire), revenu minimal garanti.
+        // Prix fixé par le donneur d'ordre dans son fichier : la commission HopCab s'applique dessus (taux du partenaire), revenu minimal garanti.
         const commission = Math.round(d.priceCents * Number(partner.commissionRate));
         const driverNetCents = Math.max(d.priceCents - commission, minDriverPayCents());
         await this.prisma.quote.update({ where: { id: q.quoteId }, data: { priceCents: d.priceCents, driverNetCents, commissionCents: d.priceCents - driverNetCents } });

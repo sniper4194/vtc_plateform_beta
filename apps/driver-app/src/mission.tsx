@@ -216,7 +216,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
               <Chip label={r.rideType === "FORFAIT" ? "Course au forfait" : "Au compteur"} color={c.yel} />
               <Chip label={r.category} />
               <Chip label={`${r.passengers} pers. · ${r.luggage} bag.`} />
-              {needLabels(r.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/CliCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}
+              {needLabels(r.needs).map((l) => <Chip key={l} label={`⚠ ${l}`} color={/HopCab Women/.test(l) ? WOMEN_COLOR : c.red} text={c.cream} />)}
               {r.payOnBoard && <Chip label={`💳 Paiement à bord par carte : encaissez ${eurShort(r.payOnBoard.collectCents)}`} color={c.yel} />}
               <Chip label={`${eurShort(r.netCents)} net`} color={c.blue} text={c.cream} />
             </View>

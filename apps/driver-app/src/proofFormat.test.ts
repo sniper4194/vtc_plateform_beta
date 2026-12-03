@@ -24,7 +24,7 @@ describe("cachet des photos-preuves", () => {
     expect(lines).toEqual(["24 nov. 2026 11:50:35", "104 Rue Henri Gautier", "Bobigny", "48.90000, 2.40000 (±12 m)"]);
   });
   it("nomme la mission et la nature de la preuve", () => {
-    expect(stampHeader({ ref: "R-000123", kind: "NO_SHOW" })).toBe("CliCab · R-000123 · Client absent");
-    expect(stampHeader({})).toBe("CliCab");
+    expect(stampHeader({ ref: "R-000123", kind: "NO_SHOW" })).toBe("HopCab · R-000123 · Client absent");
+    expect(stampHeader({})).toBe("HopCab");
   });
 });

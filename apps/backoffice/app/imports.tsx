@@ -95,7 +95,7 @@ export function RideImports() {
       {preview && (
         <div className="card">
           <h3>2. Vérifier les colonnes</h3>
-          <p className="muted">CliCab a reconnu les colonnes ci-dessous. Corrigez si besoin : le choix est mémorisé pour ce donneur d'ordre.</p>
+          <p className="muted">HopCab a reconnu les colonnes ci-dessous. Corrigez si besoin : le choix est mémorisé pour ce donneur d'ordre.</p>
           <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
             {preview.fields.map((f) => (
               <label key={f.field} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -115,7 +115,7 @@ export function RideImports() {
                 <tr key={r.line}>
                   <td>{r.line}</td><td>{r.reference ?? "—"}</td><td>{r.pickupAt ? dt(r.pickupAt) : "—"}</td>
                   <td>{r.pickup || "?"} → {r.dropoff || "?"}</td><td>{r.passenger}</td><td>{r.flightNumber ?? ""}</td><td>{r.passengers}</td>
-                  <td>{r.priceCents ? eur(r.priceCents) : "grille CliCab"}</td>
+                  <td>{r.priceCents ? eur(r.priceCents) : "grille HopCab"}</td>
                   <td>{r.already === "PUBLISHED" ? <span className="chip">déjà au Radar</span> : r.errors.length ? <span className="chip bad">{r.errors.join(" · ")}</span> : <span className="chip ok">prête</span>}</td>
                 </tr>
               ))}</tbody>
@@ -131,7 +131,7 @@ export function RideImports() {
 
       <div className="card">
         <h3>Courses en attente ({pending?.length ?? "…"})</h3>
-        <p className="muted">Prix : celui du fichier s'il y en a un, sinon la grille CliCab (à confirmer). Les aéroports et gares parisiens sont reconnus directement ; les autres adresses sont localisées par la Base Adresse Nationale.</p>
+        <p className="muted">Prix : celui du fichier s'il y en a un, sinon la grille HopCab (à confirmer). Les aéroports et gares parisiens sont reconnus directement ; les autres adresses sont localisées par la Base Adresse Nationale.</p>
         {pending && !pending.length && <p className="muted">Aucune course en attente.</p>}
         {!!pending?.length && (
           <div style={{ overflowX: "auto" }}>

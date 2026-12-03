@@ -2,12 +2,13 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { normalizeApiUrl } from "./format";
 
-const TEST_APP = process.env.EXPO_PUBLIC_CLICAB_TEST === "1";
-const DEFAULT_API_URL = TEST_APP ? "https://api-test.clicab.fr" : process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+const TEST_APP = process.env.EXPO_PUBLIC_HOPCAB_TEST === "1";
+// Application de test : serveur de test fixé à la compilation (domaine choisi par la CI pendant le changement de nom).
+const DEFAULT_API_URL = TEST_APP ? process.env.EXPO_PUBLIC_API_URL ?? "https://api-test.hopcab.fr" : process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const KEY = "driver_token";
 const URL_KEY = "api_url";
 const DEVICE_KEY="driver_device_v1", BIO_KEY="driver_bio_v1";
-const bioOptions={requireAuthentication:true,keychainService:"clicab_biometric",authenticationPrompt:"Déverrouiller votre session CliCab"};
+const bioOptions={requireAuthentication:true,keychainService:"hopcab_biometric",authenticationPrompt:"Déverrouiller votre session HopCab"};
 export const biometricUnavailableMessage =
   "Configurez une empreinte ou une reconnaissance faciale compatible dans les réglages de votre téléphone.";
 
@@ -136,7 +137,7 @@ export async function loadApiUrl() {
 }
 export async function saveApiUrl(raw: string) {
   const u = normalizeApiUrl(raw);
-  if(TEST_APP && u!==DEFAULT_API_URL)throw new Error('CliCab TEST est réservé à api-test.clicab.fr');
+  if(TEST_APP && u!==DEFAULT_API_URL)throw new Error(`HopCab TEST est réservé à ${DEFAULT_API_URL}`);
   if (!u) throw new Error("Adresse invalide : elle doit ressembler à http://192.168.1.20:3000 ou https://api.exemple.fr");
   if (u !== apiUrl) {
     await clearSession();

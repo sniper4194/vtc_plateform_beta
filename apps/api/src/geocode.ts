@@ -4,7 +4,7 @@ import { HUBS } from "./hosted";
 export interface Point { lat: number; lng: number }
 
 /**
- * Aéroports et gares reconnus sans service extérieur (rien n'est envoyé hors de CliCab).
+ * Aéroports et gares reconnus sans service extérieur (rien n'est envoyé hors de HopCab).
  * Coordonnées approximatives, les mêmes que la réservation clé en main (à vérifier, voir CLAUDE.md).
  */
 export function knownPlace(address: string): Point | null {

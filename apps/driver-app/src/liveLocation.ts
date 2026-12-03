@@ -10,7 +10,7 @@ import { Platform } from "react-native";
  * La session biométrique ne peut pas être déverrouillée hors de l'application : une copie de la session est gardée
  * pour la seule durée du partage, puis effacée.
  */
-export const LIVE_TASK = "clicab-live-location";
+export const LIVE_TASK = "hopcab-live-location";
 const TOKEN_KEY = "live_location_token";
 const URL_KEY = "live_location_url";
 const supported = Platform.OS === "android" || Platform.OS === "ios";
@@ -69,7 +69,7 @@ export async function startLiveTracking(session: { token: string; apiUrl: string
         accuracy: Location.Accuracy.Balanced, timeInterval: 15_000, distanceInterval: 30,
         pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
         foregroundService: {
-          notificationTitle: "CliCab : mission en cours",
+          notificationTitle: "HopCab : mission en cours",
           notificationBody: "Votre position est partagée avec la tour de contrôle et le voyageur jusqu'à la fin de la mission.",
         },
       });

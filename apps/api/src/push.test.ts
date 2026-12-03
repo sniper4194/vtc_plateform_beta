@@ -11,12 +11,12 @@ import { open, seal } from "./secret-box";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-const SA: ServiceAccount = { project_id: "clicab-essai", client_email: "push@clicab-essai.iam.gserviceaccount.com", private_key: pem };
+const SA: ServiceAccount = { project_id: "hopcab-essai", client_email: "push@hopcab-essai.iam.gserviceaccount.com", private_key: pem };
 const FILE = JSON.stringify({ type: "service_account", ...SA, private_key_id: "x" }, null, 2);
 
 describe("clé du compte de service", () => {
   it("lit le fichier collé tel quel, sur une seule ligne, ou en base64", () => {
-    expect(parseServiceAccount(FILE)?.project_id).toBe("clicab-essai");
+    expect(parseServiceAccount(FILE)?.project_id).toBe("hopcab-essai");
     expect(parseServiceAccount(FILE.replace(/\n\s*/g, " "))?.client_email).toBe(SA.client_email);
     expect(parseServiceAccount(Buffer.from(FILE).toString("base64"))?.private_key).toBe(pem);
   });
@@ -114,7 +114,7 @@ describe("notifications push du chauffeur", () => {
     await notif.toDriver(d.id, { type: "message", title: "Message de la tour", body: "Rappelez-nous" });
     await flush();
     expect(sent).toHaveLength(2);
-    expect(sent[0].url).toBe("https://fcm.googleapis.com/v1/projects/clicab-essai/messages:send");
+    expect(sent[0].url).toBe("https://fcm.googleapis.com/v1/projects/hopcab-essai/messages:send");
     expect(sent[0].body.message).toMatchObject({ token: TOKEN, notification: { title: "Nouvelle course à prendre" }, data: { type: "offer", rideId: "r-1" }, android: { notification: { channel_id: "driver-offers-2" } } });
     expect(sent[1].body.message).toMatchObject({ notification: { title: "Message de la tour" }, android: { notification: { channel_id: "driver-messages" } } });
 
@@ -156,7 +156,7 @@ describe("notifications push du chauffeur", () => {
     expect((await call("/admin/push-config", { admin: true })).json.phones).toBe(1);
     const t2 = await call("/admin/push-config/test", { admin: true, body: { driverId: d.id } });
     expect(t2.json).toMatchObject({ enabled: true, devices: 1, sent: 1, errors: [] });
-    expect(sent.at(-1)!.body.message.notification.title).toBe("Essai CliCab");
+    expect(sent.at(-1)!.body.message.notification.title).toBe("Essai HopCab");
     fcmStatus = 404;
     const t3 = await call("/admin/push-config/test", { admin: true, body: { driverId: d.id } });
     expect(t3.json).toMatchObject({ devices: 1, sent: 0 });
@@ -199,10 +199,10 @@ describe("clé Firebase collée dans la tour", () => {
 
     const r = await call("/admin/push-config", { token: admin, body: { serviceAccount: FILE } });
     expect(r.status).toBe(201);
-    expect(r.json).toMatchObject({ enabled: true, source: "tower", projectId: "clicab-essai", clientEmail: SA.client_email, tower: { updatedBy: "admin:ines.morel@exemple.fr" } });
+    expect(r.json).toMatchObject({ enabled: true, source: "tower", projectId: "hopcab-essai", clientEmail: SA.client_email, tower: { updatedBy: "admin:ines.morel@exemple.fr" } });
     expect(JSON.stringify(r.json)).not.toMatch(/PRIVATE KEY/);
     const row = await prisma.appSecret.findUniqueOrThrow({ where: { name: "FCM_SERVICE_ACCOUNT" } });
-    expect(row.ciphertext).not.toMatch(/PRIVATE KEY|clicab-essai/);
+    expect(row.ciphertext).not.toMatch(/PRIVATE KEY|hopcab-essai/);
     expect(await prisma.auditLog.count({ where: { action: "push.key_saved" } })).toBe(1);
 
     // Après un redémarrage du serveur, la clé est relue depuis la base.
@@ -210,7 +210,7 @@ describe("clé Firebase collée dans la tour", () => {
     const d = await mkDriver();
     await call("/driver/push", { token: d.token, body: { token: TOKEN, platform: "android" } });
     expect(await push.toDriver(d.id, { title: "t", body: "b" })).toBe(1);
-    expect(sent.at(-1)!.url).toContain("/projects/clicab-essai/");
+    expect(sent.at(-1)!.url).toContain("/projects/hopcab-essai/");
 
     expect((await call("/admin/push-config", { token: admin, method: "DELETE" })).json).toMatchObject({ enabled: false, tower: null });
     expect(await push.toDriver(d.id, { title: "t", body: "b" })).toBe(0);

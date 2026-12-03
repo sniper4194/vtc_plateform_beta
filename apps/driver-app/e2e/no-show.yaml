@@ -1,6 +1,6 @@
 # Parcours reproduit sur le téléphone virtuel de la CI : connexion, mode mission, « Client introuvable (no-show) ».
 # Plantage signalé par l'utilisateur (application fermée par Android) après ce geste.
-appId: com.clicab.driver
+appId: com.hopcab.driver
 ---
 - launchApp:
     clearState: true

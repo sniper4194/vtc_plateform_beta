@@ -6,7 +6,7 @@ import { c } from "./theme";
 import { Card, Chip, Cond, HoldButton, Slab } from "./ui";
 
 /**
- * CliCab Loop (document 04) : enchaînement de courses compatibles proposé en haut du Radar. Proposition seulement :
+ * HopCab Loop (document 04) : enchaînement de courses compatibles proposé en haut du Radar. Proposition seulement :
  * le chauffeur prend tout d'un coup (tout ou rien), course par course plus bas, ou rien du tout. Aucune sanction.
  */
 type Leg = { rideId: string; startAt: string; approachKm: number; waitMin: number; loadedKm: number; netCents: number; category: string; pickup: string; dropoff: string };

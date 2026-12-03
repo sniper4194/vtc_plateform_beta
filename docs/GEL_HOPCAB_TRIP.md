@@ -1,6 +1,6 @@
-# Recentrage sur CliCab Trip : inventaire du gel
+# Recentrage sur HopCab Trip : inventaire du gel
 
-Spécification : document de l'utilisateur « CLICAB — Recentrage opérationnel sur CliCab Trip ». Figer n'est pas supprimer :
+Spécification : document de l'utilisateur « HOPCAB — Recentrage opérationnel sur HopCab Trip ». Figer n'est pas supprimer :
 code, tables, migrations, historiques, journaux et tests restent en place. Un réglage rouvre chaque service.
 
 ## Point de retour
@@ -12,7 +12,7 @@ code, tables, migrations, historiques, journaux et tests restent en place. Un r�
 ## Réglages (refus par défaut : absent ou autre que `true`/`1` = figé)
 | Réglage | Service | Routes fermées par le serveur (503 `SERVICE_TEMPORARILY_DISABLED`) |
 |---|---|---|
-| `SERVICE_CLICAB_TRIP_ENABLED` | CliCab Trip (ouvert) | devis, réservation, import et publication des partenaires marqués « Trip » |
+| `SERVICE_HOPCAB_TRIP_ENABLED` | HopCab Trip (ouvert) | devis, réservation, import et publication des partenaires marqués « Trip » |
 | `SERVICE_B2C_ENABLED` | Réservation hors Trip | `public/book/*` (pages et QR), écritures `admin/partners/:id/hosted`, écritures `v1/hotel/*`, `POST v1/quotes` et `POST v1/bookings` des partenaires non Trip, import et publication de leurs courses |
 | `SERVICE_MARKETPLACE_ENABLED` | Mise en commun entre sociétés | écritures `company/pool/*` |
 | `SERVICE_DRIVER_OPEN_SIGNUP_ENABLED` | Candidature libre | `POST apply` |
@@ -21,7 +21,7 @@ code, tables, migrations, historiques, journaux et tests restent en place. Un r�
 | `SERVICE_CARBON_ENABLED` | Bilan carbone | `v1/carbon`, `admin/carbon` |
 | `SERVICE_PROMOTIONS_ENABLED`, `SERVICE_BIDDING_ENABLED` | aucun module existant | réservés |
 
-Restent ouverts, parce qu'ils servent CliCab Trip ou clôturent des opérations en cours : consultation et annulation des
+Restent ouverts, parce qu'ils servent HopCab Trip ou clôturent des opérations en cours : consultation et annulation des
 réservations existantes (tous partenaires), dispatch des courses déjà créées, tour de contrôle, espace société (sauf mise en
 commun), traitement par la tour des candidatures déjà reçues, comptabilité (versements et factures restent derrière
 `PAYMENT_PROVIDER=none`, `INVOICES_ENABLED=0`, `SELF_BILLING_ENABLED=0`).

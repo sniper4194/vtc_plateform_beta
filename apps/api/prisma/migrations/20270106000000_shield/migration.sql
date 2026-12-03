@@ -1,4 +1,4 @@
--- CliCab Shield : accusés de réception des offres et des missions.
+-- HopCab Shield : accusés de réception des offres et des missions.
 -- AlterTable
 ALTER TABLE "DispatchOffer" ADD COLUMN     "seenAt" TIMESTAMP(3);
 

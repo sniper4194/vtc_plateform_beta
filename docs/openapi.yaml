@@ -6,7 +6,7 @@ info:
     API B2B pour devis, réservation, annulation et suivi de transferts VTC à prix fixe.
     Authentification : en-tête `Authorization: Bearer <clé API>`. Une clé sandbox ne déclenche aucune vraie course.
     Les créations de réservation exigent un en-tête `Idempotency-Key`.
-    Recentrage CliCab Trip : seuls les comptes partenaires « CliCab Trip » peuvent demander un devis ou réserver. Un service
+    Recentrage HopCab Trip : seuls les comptes partenaires « HopCab Trip » peuvent demander un devis ou réserver. Un service
     temporairement suspendu répond `503` avec `{"code": "SERVICE_TEMPORARILY_DISABLED"}`. Le bilan carbone (`/carbon`) est
     suspendu et retiré de cette documentation ; une réservation existante reste consultable et annulable.
 servers:

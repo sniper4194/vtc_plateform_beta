@@ -29,7 +29,7 @@ export class DriverLoopController {
   constructor(@Inject(PrismaService) private prisma: PrismaService, @Inject(DispatchService) private dispatch: DispatchService) {}
 
   /**
-   * Enchaînement proposé (CliCab Loop) : depuis la fin de la dernière mission prévue (ou la position actuelle), les courses
+   * Enchaînement proposé (HopCab Loop) : depuis la fin de la dernière mission prévue (ou la position actuelle), les courses
    * « À attribuer » que ce chauffeur peut faire, enchaînables à l'heure. Proposition seulement : rien n'est réservé.
    */
   @Get()

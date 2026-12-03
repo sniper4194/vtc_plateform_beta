@@ -45,7 +45,7 @@ export class RecruitmentService {
       where: { OR: [{ phone: input.phone }, { email }], anonymizedAt: null }, select: { status: true, decidedAt: true },
     });
     if (prior.some((p) => p.status === "SUBMITTED" || p.status === "IN_REVIEW")) throw new HttpException("Une candidature est déjà en cours pour ce numéro ou cette adresse", 409);
-    if (prior.some((p) => p.status === "ACCEPTED")) throw new HttpException("Vous êtes déjà chauffeur CliCab : connectez-vous à l'application", 409);
+    if (prior.some((p) => p.status === "ACCEPTED")) throw new HttpException("Vous êtes déjà chauffeur HopCab : connectez-vous à l'application", 409);
     if (prior.some((p) => p.status === "REJECTED" && p.decidedAt && p.decidedAt > since)) throw new HttpException(`Votre dernière candidature a été refusée il y a moins de ${t.retestDays} jours : vous pourrez en déposer une nouvelle ensuite`, 409);
     if (await this.prisma.driver.findFirst({ where: { OR: [{ phone: input.phone }, { email }] }, select: { id: true } })) throw new HttpException("Un compte chauffeur existe déjà pour ce numéro ou cette adresse", 409);
 
@@ -56,8 +56,8 @@ export class RecruitmentService {
       },
     });
     await this.audit("candidate", "application.submitted", app.id, { codeId: code.id });
-    await this.mail(email, "CliCab : votre candidature est bien reçue",
-      `Bonjour ${app.firstName},\n\nNous avons bien reçu votre candidature (référence ${app.id.slice(0, 8).toUpperCase()}).\n\nVoici la suite : vérification de votre carte professionnelle et de votre permis, tests de français, d'anglais et mise en situation, puis un entretien. Nous vous répondrons dans tous les cas.\n\nL'équipe CliCab`);
+    await this.mail(email, "HopCab : votre candidature est bien reçue",
+      `Bonjour ${app.firstName},\n\nNous avons bien reçu votre candidature (référence ${app.id.slice(0, 8).toUpperCase()}).\n\nVoici la suite : vérification de votre carte professionnelle et de votre permis, tests de français, d'anglais et mise en situation, puis un entretien. Nous vous répondrons dans tous les cas.\n\nL'équipe HopCab`);
     return { reference: app.id.slice(0, 8).toUpperCase(), status: app.status };
   }
 
@@ -150,8 +150,8 @@ export class RecruitmentService {
       throw e;
     });
     await this.audit(actor, "application.accepted", id, { driverId: driver.id, sponsorDriverId: code.ownerDriverId, founderCode: !code.ownerDriverId });
-    await this.mail(a.email, "CliCab : votre candidature est acceptée",
-      `Bonjour ${a.firstName},\n\nBonne nouvelle : votre candidature est acceptée. Il reste à transmettre vos documents (carte professionnelle, assurance, carte grise, contrôle technique…) et votre véhicule pour finaliser votre compte. Connectez-vous à l'application chauffeur avec ce numéro de téléphone.\n\nL'équipe CliCab`);
+    await this.mail(a.email, "HopCab : votre candidature est acceptée",
+      `Bonjour ${a.firstName},\n\nBonne nouvelle : votre candidature est acceptée. Il reste à transmettre vos documents (carte professionnelle, assurance, carte grise, contrôle technique…) et votre véhicule pour finaliser votre compte. Connectez-vous à l'application chauffeur avec ce numéro de téléphone.\n\nL'équipe HopCab`);
     return { driverId: driver.id };
   }
 
@@ -159,8 +159,8 @@ export class RecruitmentService {
     const a = await this.editable(id);
     await this.prisma.application.update({ where: { id }, data: { status: "REJECTED", decidedBy: actor, decidedAt: new Date(), decisionReason: reason } });
     await this.audit(actor, "application.rejected", id, { reason });
-    await this.mail(a.email, "CliCab : réponse à votre candidature",
-      `Bonjour ${a.firstName},\n\nNous ne pouvons pas donner suite à votre candidature pour le moment.\nMotif : ${reason}\n\nVous pourrez en déposer une nouvelle dans ${thresholds().retestDays} jours. Pour toute question ou pour contester cette décision, répondez à ce message.\n\nL'équipe CliCab`);
+    await this.mail(a.email, "HopCab : réponse à votre candidature",
+      `Bonjour ${a.firstName},\n\nNous ne pouvons pas donner suite à votre candidature pour le moment.\nMotif : ${reason}\n\nVous pourrez en déposer une nouvelle dans ${thresholds().retestDays} jours. Pour toute question ou pour contester cette décision, répondez à ce message.\n\nL'équipe HopCab`);
     return this.get(id);
   }
 

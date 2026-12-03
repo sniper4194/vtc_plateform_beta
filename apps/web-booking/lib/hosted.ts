@@ -25,8 +25,8 @@ export const CATEGORY: Record<Lang, Record<string, string>> = {
   en: { BERLINE: "Sedan (up to 3 passengers)", BUSINESS: "Business", VAN: "Van (up to 7 passengers)", GREEN: "Electric or hybrid", PRESTIGE: "Prestige (luxury)" },
 };
 export const NEED: Record<Lang, Record<string, string>> = {
-  fr: { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (rangé dans le coffre)", PET: "Animal", TPMR: "Véhicule adapté : le passager reste dans son fauteuil (TPMR)", WOMEN_DRIVER: "CliCab Women : je souhaite une conductrice" },
-  en: { CHILD_SEAT: "Child seat", BOOSTER: "Booster seat", WHEELCHAIR: "Folding wheelchair (stowed in the boot)", PET: "Pet", TPMR: "Wheelchair-accessible vehicle (passenger stays in the wheelchair)", WOMEN_DRIVER: "CliCab Women: I would like a female driver" },
+  fr: { CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil roulant pliable (rangé dans le coffre)", PET: "Animal", TPMR: "Véhicule adapté : le passager reste dans son fauteuil (TPMR)", WOMEN_DRIVER: "HopCab Women : je souhaite une conductrice" },
+  en: { CHILD_SEAT: "Child seat", BOOSTER: "Booster seat", WHEELCHAIR: "Folding wheelchair (stowed in the boot)", PET: "Pet", TPMR: "Wheelchair-accessible vehicle (passenger stays in the wheelchair)", WOMEN_DRIVER: "HopCab Women: I would like a female driver" },
 };
 
 export const T = {
@@ -36,7 +36,7 @@ export const T = {
     flight: "Numéro de vol (facultatif)", code: "Code d'accès", codeHint: "Communiqué par l'établissement.", quote: "Voir le prix",
     price: "Prix fixe", priceNote: "Annoncé avant de réserver. Facturé à l'établissement selon ses conditions.", change: "Modifier le trajet",
     firstName: "Prénom", lastName: "Nom", phone: "Téléphone portable", email: "E-mail (facultatif)", needs: "Besoins particuliers", payOnBoard: "Je paierai à bord, par carte bancaire, auprès du chauffeur", notes: "Précisions pour le chauffeur (facultatif)",
-    consent: "J'accepte que mes coordonnées soient transmises à CliCab et au chauffeur, uniquement pour organiser ce trajet.", privacy: "Politique de confidentialité",
+    consent: "J'accepte que mes coordonnées soient transmises à HopCab et au chauffeur, uniquement pour organiser ce trajet.", privacy: "Politique de confidentialité",
     book: "Réserver", booked: "Réservation confirmée", ref: "Référence", track: "Suivre mon trajet", trackNote: "Gardez ce lien : vous y verrez le nom, la photo et le véhicule de votre chauffeur.",
     invalidWhen: "Date ou heure invalide.", offline: "Connexion impossible : réessayez dans un instant.", notFound: "Cette page de réservation n'existe pas ou n'est plus active.",
   },
@@ -46,7 +46,7 @@ export const T = {
     flight: "Flight number (optional)", code: "Access code", codeHint: "Provided by the establishment.", quote: "See the price",
     price: "Fixed price", priceNote: "Shown before booking. Billed to the establishment under its own terms.", change: "Change the trip",
     firstName: "First name", lastName: "Last name", phone: "Mobile phone", email: "Email (optional)", needs: "Special needs", payOnBoard: "I will pay on board by bank card, to the driver", notes: "Notes for the driver (optional)",
-    consent: "I agree that my contact details are shared with CliCab and the driver, only to organise this trip.", privacy: "Privacy policy",
+    consent: "I agree that my contact details are shared with HopCab and the driver, only to organise this trip.", privacy: "Privacy policy",
     book: "Book", booked: "Booking confirmed", ref: "Reference", track: "Track my ride", trackNote: "Keep this link: it will show your driver's name, photo and vehicle.",
     invalidWhen: "Invalid date or time.", offline: "Cannot connect right now: please try again.", notFound: "This booking page does not exist or is no longer active.",
   },

@@ -1,5 +1,5 @@
 /**
- * CliCab Loop (document 04, phase 2, « Loop à règles simples ») : enchaîner des courses compatibles pour réduire les
+ * HopCab Loop (document 04, phase 2, « Loop à règles simples ») : enchaîner des courses compatibles pour réduire les
  * kilomètres à vide. Fonctions pures, testables sans base de données.
  *
  * Une course suivante est compatible si le chauffeur peut y être à l'heure : fin de la précédente (retard de vol compris)

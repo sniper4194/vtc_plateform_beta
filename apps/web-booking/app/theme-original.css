@@ -1,4 +1,4 @@
-/* Thème « Original » : affiche rétro CliCab (ciel, cartes crème, bord encre, ombre portée dure).
+/* Thème « Original » : affiche rétro HopCab (ciel, cartes crème, bord encre, ombre portée dure).
    Le thème « Classique » est le style sobre de globals.css : ce fichier ne s'applique qu'avec html[data-theme="original"]. */
 html[data-theme="original"] {
   --ink: #14172b; --muted: #5b5f7a; --line: #14172b; --bg: #8fd0f5; --card: #f5eedd; --navy: #0b2a4a;

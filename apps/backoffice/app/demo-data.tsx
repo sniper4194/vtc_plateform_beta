@@ -11,7 +11,7 @@ type Result = {
   companySpace: string;
 };
 
-/** Scénarios à jouer, dans l'ordre (tour = ordinateur, téléphone = application CliCab TEST). */
+/** Scénarios à jouer, dans l'ordre (tour = ordinateur, téléphone = application HopCab TEST). */
 const SCENARIOS: [string, string][] = [
   ["Documents", "Onglet Chauffeurs : Julien Petit a 7 documents « à vérifier » (Voir, puis Valider ou Refuser avec motif) ; Inès Carvalho a un permis refusé. Validez Julien, puis « Valider le chauffeur »."],
   ["Téléphone", "Connectez-vous dans l'application avec un chauffeur fictif (numéro ci-dessous, code d'essai). Avec Inès : Cap → « Mes documents », motif du refus, renvoyez une photo."],
@@ -29,7 +29,7 @@ const SCENARIOS: [string, string][] = [
 ];
 
 /**
- * Serveur de test : démo complète centrée sur CliCab Trip (choix de l'utilisateur). Créer, effacer (seulement l'essai),
+ * Serveur de test : démo complète centrée sur HopCab Trip (choix de l'utilisateur). Créer, effacer (seulement l'essai),
  * fichier CSV fictif pour l'import, code d'essai des chauffeurs fictifs pour le téléphone. Le serveur refuse ailleurs.
  */
 export function DemoDataCard() {
@@ -54,9 +54,9 @@ export function DemoDataCard() {
   const code = res?.driverCode ?? state.driverCode;
   return (
     <div className="card yel" style={{ marginBottom: 16 }} data-testid="demo-card">
-      <h3 style={{ marginTop: 0 }}>Serveur de test : démo complète CliCab Trip</h3>
+      <h3 style={{ marginTop: 0 }}>Serveur de test : démo complète HopCab Trip</h3>
       <p className="muted" style={{ fontSize: 14, marginTop: 0 }}>
-        11 chauffeurs fictifs (dont 3 sauveteurs, 2 dossiers de documents à traiter, 3 chauffeurs d'une société), 2 donneurs d'ordre CliCab Trip,
+        11 chauffeurs fictifs (dont 3 sauveteurs, 2 dossiers de documents à traiter, 3 chauffeurs d'une société), 2 donneurs d'ordre HopCab Trip,
         une société, des courses dans toutes les situations, un appel à un sauveteur, l'historique de la semaine passée, un fichier CSV d'import.
         Numéros fictifs (+44 7700 900…) : aucun SMS ne part vers une vraie personne. Les services figés restent figés.
       </p>
@@ -67,7 +67,7 @@ export function DemoDataCard() {
       </div>
       {err && <div className="err">{err}</div>}
       {state.present && code && (
-        <p style={{ marginBottom: 0 }}><b>Code d'essai des chauffeurs fictifs (application CliCab TEST) :</b> <code style={{ fontSize: 18 }}>{code}</code>{" "}
+        <p style={{ marginBottom: 0 }}><b>Code d'essai des chauffeurs fictifs (application HopCab TEST) :</b> <code style={{ fontSize: 18 }}>{code}</code>{" "}
           <span className="muted" style={{ fontSize: 13 }}>— à la place du code SMS, seulement sur ce serveur et seulement pour les numéros +44 7700 900…</span></p>
       )}
       {res && (

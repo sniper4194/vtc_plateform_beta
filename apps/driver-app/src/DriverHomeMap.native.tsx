@@ -23,7 +23,7 @@ const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([${la
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const icon=L.divIcon({className:'',html:'<div class="driver"></div>',iconSize:[34,34],iconAnchor:[17,17]});
 let driver=L.marker([${latitude},${longitude}],{icon}).addTo(map);
-window.clicabCenter=(lat,lng)=>{driver.setLatLng([lat,lng]);map.setView([lat,lng],16,{animate:true});};
+window.hopcabCenter=(lat,lng)=>{driver.setLatLng([lat,lng]);map.setView([lat,lng],16,{animate:true});};
 </script></body></html>`;
 }
 
@@ -44,7 +44,7 @@ export function DriverHomeMap() {
       const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const next = { latitude: location.coords.latitude, longitude: location.coords.longitude };
       setPoint(next);
-      web.current?.injectJavaScript(`window.clicabCenter&&window.clicabCenter(${next.latitude},${next.longitude});true;`);
+      web.current?.injectJavaScript(`window.hopcabCenter&&window.hopcabCenter(${next.latitude},${next.longitude});true;`);
     } catch { /* La carte reste centrée sur Saint-Ouen si le GPS est momentanément indisponible. */ }
     finally { setLocating(false); }
   }
@@ -54,14 +54,14 @@ export function DriverHomeMap() {
   return <View style={{ flex: 1 }}>
     <WebView
       ref={web}
-      source={{ html, baseUrl: "https://clicab.fr" }}
+      source={{ html, baseUrl: "https://hopcab.fr" }}
       originWhitelist={["https://*"]}
       javaScriptEnabled
       domStorageEnabled
       cacheEnabled
       allowsBackForwardNavigationGestures={false}
       setSupportMultipleWindows={false}
-      onLoadEnd={() => web.current?.injectJavaScript(`window.clicabCenter&&window.clicabCenter(${point.latitude},${point.longitude});true;`)}
+      onLoadEnd={() => web.current?.injectJavaScript(`window.hopcabCenter&&window.hopcabCenter(${point.latitude},${point.longitude});true;`)}
       style={{ flex: 1, backgroundColor: "#dfe8ee" }}
     />
     <Pressable accessibilityRole="button" accessibilityLabel="Recentrer la carte sur ma position" onPress={() => void center()} style={{ position: "absolute", right: 16, bottom: 94, width: 54, height: 54, borderRadius: 27, backgroundColor: c.cream, borderWidth: 2, borderColor: c.ink, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 5, elevation: 6 }}>

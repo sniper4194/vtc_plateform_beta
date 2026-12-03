@@ -11,12 +11,12 @@ function printDeal(d:Deal) {
   if(!w) throw new Error("Autorisez la fenêtre d'impression.");
   w.opener=null;
   const doc=w.document;
-  doc.title=ref(d.ref)+" · CliCab";
+  doc.title=ref(d.ref)+" · HopCab";
   const style=doc.createElement("style");
   style.textContent="@page{size:A4;margin:18mm}body{font:14px system-ui;color:#14172b;max-width:780px;margin:24px auto}h1{color:#0f4a96;border-bottom:5px solid #f7b30a;padding:16px 0}h2{font-size:18px}p{white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #bbb;text-align:left}th{background:#8fd0f5}strong{color:#0f4a96}@media print{button{display:none}body{margin:0}}";
   doc.head.append(style);
   const add=(tag:string,s:string)=>{const el=doc.createElement(tag);el.textContent=s;doc.body.append(el);return el;};
-  add("h1","CliCab · Devis commercial "+ref(d.ref));
+  add("h1","HopCab · Devis commercial "+ref(d.ref));
   add("p",labels[d.status]+" · Valable jusqu'au "+date(d.validUntil));
   add("h2","Émetteur");add("p",d.issuerName+"\n"+d.issuerAddress+"\nSIRET : "+d.issuerSiret);
   add("h2","Client");add("p",d.recipientName+"\n"+d.recipientAddress);
@@ -47,8 +47,8 @@ export function CrmDeals({accountId,partnerId,onChange}:{accountId:string;partne
   useEffect(()=>{let alive=true;api<Deal[]>(base).then(r=>{if(alive)setRows(r);}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[base]);
   async function run(fn:()=>Promise<unknown>){setBusy(true);setError("");try{await fn();await reload();onChange();}catch(e:any){setError(e.message);}finally{setBusy(false);}}
   async function save(e:React.FormEvent){e.preventDefault();await run(async()=>{const {unitEuros,vat,multiplier:factor,quantity,...rest}=form;await api(base,{...rest,quantity:Number(quantity),unitCents:cents(unitEuros),vatBps:cents(vat),multiplierBps:multiplier(factor)});setForm(empty());setShow(false);});}
-  function action(d:Deal,a:string){if(!window.confirm(a==="SEND"?"Confirmer l'envoi effectué en dehors de CliCab ?":a==="ACCEPT"?"Confirmer l'acceptation reçue du client ?":"Confirmer le refus du client ?"))return;void run(()=>api(base+"/"+d.id+"/action",{action:a}));}
-  function sign(e:React.FormEvent){e.preventDefault();if(!signing||!window.confirm("Confirmer qu'un contrat a réellement été signé hors de CliCab ?"))return;void run(async()=>{await api(base+"/"+signing+"/sign",sig);setSigning(null);setSig(sigEmpty());});}
+  function action(d:Deal,a:string){if(!window.confirm(a==="SEND"?"Confirmer l'envoi effectué en dehors de HopCab ?":a==="ACCEPT"?"Confirmer l'acceptation reçue du client ?":"Confirmer le refus du client ?"))return;void run(()=>api(base+"/"+d.id+"/action",{action:a}));}
+  function sign(e:React.FormEvent){e.preventDefault();if(!signing||!window.confirm("Confirmer qu'un contrat a réellement été signé hors de HopCab ?"))return;void run(async()=>{await api(base+"/"+signing+"/sign",sig);setSigning(null);setSig(sigEmpty());});}
   function provision(d:Deal){if(!window.confirm("Créer le partenaire et une clé de test uniquement ?"))return;void run(async()=>{const r=await api<{apiKey:string}>(base+"/"+d.id+"/provision",{});setKey(r.apiKey);});}
   return <section style={{margin:"24px 0"}}>
     <h3>Devis et contrats commerciaux</h3>

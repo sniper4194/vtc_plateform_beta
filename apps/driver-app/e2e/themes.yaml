@@ -1,6 +1,6 @@
-# Captures réelles de l'accueil (carte) dans les 3 thèmes, pour le site clicab.fr.
+# Captures réelles de l'accueil (carte) dans les 3 thèmes, pour le site hopcab.fr.
 # Lancé après le parcours no-show : le chauffeur est déjà connecté (session conservée).
-appId: com.clicab.driver
+appId: com.hopcab.driver
 ---
 - launchApp:
     stopApp: true

@@ -166,7 +166,7 @@ export function Crm() {
           <label>Téléphone <input type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}/></label>
           <label>Action à effectuer <input maxLength={500} value={form.nextAction} onChange={e => setForm(f => ({ ...f, nextAction: e.target.value }))}/></label>
           <label>Échéance <input type="datetime-local" required={!!form.nextAction} value={form.nextActionAt} onChange={e => setForm(f => ({ ...f, nextActionAt: e.target.value }))}/></label>
-          <label>Partenaire CliCab existant <select value={form.partnerId} onChange={e => setForm(f => ({ ...f, partnerId: e.target.value }))}><option value="">Non associé</option>{partners.map(p => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (inactif)"}</option>)}</select></label>
+          <label>Partenaire HopCab existant <select value={form.partnerId} onChange={e => setForm(f => ({ ...f, partnerId: e.target.value }))}><option value="">Non associé</option>{partners.map(p => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (inactif)"}</option>)}</select></label>
           <div className="row"><button className="btn primary" type="submit">Enregistrer</button><button className="btn" type="button" onClick={() => setEditing(false)}>Fermer</button>{selected && <button className="btn danger" type="button" onClick={remove}>Supprimer</button>}</div>
         </fieldset>
       </form>

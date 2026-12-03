@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, API_URL } from "../lib/api";
 
 /**
- * Recentrage CliCab Trip : les écrans des services figés sont retirés. Le serveur les refuse de toute façon (503) :
+ * Recentrage HopCab Trip : les écrans des services figés sont retirés. Le serveur les refuse de toute façon (503) :
  * masquer un bouton ne suffit jamais. Tant que l'état n'est pas connu, un service figé est considéré comme fermé.
  */
 export type Services = Record<string, boolean>;
@@ -26,7 +26,7 @@ export function FrozenModules() {
     <div className="card" data-testid="frozen-modules">
       <h3 style={{ marginTop: 0 }}>Modules gelés</h3>
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
-        Recentrage sur CliCab Trip : les services hors Trip sont figés, rien n'est supprimé (code, données, historiques).
+        Recentrage sur HopCab Trip : les services hors Trip sont figés, rien n'est supprimé (code, données, historiques).
         Pour rouvrir un service, mettre son réglage à « true » dans l'hébergeur (hPanel), après décision écrite. Aucun bouton ici ne le fait.
       </p>
       {err && <div className="err">{err}</div>}

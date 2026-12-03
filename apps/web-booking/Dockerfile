@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Construire depuis la racine du dépôt :
-#   docker build -f apps/web-booking/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.exemple.fr -t clicab-suivi .
+#   docker build -f apps/web-booking/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.exemple.fr -t hopcab-suivi .
 # NEXT_PUBLIC_API_URL est intégrée au code client à la compilation : une image par environnement.
 FROM node:22-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1

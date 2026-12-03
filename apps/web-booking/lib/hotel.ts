@@ -1,6 +1,6 @@
 /** Espace hôtel : textes et calculs purs (testables). */
 
-export const HOTEL_KEY = "clicab-hotel-key";
+export const HOTEL_KEY = "hopcab-hotel-key";
 
 export const STATUS: Record<string, string> = {
   CONFIRMED: "Confirmée", DISPATCHING: "Recherche de chauffeur", ASSIGNED: "Chauffeur attribué", EN_ROUTE: "Chauffeur en route",
@@ -21,7 +21,7 @@ export type HotelRow = {
 export function paymentLabel(r: Pick<HotelRow, "payOnBoard" | "onBoardPayment">) {
   if (!r.payOnBoard) return "Facturé à l'hôtel";
   if (r.onBoardPayment?.status === "PAID") return "Carte à bord : encaissé";
-  if (r.onBoardPayment?.status === "ISSUE") return r.onBoardPayment.resolved ? "Carte à bord : impayé (traité par CliCab)" : "Carte à bord : impayé signalé";
+  if (r.onBoardPayment?.status === "ISSUE") return r.onBoardPayment.resolved ? "Carte à bord : impayé (traité par HopCab)" : "Carte à bord : impayé signalé";
   return "Carte à bord (client)";
 }
 
@@ -72,5 +72,5 @@ export const RANGE_TEXT: Record<string, { person: string; payer: string; billed:
 };
 export const rangeText = (range: string | null | undefined) => RANGE_TEXT[range ?? "HOTEL"] ?? RANGE_TEXT.HOTEL;
 
-/** Passagers d'une course CliCab Care : le passager et ses accompagnants (3 au plus). */
+/** Passagers d'une course HopCab Care : le passager et ses accompagnants (3 au plus). */
 export const carePassengers = (escorts: string) => 1 + Math.min(3, Math.max(0, Number(escorts) || 0));

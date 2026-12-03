@@ -11,7 +11,7 @@ import { verifyStripeSignature } from "./stripe";
 /**
  * Compte du chauffeur chez le prestataire et notifications des prestataires.
  * Données personnelles : la date de naissance, la nationalité et l'IBAN demandés par Mangopay sont TRANSMIS au prestataire,
- * jamais enregistrés chez CliCab (seuls les identifiants Mangopay le sont). Avec Stripe, le chauffeur les saisit chez Stripe.
+ * jamais enregistrés chez HopCab (seuls les identifiants Mangopay le sont). Avec Stripe, le chauffeur les saisit chez Stripe.
  */
 const MangopayDetails = z.object({
   birthday: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -75,7 +75,7 @@ export class DriverPaymentAccounts {
 }
 
 const Address = z.object({ line1: z.string().trim().min(3).max(200), postalCode: z.string().trim().min(3).max(12), city: z.string().trim().min(1).max(100), country: z.string().length(2).toUpperCase().default("FR") }).strict();
-/** Société chez Mangopay : siège, représentant légal et IBAN, transmis au prestataire, jamais enregistrés chez CliCab. */
+/** Société chez Mangopay : siège, représentant légal et IBAN, transmis au prestataire, jamais enregistrés chez HopCab. */
 const MangopayCompanyDetails = z.object({
   headquarters: Address,
   representative: z.object({
@@ -87,7 +87,7 @@ const MangopayCompanyDetails = z.object({
 }).strict();
 
 /**
- * Espace société : la société reçoit chaque semaine UN versement pour tous ses chauffeurs, et l'autofacture que CliCab
+ * Espace société : la société reçoit chaque semaine UN versement pour tous ses chauffeurs, et l'autofacture que HopCab
  * émet en son nom (choix de l'utilisateur). Elle ouvre ici son compte chez le prestataire et voit versements et factures.
  */
 @Injectable()

@@ -22,7 +22,7 @@ export function QrTool({ url, name, needsCode }: { url: string; name: string; ne
     const w = window.open("", "_blank");
     if (!w) return;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Affiche CliCab · ${esc(name)}</title>
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Affiche HopCab · ${esc(name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Rozha+One&display=swap" rel="stylesheet">
 <style>
 @page{size:A5;margin:0}*{box-sizing:border-box}body{margin:0;background:#8fd0f5;font-family:system-ui,sans-serif;color:#14172b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -36,7 +36,7 @@ h1{font-family:'Rozha One',serif;font-size:40pt;margin:0;color:#ee2a14;text-shad
 .foot{font-size:8pt;text-align:center;opacity:.8}
 @media screen{body{display:flex;justify-content:center;padding:20px}.p{box-shadow:0 0 0 1px #0002}}
 </style></head><body><div class="p">
-<h1>CliCab</h1>
+<h1>HopCab</h1>
 <div class="sub">${esc(name)}<br>Votre chauffeur privé · Your private driver</div>
 <div class="card">
 <div class="scan">Scannez · Scan</div>
@@ -66,7 +66,7 @@ h1{font-family:'Rozha One',serif;font-size:40pt;margin:0;color:#ee2a14;text-shad
           </label>
         )}
         <div className="row" style={{ gap: 8 }}>
-          {png && <a className="btn" href={png} download={`qr-clicab-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}>Télécharger le QR (PNG)</a>}
+          {png && <a className="btn" href={png} download={`qr-hopcab-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}>Télécharger le QR (PNG)</a>}
           <button className="btn primary" disabled={!svg} onClick={poster}>Imprimer l'affiche (A5)</button>
         </div>
         <code style={{ fontSize: 12, wordBreak: "break-all" }}>{link}</code>

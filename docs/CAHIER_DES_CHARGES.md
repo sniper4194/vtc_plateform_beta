@@ -1,10 +1,10 @@
-# CliCab — Cahier des charges
+# HopCab — Cahier des charges
 
 État de référence TEST : `43bfbb16403f873bc9c45fc891cfec9193366ac8`. Les 18 scénarios de phase 1 sont déclarés validés dans le cadrage de la mission. Les [résultats de l’audit](AUDIT_FONCTIONNEL.md) précisent la couverture disponible.
 
 ## 1. Vision
 
-**Existant.** CliCab distribue des transferts VTC à prix fixe réservés via l’API partenaire ou via des pages de réservation dédiées. Les chauffeurs indépendants et sociétés VTC reçoivent les offres dans l’application chauffeur.
+**Existant.** HopCab distribue des transferts VTC à prix fixe réservés via l’API partenaire ou via des pages de réservation dédiées. Les chauffeurs indépendants et sociétés VTC reçoivent les offres dans l’application chauffeur.
 
 **Cible.** Un socle commun de réservation, tarification, distribution et suivi alimente le B2B2C (plateformes externes autorisées), le B2B (portail professionnel ou API) et le B2C (web et applications Android/iOS, immédiat et programmé).
 

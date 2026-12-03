@@ -6,7 +6,7 @@ import { c, font } from "./theme";
 import { Btn, Card, Chip, Cond, Slab } from "./ui";
 
 /**
- * CliCab Intent (document 04) : préférences déclarées par le chauffeur, effaçables. Elles mettent en avant des courses dans
+ * HopCab Intent (document 04) : préférences déclarées par le chauffeur, effaçables. Elles mettent en avant des courses dans
  * le Radar (« ★ Pour vous ») ; elles ne cachent rien, ne changent pas le dispatch et ne servent jamais à sanctionner.
  */
 type Notify = (msg: string, tone?: "ok" | "bad") => void;
