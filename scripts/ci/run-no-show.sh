@@ -27,7 +27,9 @@ if (( maestro_status == 0 )); then
   # Les artefacts GitHub sont servis par des serveurs de stockage qui changent d'un passage à l'autre (inaccessibles
   # depuis la session de développement) : les captures du site sont aussi écrites dans le journal, en base64.
   # Maestro range les captures selon sa version (dossier courant ou dossier du parcours) : on les cherche partout.
-  for f in $(find . -maxdepth 5 -name 'site-*.png' -not -path './node_modules/*' 2>/dev/null); do
+  # (passage 77a5724 : prises, mais absentes du dossier du projet) — on cherche sur toute la machine de la CI.
+  find / -xdev -name 'site-*.png' -mmin -30 2>/dev/null | head -20 || true
+  for f in $(find / -xdev -name 'site-*.png' -mmin -30 2>/dev/null | head -6); do
     [ -s "$f" ] || continue
     echo "BEGIN-CAPTURE $f"; base64 -w 100 "$f"; echo "END-CAPTURE $f"
   done
