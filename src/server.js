@@ -11,6 +11,9 @@ const auth = require('./auth');
 const { openDb } = require('./db');
 const { createRepo } = require('./repo');
 const importer = require('./importer');
+const backup = require('./backup');
+const crypto = require('node:crypto');
+const { parseCsv } = require('./csv');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const COOKIE = 'hopcab_session';
@@ -33,10 +36,26 @@ function createServer({
   maxBidAttempts = auction.DEFAULT_MAX_ATTEMPTS,
   sessionDays = 30,
   secureCookies = false,
+  adminToken = null, // active le back-office /gestion (au moins 24 caractères)
+  trustProxy = false, // derrière le proxy de l'hébergeur : lire l'adresse du visiteur dans X-Forwarded-For
+  backupDir = null, // sauvegarde quotidienne de la base
   log = console.log,
 } = {}) {
+  if (adminToken !== null && String(adminToken).length < 24) throw new Error('ADMIN_TOKEN doit contenir au moins 24 caractères');
+  const adminHash = adminToken ? auth.hashToken(adminToken) : null;
   const repo = createRepo(db);
   const limiter = new auth.LoginLimiter();
+  const adminLimiter = new auth.LoginLimiter({ max: 10 });
+
+  // Adresse du visiteur. Avec un proxy de confiance, c'est la dernière entrée de X-Forwarded-For
+  // (celle ajoutée par le proxy ; les précédentes peuvent être falsifiées par le visiteur).
+  function clientIp(req) {
+    if (trustProxy) {
+      const xff = req.headers['x-forwarded-for'];
+      if (typeof xff === 'string' && xff.trim()) return xff.split(',').pop().trim();
+    }
+    return req.socket.remoteAddress;
+  }
 
   // ---------- Courses ----------
   function seedDemoRides() {
@@ -80,13 +99,27 @@ function createServer({
   const sweeper = setInterval(sweep, 1000);
   sweeper.unref();
 
+  // Sauvegarde quotidienne (au démarrage si la dernière a plus de 20 h, puis toutes les 24 h).
+  let backupTimer = null;
+  if (backupDir) {
+    const run = () => {
+      try { log(`[sauvegarde] ${backup.backupDb(db, backupDir)}`); } catch (err) { console.error('Sauvegarde échouée :', err.message); }
+    };
+    const age = backup.latestAgeMs(backupDir);
+    if (age === null || age > 20 * 3600 * 1000) run();
+    backupTimer = setInterval(run, 24 * 3600 * 1000);
+    backupTimer.unref();
+  }
+
   // ---------- HTTP ----------
   function sendJson(res, status, body, headers = {}) {
     const data = JSON.stringify(body);
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
       'Content-Length': Buffer.byteLength(data),
+      ...(secureCookies ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
       ...headers,
     });
     res.end(data);
@@ -100,6 +133,7 @@ function createServer({
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'no-referrer',
+        ...(secureCookies ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
       });
       res.end(data);
     });
@@ -172,6 +206,83 @@ function createServer({
         try { host = new URL(origin).host; } catch { /* origine invalide */ }
         if (host !== req.headers.host) return sendJson(res, 403, { error: 'bad_origin' });
       }
+    }
+
+    // ----- Back-office (ADMIN_TOKEN) -----
+    if (pathname.startsWith('/api/admin/')) {
+      if (!adminHash) return sendJson(res, 404, { error: 'not_found' });
+      const ip = clientIp(req);
+      if (adminLimiter.blocked(ip, now)) return sendJson(res, 429, { error: 'too_many_attempts' });
+      const m = /^Bearer (\S+)$/.exec(req.headers.authorization || '');
+      const given = Buffer.from(m ? auth.hashToken(m[1]) : '');
+      if (!m || given.length !== adminHash.length || !crypto.timingSafeEqual(given, Buffer.from(adminHash))) {
+        adminLimiter.fail(ip, now);
+        return sendJson(res, 401, { error: 'invalid_admin_token' });
+      }
+      adminLimiter.clear(ip);
+      const iso = (ms) => new Date(ms).toISOString();
+
+      if (req.method === 'GET' && pathname === '/api/admin/drivers') {
+        return sendJson(res, 200, { drivers: repo.listDrivers().map((d) => ({ id: d.id, name: d.name, email: d.email, phone: d.phone, vtcCardNumber: d.vtc_card_number, status: d.status, createdAt: iso(d.created_at) })) });
+      }
+      let am = /^\/api\/admin\/drivers\/(\d{1,12})\/status$/.exec(pathname);
+      if (isPost && am) {
+        let body;
+        try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'bad_request' }); }
+        if (!['pending', 'approved', 'suspended'].includes(body.status)) return sendJson(res, 400, { error: 'invalid_status' });
+        if (!repo.getDriver(Number(am[1]))) return sendJson(res, 404, { error: 'not_found' });
+        repo.setDriverStatus(Number(am[1]), body.status);
+        log(`[admin] chauffeur ${am[1]} -> ${body.status}`);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (req.method === 'GET' && pathname === '/api/admin/partners') {
+        return sendJson(res, 200, { partners: repo.listPartners().map((p) => ({ id: p.id, name: p.name, active: !!p.active, createdAt: iso(p.created_at) })) });
+      }
+      if (isPost && pathname === '/api/admin/partners') {
+        let body;
+        try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'bad_request' }); }
+        const name = typeof body.name === 'string' ? body.name.trim() : '';
+        if (name.length < 2 || name.length > 80) return sendJson(res, 400, { error: 'invalid_name' });
+        if (repo.findPartnerByName(name)) return sendJson(res, 409, { error: 'name_taken' });
+        const apiKey = 'hpk_' + crypto.randomBytes(32).toString('base64url');
+        const id = repo.createPartner(name, auth.hashToken(apiKey), now);
+        log(`[admin] donneur d'ordre ${name} créé`);
+        return sendJson(res, 201, { id, name, apiKey }); // la clé n'est affichée qu'une fois
+      }
+      am = /^\/api\/admin\/partners\/(\d{1,12})\/revoke$/.exec(pathname);
+      if (isPost && am) {
+        if (!repo.getPartner(Number(am[1]))) return sendJson(res, 404, { error: 'not_found' });
+        repo.setPartnerActive(Number(am[1]), false);
+        log(`[admin] donneur d'ordre ${am[1]} révoqué`);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (isPost && pathname === '/api/admin/rides/import') {
+        let body;
+        try { body = await readJson(req, 512 * 1024); } catch { return sendJson(res, 400, { error: 'bad_request' }); }
+        const partner = repo.getPartner(Number(body.partnerId));
+        if (!partner || !partner.active) return sendJson(res, 404, { error: 'partner_not_found' });
+        if (typeof body.csv !== 'string') return sendJson(res, 400, { error: 'csv_required' });
+        const rows = parseCsv(body.csv);
+        if (rows.length === 0 || rows.length > 500) return sendJson(res, 400, { error: 'between_1_and_500_rows' });
+        const results = importer.importRides(repo, partner, rows, now);
+        log(`[admin] import CSV ${partner.name} : ${results.filter((r) => r.status === 'created').length} créée(s)`);
+        return sendJson(res, 200, { results });
+      }
+      if (req.method === 'GET' && pathname === '/api/admin/rides') {
+        sweep();
+        const rides = repo.recentRideIds(200).map((id) => {
+          const r = repo.getRide(id);
+          const w = r.winnerId === null ? null : repo.getDriver(r.winnerId);
+          return {
+            id: r.id, pickup: r.pickup, destination: r.destination, departureAt: iso(r.departureAt), status: r.status,
+            clientPriceTtcCents: r.clientPriceTtcCents, offerCents: pricing.startCents(r.clientPriceTtcCents),
+            bids: r.bids.length, winner: w ? w.name : null, paidCents: r.paidCents,
+            marginPercent: r.paidCents === null ? null : pricing.marginPercent(r.clientPriceTtcCents, r.paidCents),
+          };
+        });
+        return sendJson(res, 200, { rides });
+      }
+      return sendJson(res, 404, { error: 'not_found' });
     }
 
     // ----- Démo (jamais actif en production) -----
@@ -247,7 +358,7 @@ function createServer({
       try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'bad_request' }); }
       const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
       const password = typeof body.password === 'string' ? body.password : '';
-      const key = `${req.socket.remoteAddress}|${email}`;
+      const key = `${clientIp(req)}|${email}`;
       if (limiter.blocked(key, now)) return sendJson(res, 429, { error: 'too_many_attempts' });
       const driver = email ? repo.findDriverByEmail(email) : null;
       const ok = auth.verifyPassword(password, driver ? driver.password_hash : auth.DUMMY_HASH) && driver !== null;
@@ -337,11 +448,15 @@ function createServer({
     }
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) return sendFile(res, 'index.html');
     if (demo && req.method === 'GET' && pathname === '/admin') return sendFile(res, 'admin.html');
+    if (adminHash && req.method === 'GET' && pathname === '/gestion') return sendFile(res, 'gestion.html');
+    if (req.method === 'GET' && pathname === '/healthz') {
+      try { db.prepare('SELECT 1').get(); return sendJson(res, 200, { ok: true }); } catch { return sendJson(res, 503, { ok: false }); }
+    }
     sendJson(res, 404, { error: 'not_found' });
   });
   server.sweep = sweep;
   server.repo = repo;
-  server.on('close', () => clearInterval(sweeper));
+  server.on('close', () => { clearInterval(sweeper); if (backupTimer) clearInterval(backupTimer); });
   return server;
 }
 
@@ -357,9 +472,13 @@ if (require.main === module) {
     windowMs: windowSec * 1000,
     maxBidAttempts: Number(process.env.BID_MAX_ATTEMPTS) || undefined,
     secureCookies: process.env.COOKIE_SECURE === '1',
+    adminToken: process.env.ADMIN_TOKEN || null,
+    trustProxy: process.env.TRUST_PROXY === '1',
+    backupDir: process.env.BACKUP_DIR || null,
   }).listen(port, () => {
     console.log(`Hopcab : http://localhost:${port} (fenêtre d'enchères : ${windowSec} s, base : ${dbFile})`);
     if (demo) console.log(`Mode démo : http://localhost:${port}/admin`);
+    if (process.env.ADMIN_TOKEN) console.log(`Back-office : http://localhost:${port}/gestion`);
   });
 }
 

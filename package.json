@@ -8,7 +8,9 @@
     "test": "node --test",
     "driver": "node scripts/driver.js",
     "partner": "node scripts/partner.js",
-    "rides": "node scripts/rides.js"
+    "rides": "node scripts/rides.js",
+    "build": "node -e \"console.log('Aucune étape de build : application sans compilation.')\"",
+    "backup": "node scripts/backup.js"
   },
   "engines": {
     "node": ">=22.13"

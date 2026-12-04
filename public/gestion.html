@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hopcab – Gestion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E9ECF1;color:#0F172A}
+main{max-width:980px;margin:0 auto;padding:24px 20px 48px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:26px}
+h2{margin:0 0 12px;font-size:18px}
+p{margin:0;font-size:14px;color:#475569;line-height:1.5}
+.box{background:#fff;border-radius:16px;padding:20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #E2E8F0;vertical-align:top}
+th{color:#475569;font-weight:500;white-space:nowrap}
+input,textarea,select{font-family:inherit;font-size:15px;border:1px solid #64748B;border-radius:10px;padding:10px 12px;background:#fff;color:#0F172A}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+button{height:40px;padding:0 16px;border:0;border-radius:10px;background:#0F172A;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+button.light{background:#fff;color:#0F172A;border:1px solid #475569}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:#B91C1C;font-size:14px}
+.ok{color:#047857;font-size:14px}
+.key{font-family:ui-monospace,Menlo,Consolas,monospace;background:#F1F5F9;padding:10px 12px;border-radius:10px;word-break:break-all;font-size:13px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#E2E8F0}
+.tag.approved,.tag.assigned{background:#D1FAE5;color:#065F46}
+.tag.pending,.tag.open{background:#FEF3C7;color:#92400E}
+.tag.suspended,.tag.cancelled{background:#FEE2E2;color:#991B1B}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Gestion Hopcab</h1>
+
+  <form class="box" id="loginForm">
+    <h2>Accès</h2>
+    <p>Saisissez le code d'accès du back-office (variable <code>ADMIN_TOKEN</code>). Il n'est pas conservé : il disparaît quand vous fermez la page.</p>
+    <div class="row" style="margin-top:12px">
+      <label for="token" style="font-size:14px">Code d'accès</label>
+      <input id="token" type="password" autocomplete="off" style="flex:1;min-width:220px">
+      <button type="submit">Entrer</button>
+    </div>
+    <div class="err" id="loginError" role="alert" hidden style="margin-top:8px"></div>
+  </form>
+
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:20px">
+    <section class="box">
+      <h2>Chauffeurs</h2>
+      <p>Vérifiez la carte VTC avant de valider un compte.</p>
+      <table><thead><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Carte VTC</th><th>Statut</th><th></th></tr></thead><tbody id="drivers"></tbody></table>
+    </section>
+
+    <section class="box">
+      <h2>Donneurs d'ordre</h2>
+      <form class="row" id="partnerForm">
+        <input id="partnerName" placeholder="Nom du donneur d'ordre" maxlength="80" style="flex:1;min-width:220px" required>
+        <button type="submit">Créer une clé d'API</button>
+      </form>
+      <div id="newKey" hidden style="margin-top:12px">
+        <p class="ok">Clé créée. Copiez-la maintenant et transmettez-la en privé : elle ne sera plus affichée.</p>
+        <div class="key" id="newKeyValue"></div>
+      </div>
+      <table style="margin-top:12px"><thead><tr><th>Nom</th><th>Statut</th><th>Créé le</th><th></th></tr></thead><tbody id="partners"></tbody></table>
+    </section>
+
+    <section class="box">
+      <h2>Importer des courses (CSV)</h2>
+      <p>Colonnes : externalId, pickup, destination, distanceKm, durationMin, passengers, departureAt, clientPriceTtc (séparateur « ; » ou « , »).</p>
+      <div class="row" style="margin:12px 0">
+        <select id="importPartner"></select>
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+      </div>
+      <textarea id="csv" placeholder="Collez ici le contenu du fichier CSV"></textarea>
+      <div class="row" style="margin-top:12px"><button id="importBtn" type="button">Importer</button><span id="importResult"></span></div>
+      <table style="margin-top:12px" hidden id="importTable"><thead><tr><th>Ligne</th><th>Référence</th><th>Résultat</th></tr></thead><tbody id="importRows"></tbody></table>
+    </section>
+
+    <section class="box">
+      <h2>Courses (200 dernières)</h2>
+      <table><thead><tr><th>Départ</th><th>Trajet</th><th>Prix client TTC</th><th>Offre</th><th>Statut</th><th>Enchères</th><th>Attribuée à</th><th>Marge</th></tr></thead><tbody id="rides"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null;
+  var STATUS = { pending: 'En attente', approved: 'Validé', suspended: 'Suspendu', open: 'Ouverte', assigned: 'Attribuée', cancelled: 'Annulée' };
+
+  function eur(c) { return (c / 100).toFixed(2).replace('.', ',') + ' €'; }
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; }
+  function td(parent, content, cls) { var c = el('td'); if (content instanceof Node) c.appendChild(content); else c.textContent = content; if (cls) c.className = cls; parent.appendChild(c); return c; }
+  function tag(status) { return el('span', STATUS[status] || status, 'tag ' + status); }
+  function when(iso) { return new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+
+  function api(method, url, body) {
+    return fetch(url, {
+      method: method,
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: method === 'POST' ? JSON.stringify(body || {}) : undefined
+    }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); });
+  }
+
+  function button(label, light, fn) { var b = el('button', label, light ? 'light' : ''); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+  function loadDrivers() {
+    return api('GET', '/api/admin/drivers').then(function (res) {
+      var body = $('drivers'); body.textContent = '';
+      res.data.drivers.forEach(function (d) {
+        var tr = el('tr');
+        td(tr, d.name); td(tr, d.email); td(tr, d.phone); td(tr, d.vtcCardNumber); td(tr, tag(d.status));
+        var actions = el('div', undefined, 'row');
+        if (d.status !== 'approved') actions.appendChild(button('Valider', false, function () { setStatus(d.id, 'approved'); }));
+        if (d.status !== 'suspended') actions.appendChild(button('Suspendre', true, function () { setStatus(d.id, 'suspended'); }));
+        td(tr, actions);
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  function setStatus(id, status) {
+    api('POST', '/api/admin/drivers/' + id + '/status', { status: status }).then(loadDrivers);
+  }
+
+  function loadPartners() {
+    return api('GET', '/api/admin/partners').then(function (res) {
+      var body = $('partners'); body.textContent = '';
+      var select = $('importPartner'); select.textContent = '';
+      res.data.partners.forEach(function (p) {
+        var tr = el('tr');
+        td(tr, p.name); td(tr, el('span', p.active ? 'Actif' : 'Révoqué', 'tag ' + (p.active ? 'approved' : 'suspended'))); td(tr, when(p.createdAt));
+        td(tr, p.active ? button('Révoquer la clé', true, function () {
+          if (window.confirm('Révoquer la clé de « ' + p.name + ' » ? Ses envois seront refusés.')) api('POST', '/api/admin/partners/' + p.id + '/revoke').then(loadPartners);
+        }) : '');
+        body.appendChild(tr);
+        if (p.active) { var o = el('option', p.name); o.value = p.id; select.appendChild(o); }
+      });
+    });
+  }
+
+  function loadRides() {
+    return api('GET', '/api/admin/rides').then(function (res) {
+      var body = $('rides'); body.textContent = '';
+      res.data.rides.forEach(function (r) {
+        var tr = el('tr');
+        td(tr, when(r.departureAt)); td(tr, r.pickup + ' → ' + r.destination); td(tr, eur(r.clientPriceTtcCents)); td(tr, eur(r.offerCents));
+        td(tr, tag(r.status)); td(tr, String(r.bids));
+        td(tr, r.winner ? r.winner + ' (' + eur(r.paidCents) + ')' : '');
+        td(tr, r.marginPercent === null ? '' : r.marginPercent.toFixed(1).replace('.', ',') + ' %');
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  function refreshAll() { return Promise.all([loadDrivers(), loadPartners(), loadRides()]); }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    token = $('token').value.trim();
+    $('loginError').hidden = true;
+    api('GET', '/api/admin/drivers').then(function (res) {
+      if (res.status === 200) { $('token').value = ''; $('loginForm').hidden = true; $('app').hidden = false; refreshAll(); setInterval(function () { if (!document.hidden) { loadDrivers(); loadRides(); } }, 10000); }
+      else { token = null; $('loginError').textContent = res.status === 429 ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'Code d’accès incorrect.'; $('loginError').hidden = false; }
+    });
+  });
+
+  $('partnerForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    api('POST', '/api/admin/partners', { name: $('partnerName').value }).then(function (res) {
+      if (res.status === 201) {
+        $('newKeyValue').textContent = res.data.apiKey; $('newKey').hidden = false; $('partnerName').value = '';
+        loadPartners();
+      } else { $('newKey').hidden = true; window.alert(res.data.error === 'name_taken' ? 'Ce donneur d’ordre existe déjà.' : 'Création impossible.'); }
+    });
+  });
+
+  $('csvFile').addEventListener('change', function () {
+    var f = $('csvFile').files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { $('csv').value = String(reader.result); };
+    reader.readAsText(f);
+  });
+
+  $('importBtn').addEventListener('click', function () {
+    var partnerId = Number($('importPartner').value);
+    $('importResult').textContent = ''; $('importResult').className = '';
+    if (!partnerId) { $('importResult').textContent = 'Créez d’abord un donneur d’ordre.'; $('importResult').className = 'err'; return; }
+    api('POST', '/api/admin/rides/import', { partnerId: partnerId, csv: $('csv').value }).then(function (res) {
+      if (res.status !== 200) { $('importResult').textContent = 'Import impossible (' + res.data.error + ').'; $('importResult').className = 'err'; return; }
+      var rows = $('importRows'); rows.textContent = '';
+      var created = 0;
+      res.data.results.forEach(function (r, i) {
+        if (r.status === 'created') created += 1;
+        var tr = el('tr'); td(tr, String(i + 2)); td(tr, r.externalId || '-'); td(tr, r.status === 'created' ? 'Créée' : r.status === 'duplicate' ? 'Déjà connue' : 'Invalide (' + r.error + ')');
+        rows.appendChild(tr);
+      });
+      $('importTable').hidden = false;
+      $('importResult').textContent = created + ' course(s) créée(s) sur ' + res.data.results.length + '.';
+      $('importResult').className = 'ok';
+      loadRides();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -27,6 +27,8 @@ function createRepo(db) {
     insertPartner: db.prepare('INSERT INTO partners (name, api_key_hash, active, created_at) VALUES (?, ?, 1, ?)'),
     partnerByKeyHash: db.prepare('SELECT * FROM partners WHERE api_key_hash = ? AND active = 1'),
     partnerByName: db.prepare('SELECT * FROM partners WHERE name = ?'),
+    partnerById: db.prepare('SELECT * FROM partners WHERE id = ?'),
+    recentRideIds: db.prepare('SELECT id FROM rides ORDER BY departure_at DESC, rowid DESC LIMIT ?'),
     listPartners: db.prepare('SELECT * FROM partners ORDER BY id'),
     setPartnerActive: db.prepare('UPDATE partners SET active = ? WHERE id = ?'),
     rideById: db.prepare('SELECT * FROM rides WHERE id = ?'),
@@ -106,6 +108,8 @@ function createRepo(db) {
     // Donneurs d'ordre
     createPartner: (name, keyHash, now) => Number(st.insertPartner.run(name, keyHash, now).lastInsertRowid),
     partnerByKeyHash: (keyHash) => st.partnerByKeyHash.get(keyHash) || null,
+    getPartner: (id) => st.partnerById.get(id) || null,
+    recentRideIds: (limit) => st.recentRideIds.all(limit).map((r) => r.id),
     findPartnerByName: (name) => st.partnerByName.get(name) || null,
     listPartners: () => st.listPartners.all(),
     setPartnerActive: (id, active) => void st.setPartnerActive.run(active ? 1 : 0, id),

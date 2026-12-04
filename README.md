@@ -38,6 +38,14 @@ npm run driver -- suspend karim@example.com
 - Sécurité : mots de passe hachés (scrypt), jetons de session stockés sous forme d'empreinte, cookie `HttpOnly` +
   `SameSite=Strict`, blocage après 5 échecs de connexion (15 min), JSON et origine contrôlés sur chaque requête qui modifie des données.
 
+## Back-office
+
+Avec `ADMIN_TOKEN` défini, la page `/gestion` permet, sans ligne de commande, de valider ou suspendre les chauffeurs,
+créer et révoquer les clés des donneurs d'ordre, importer un fichier CSV et suivre les courses (attribution, marge).
+`/healthz` répond `{"ok":true}` pour la supervision. Sauvegarde manuelle : `npm run backup`.
+
+Mise en ligne sur Hostinger : voir [DEPLOY.md](DEPLOY.md).
+
 ## Courses des donneurs d'ordre
 
 Hopcab reçoit les courses de ses donneurs d'ordre et les affiche aux chauffeurs validés dans une **liste**
@@ -113,7 +121,10 @@ les marges et le gagnant.
 | `BID_MAX_ATTEMPTS` | propositions par chauffeur et par course | `3` |
 | `DEMO` | `1` : mode démo | désactivé |
 | `AUTO_APPROVE` | `1` : valide les comptes automatiquement | désactivé |
-| `COOKIE_SECURE` | `1` : cookie réservé à HTTPS (à activer en ligne) | désactivé |
+| `COOKIE_SECURE` | `1` : cookie réservé à HTTPS et en-tête HSTS (à activer en ligne) | désactivé |
+| `ADMIN_TOKEN` | code d'accès (24 caractères minimum) du back-office `/gestion` | désactivé |
+| `TRUST_PROXY` | `1` : derrière le proxy de l'hébergeur (adresse du visiteur lue dans `X-Forwarded-For`) | désactivé |
+| `BACKUP_DIR` | dossier des sauvegardes automatiques quotidiennes (7 conservées) | désactivé |
 
 ## Structure
 
@@ -122,8 +133,8 @@ les marges et le gagnant.
 - `src/auth.js` : mots de passe, jetons, validation, limite de tentatives
 - `src/db.js` : base SQLite et migrations ; `src/repo.js` : accès aux données
 - `src/importer.js` et `src/csv.js` : import et contrôle des courses des donneurs d'ordre
-- `src/server.js` : API et pages ; `scripts/` : chauffeurs, donneurs d'ordre, import CSV
-- `public/index.html` : écran chauffeur ; `public/admin.html` : coulisses (démo uniquement)
+- `src/server.js` : API et pages ; `src/backup.js` : sauvegardes ; `scripts/` : chauffeurs, donneurs d'ordre, import CSV, sauvegarde
+- `public/index.html` : écran chauffeur ; `public/admin.html` : coulisses (démo uniquement) ; `public/gestion.html` : back-office
 - `tests/` : tests du calcul, de l'attribution, des comptes, de la base et de l'API
 
 ## État de la beta
