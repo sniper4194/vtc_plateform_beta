@@ -13,9 +13,8 @@ appId: com.hopcab.driver
     notVisible: "Hop, votre chauffeur arrive."
     timeout: 10000
 - tapOn: "Compte"
-- scrollUntilVisible:
-    element: "Changer de thème"
-    direction: DOWN
+# Onglet Compte en pages : la tuile « Thème et notifications » ouvre la page du choix de thème.
+- tapOn: "Thème et notifications"
 - tapOn: "Changer de thème"
 - tapOn: "Bleu nuit"
 - waitForAnimationToEnd
@@ -26,9 +25,8 @@ appId: com.hopcab.driver
     timeout: 10000
 - takeScreenshot: site-hopcab
 - tapOn: "Compte"
-- scrollUntilVisible:
-    element: "Changer de thème"
-    direction: DOWN
+# Onglet Compte en pages : la tuile « Thème et notifications » ouvre la page du choix de thème.
+- tapOn: "Thème et notifications"
 - tapOn: "Changer de thème"
 - tapOn: "Signature"
 - waitForAnimationToEnd
@@ -39,9 +37,8 @@ appId: com.hopcab.driver
     timeout: 10000
 - takeScreenshot: site-signature
 - tapOn: "Compte"
-- scrollUntilVisible:
-    element: "Changer de thème"
-    direction: DOWN
+# Onglet Compte en pages : la tuile « Thème et notifications » ouvre la page du choix de thème.
+- tapOn: "Thème et notifications"
 - tapOn: "Changer de thème"
 - tapOn: "Prestige"
 - waitForAnimationToEnd
@@ -52,9 +49,8 @@ appId: com.hopcab.driver
     timeout: 10000
 - takeScreenshot: site-prestige
 - tapOn: "Compte"
-- scrollUntilVisible:
-    element: "Changer de thème"
-    direction: DOWN
+# Onglet Compte en pages : la tuile « Thème et notifications » ouvre la page du choix de thème.
+- tapOn: "Thème et notifications"
 - tapOn: "Changer de thème"
 - tapOn: "Classique"
 - waitForAnimationToEnd

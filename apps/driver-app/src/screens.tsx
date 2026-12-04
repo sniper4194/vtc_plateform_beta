@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { DeadlinesCard, DeadlinesScreen } from "./deadlines";
-import { Avatar, IdentityScreen } from "./identity";
-import { IncidentCard, IncidentScreen } from "./incident";
+import { DeadlinesScreen } from "./deadlines";
+import { IdentityScreen } from "./identity";
+import { IncidentScreen } from "./incident";
 import { CostNote, RescueCard, RescuePicker } from "./rescue";
 import { SwapBoard, SwapControl } from "./swap";
 import { LostItemsCard } from "./lostItems";
 import { ReferralCard } from "./referral";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, SectionList, Switch, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Linking, Pressable, RefreshControl, ScrollView, SectionList, Switch, Text, View } from "react-native";
 import { api, ApiError } from "./api";
 import { countdown, equipHint, rangeColor, VEHICLE_NEED_KEYS, WOMEN_COLOR, womenHint, eurShort, NEED_LABEL, needLabels, flightLabel, fuseFraction, groupByDay, isCancelled, NEXT_ACTION, STATUS_LABEL, stepIndex, STEPS, timeOf } from "./format";
 import { c } from "./theme";
@@ -22,6 +22,7 @@ import { DocumentsCard } from "./documents";
 import { LoopCard } from "./loop";
 import { QueueCard } from "./queue";
 import { DriverHomeMap } from "./DriverHomeMap";
+import { ACCOUNT_TILES, accountBanner, accountRows, type AccountPage } from "./accountMenu";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
 
@@ -130,144 +131,219 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
 export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dark, onToggleTheme, onChooseTheme }: { goRadar: () => void; onQuit: () => void; notify: Notify; openMission: (id: string) => void; openMessages: () => void; dark: boolean; onToggleTheme: () => void; onChooseTheme: () => void }) {
   const me = useFetch<any>("/driver/me", 15000);
   const home = useFetch<any>("/driver/home");
+  const [page, setPage] = useState<AccountPage | null>(null);
   const [showId, setShowId] = useState(false);
   const [showDl, setShowDl] = useState(false);
   const [showInc, setShowInc] = useState(false);
   const deadlines = useFetch<any[]>("/driver/deadlines", 60000);
   const identity = useFetch<any>("/driver/identity", 20000);
-  const active = me.data?.status === "ACTIVE";
+  // Ce qui demande une réponse rapide reste visible sur le sommaire (bandeau et pastilles), même sans ouvrir la page.
+  const rescue = useFetch<any[]>("/driver/rescue/incoming", 5000);
+  const lost = useFetch<any[]>("/driver/lost-items", 30000);
+
+  // Bouton « retour » d'Android : revient au sommaire au lieu de quitter l'application.
+  useEffect(() => {
+    if (!page) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setPage(null); return true; });
+    return () => sub.remove();
+  }, [page]);
+
   if (me.loading) return <ActivityIndicator color={c.onSky} style={{ marginTop: 80 }} />;
   const v = me.data?.vehicles?.[0];
-  return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 22 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { me.reload(); home.reload(); }} tintColor={c.onSky} />}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <View style={{ flex: 1 }}>
-          <Script size={30}>Bonjour {me.data?.firstName},</Script>
-          <Display size={38} shadow={c.red}>mon compte</Display>
-        </View>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-          <Pressable onPress={openMessages} accessibilityLabel={`Messages${home.data?.unreadNotifications ? `, ${home.data.unreadNotifications} non lus` : ""}`}>
-            <Sticker size={56} color={home.data?.unreadNotifications ? c.red : c.cream} rot={8}>
-              <Slab size={22} color={home.data?.unreadNotifications ? c.cream : c.ink} shadow={null}>{home.data?.unreadNotifications ? home.data.unreadNotifications : "✉"}</Slab>
-            </Sticker>
-          </Pressable>
-        </View>
-      </View>
+  const fatigue = home.data?.fatigue;
 
-      <ThemePickerButton onPress={onChooseTheme} />
+  function open(key: AccountPage) {
+    // Identité, échéances et incident ont déjà leur propre écran plein.
+    if (key === "identite") return setShowId(true);
+    if (key === "echeances") return setShowDl(true);
+    if (key === "incident") return setShowInc(true);
+    setPage(key);
+  }
 
-      <PushCard />
-
-      {/* Évaluation des courses : note interne et détail de ses propres courses. */}
-      <EvaluationsCard />
-      <PayoutsCard notify={notify} />
-
-      {/* HopCab Intent : préférences facultatives, mise en avant dans le Radar, sans effet sur le dispatch. */}
-      <IntentCard notify={notify} />
-
-      {/* Équipements : simple déclaration du chauffeur ; seuls les chauffeurs équipés reçoivent les courses qui en ont besoin. */}
-      <Card>
-        <Slab size={15} color={c.ink} shadow={null}>Mes équipements</Slab>
-        <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>Cochez ce que vous avez à bord : vous recevez aussi les courses qui le demandent.</Text>
-        <EquipRow label="Terminal de paiement par carte" hint="Courses payées à bord par le client" value={!!me.data?.cardTerminal} disabled={!me.data}
-          onChange={async (enabled) => {
-            try { await api("/driver/card-terminal", { enabled }); await me.reload(); notify(enabled ? "Terminal déclaré : courses payées à bord ouvertes" : "Terminal retiré", "ok"); }
-            catch (e: any) { notify(e.message, "bad"); }
-          }} />
-        <EquipRow label="Je suis une conductrice (HopCab Women)" hint={womenHint(me.data)} value={!!me.data?.womanDeclared} disabled={!me.data}
-          onChange={async (enabled) => {
-            try { await api("/driver/women", { enabled }); await me.reload(); notify(enabled ? "Déclaration envoyée : la tour de contrôle va la valider" : "Déclaration retirée", "ok"); }
-            catch (e: any) { notify(e.message, "bad"); }
-          }} />
-        {(me.data?.vehicles ?? []).map((v: any) => (
-          <View key={v.id} style={{ marginTop: 6 }}>
-            {(me.data?.vehicles ?? []).length > 1 && <Cond size={12} color={c.muted} style={{ marginTop: 8 }}>{`${v.make} ${v.model} · ${v.plate}`}</Cond>}
-            {VEHICLE_NEED_KEYS.map((need) => [need, NEED_LABEL[need]] as const).map(([need, label]) => {
-              const has = (v.features ?? []).includes(need);
-              return <EquipRow key={need} label={label} hint={equipHint(need, v)} value={has} disabled={!me.data}
-                onChange={async (on) => {
-                  const features = on ? [...(v.features ?? []), need] : (v.features ?? []).filter((x: string) => x !== need);
-                  try { await api(`/driver/vehicles/${v.id}/features`, { features }); await me.reload(); notify(on ? (need === "TPMR" ? "Véhicule TPMR déclaré : la tour de contrôle va le vérifier" : `${label} : déclaré`) : `${label} : retiré`, "ok"); }
-                  catch (e: any) { notify(e.message, "bad"); }
-                }} />;
-            })}
-          </View>
-        ))}
-      </Card>
-
-      {home.data?.fatigue?.maxMinutes > 0 && home.data.fatigue.minutes24h >= home.data.fatigue.maxMinutes * 0.8 && (
-        <Card color={home.data.fatigue.minutes24h >= home.data.fatigue.maxMinutes ? c.red : c.yel}>
-          <Slab size={16} color={home.data.fatigue.minutes24h >= home.data.fatigue.maxMinutes ? c.cream : c.ink} shadow={null}>
-            {home.data.fatigue.minutes24h >= home.data.fatigue.maxMinutes ? "Temps de repos" : "Pensez au repos"}
-          </Slab>
-          <Cond size={12} color={home.data.fatigue.minutes24h >= home.data.fatigue.maxMinutes ? c.cream : c.ink}>
-            {`${Math.floor(home.data.fatigue.minutes24h / 60)} h ${String(home.data.fatigue.minutes24h % 60).padStart(2, "0")} de mission sur 24 h (maximum ${home.data.fatigue.maxMinutes / 60} h). Au-delà, plus aucune mission ne vous est proposée.`}
-          </Cond>
-        </Card>
-      )}
-
-      {home.data?.liveRideId && (
-        <Card color={c.red} onPress={() => openMission(home.data.liveRideId)}>
-          <Slab size={17} color={c.cream} shadow={null}>Mission en cours</Slab>
-          <Cond size={13} color={c.cream}>Toucher pour la reprendre →</Cond>
-        </Card>
-      )}
-
-      {!active && (
-        <Card color={c.red}>
-          <Slab size={16} color={c.cream} shadow={null}>Compte {me.data?.status === "SUSPENDED" ? "suspendu" : "en cours de validation"}</Slab>
-          <Cond size={13} color={c.cream}>Vous pourrez rouler dès la validation de vos documents.</Cond>
-        </Card>
-      )}
-
-      {/* Documents du chauffeur et de la voiture : photo ou fichier (image, PDF), vérifiés par la tour. */}
-      <DocumentsCard notify={notify} />
-
-      <Card color={c.yel}>
-        <Cond size={14}>Gains de la quinzaine · net</Cond>
-        <Display size={58} color={c.ink} shadow={c.red}>{home.data ? eurShort(home.data.fortnightEarningsCents) : "—"}</Display>
-      </Card>
-
-      <Card color={identity.data && (identity.data.missing.length > 0 || identity.data.selfie?.mustVerify) ? c.yel : c.cream} onPress={() => setShowId(true)}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar photo={identity.data?.photo} size={52} />
-        <View style={{ flex: 1 }}>
-        <Slab size={17} color={c.ink} shadow={null}>Mon identité</Slab>
-        <Cond size={12} color={c.muted}>
-          {!identity.data ? "…" : identity.data.selfie?.mustVerify ? "Selfie de prise de service à faire" : identity.data.missing.length > 0 ? `À compléter : ${identity.data.missing.join(", ")}` : "À jour"} →
-        </Cond>
-        </View>
-        </View>
-      </Card>
-      <IncidentCard onOpen={() => setShowInc(true)} />
+  const modals = (
+    <>
       {showInc && <IncidentScreen notify={notify} onClose={() => setShowInc(false)} />}
-      <DeadlinesCard list={deadlines.data} onOpen={() => setShowDl(true)} />
       {showDl && <DeadlinesScreen onClose={() => setShowDl(false)} />}
       {showId && <IdentityScreen notify={notify} onClose={() => setShowId(false)} onChanged={() => { identity.reload(); me.reload(); }} />}
+    </>
+  );
 
-      <LostItemsCard notify={notify} />
-      <RescueCard notify={notify} onAccepted={openMission} />
-      <ReferralCard notify={notify} />
+  if (page) {
+    const tile = ACCOUNT_TILES.find((t) => t.key === page)!;
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderColor: c.line }}>
+          <Pressable onPress={() => setPage(null)} accessibilityRole="button" accessibilityLabel="Retour au compte" hitSlop={10}
+            style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.cream }}>
+            <Text style={{ color: c.ink, fontSize: 15, fontWeight: "700" }}>← Compte</Text>
+          </Pressable>
+          <Text accessibilityRole="header" style={{ flex: 1, color: c.onSky, fontSize: 20, fontWeight: "800" }} numberOfLines={1}>{tile.label}</Text>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+          {page === "documents" && <DocumentsCard notify={notify} />}
+          {page === "equipements" && (
+            <>
+              {v ? <View style={{ alignItems: "flex-start" }}><Chip label={`${v.make} ${v.model} · ${v.plate}`} /></View> : null}
+              <EquipmentCard me={me} notify={notify} />
+            </>
+          )}
+          {page === "gains" && (
+            <>
+              <Card color={c.yel}>
+                <Cond size={14}>Gains de la quinzaine · net</Cond>
+                <Display size={58} color={c.ink} shadow={c.red}>{home.data ? eurShort(home.data.fortnightEarningsCents) : "—"}</Display>
+              </Card>
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <Card color={c.cream} style={{ flex: 1 }} onPress={goRadar}>
+                  <Cond size={12} color={c.muted}>À l'horizon →</Cond>
+                  <Display size={30} color={c.ink} shadow={null}>{home.data ? eurShort(home.data.potentialCents) : "—"}</Display>
+                  <Cond size={12} color={c.muted}>{home.data?.pendingOffers ?? 0} offre(s)</Cond>
+                </Card>
+                <Card color={c.cream} style={{ flex: 1 }}>
+                  <Cond size={12} color={c.muted}>Au programme</Cond>
+                  <Display size={30} color={c.blue} shadow={null}>{home.data?.upcomingRides ?? "—"}</Display>
+                  <Cond size={12} color={c.muted}>mission(s)</Cond>
+                </Card>
+              </View>
+              {fatigue?.maxMinutes > 0 && fatigue.minutes24h >= fatigue.maxMinutes * 0.8 && (
+                <Card color={fatigue.minutes24h >= fatigue.maxMinutes ? c.red : c.yel}>
+                  <Slab size={16} color={fatigue.minutes24h >= fatigue.maxMinutes ? c.cream : c.ink} shadow={null}>
+                    {fatigue.minutes24h >= fatigue.maxMinutes ? "Temps de repos" : "Pensez au repos"}
+                  </Slab>
+                  <Cond size={12} color={fatigue.minutes24h >= fatigue.maxMinutes ? c.cream : c.ink}>
+                    {`${Math.floor(fatigue.minutes24h / 60)} h ${String(fatigue.minutes24h % 60).padStart(2, "0")} de mission sur 24 h (maximum ${fatigue.maxMinutes / 60} h). Au-delà, plus aucune mission ne vous est proposée.`}
+                  </Cond>
+                </Card>
+              )}
+              <PayoutsCard notify={notify} />
+            </>
+          )}
+          {page === "carnet" && <EvaluationsCard />}
+          {page === "preferences" && <IntentCard notify={notify} />}
+          {page === "objets" && (
+            <>
+              <LostItemsCard notify={notify} />
+              {!(lost.data ?? []).some((l) => l.status === "OPEN") && <Card><Cond size={13} color={c.muted}>Aucun objet oublié à traiter. Un voyageur peut en signaler un pendant 7 jours après la course : il apparaîtra ici.</Cond></Card>}
+            </>
+          )}
+          {page === "sauveteurs" && <RescueCard notify={notify} onAccepted={(id) => { setPage(null); openMission(id); }} />}
+          {page === "parrainage" && <ReferralCard notify={notify} />}
+          {page === "reglages" && (
+            <>
+              <Card>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Slab size={15} color={c.ink} shadow={null}>Mode {dark ? "sombre" : "clair"}</Slab>
+                    <Cond size={12} color={c.muted}>Toucher la lune pour changer</Cond>
+                  </View>
+                  <ThemeToggle dark={dark} onToggle={onToggleTheme} />
+                </View>
+              </Card>
+              <ThemePickerButton onPress={onChooseTheme} color={c.blue} />
+              <PushCard />
+            </>
+          )}
+        </ScrollView>
+        {modals}
+      </View>
+    );
+  }
 
-      <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center" }}>
-        <Pressable onPress={goRadar}>
-          <Sticker size={150} color={c.red} rot={-7}>
-            <Cond size={12} color={c.yel}>À l'horizon</Cond>
-            <Display size={32} color={c.cream} shadow={c.dblue}>{home.data ? eurShort(home.data.potentialCents) : "—"}</Display>
-            <Cond size={12} color={c.cream}>{home.data?.pendingOffers ?? 0} offre(s)</Cond>
+  const banner = accountBanner({
+    rescueCalls: (rescue.data ?? []).length, liveRideId: home.data?.liveRideId ?? null, status: me.data?.status ?? null,
+    fatigueMinutes: fatigue?.minutes24h ?? 0, fatigueMax: fatigue?.maxMinutes ?? 0,
+  });
+  const idTodo = !!identity.data && (identity.data.missing.length > 0 || identity.data.selfie?.mustVerify);
+  const dlTodo = (deadlines.data ?? []).filter((d: any) => d.status === "EXPIRED" || d.status === "MISSING" || d.status === "SOON").length;
+  const badge: Partial<Record<AccountPage, string>> = {
+    ...(idTodo ? { identite: "!" } : {}),
+    ...(me.data?.status && me.data.status !== "ACTIVE" ? { documents: "!" } : {}),
+    ...(dlTodo ? { echeances: String(dlTodo) } : {}),
+    ...((lost.data ?? []).some((l) => l.status === "OPEN") ? { objets: String((lost.data ?? []).filter((l) => l.status === "OPEN").length) } : {}),
+    ...((rescue.data ?? []).length ? { sauveteurs: String((rescue.data ?? []).length) } : {}),
+  };
+
+  // Sommaire : tout tient sur un écran (les lignes de tuiles se partagent la hauteur), aucun défilement.
+  return (
+    <View style={{ flex: 1, padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>Bonjour {me.data?.firstName},</Text>
+          <Text accessibilityRole="header" style={{ color: c.onSky, fontSize: 28, fontWeight: "800", letterSpacing: -0.5 }}>Mon compte</Text>
+        </View>
+        <Pressable onPress={openMessages} accessibilityRole="button" accessibilityLabel={`Messages${home.data?.unreadNotifications ? `, ${home.data.unreadNotifications} non lus` : ""}`}>
+          <Sticker size={50} color={home.data?.unreadNotifications ? c.red : c.cream}>
+            <Slab size={20} color={home.data?.unreadNotifications ? c.cream : c.ink} shadow={null}>{home.data?.unreadNotifications ? home.data.unreadNotifications : "✉"}</Slab>
           </Sticker>
         </Pressable>
-        <Sticker size={124} color={c.cream} rot={6}>
-          <Cond size={12}>Au programme</Cond>
-          <Display size={44} color={c.blue} shadow={c.red}>{home.data?.upcomingRides ?? "—"}</Display>
-          <Cond size={11}>mission(s)</Cond>
-        </Sticker>
       </View>
 
-      {v ? <View style={{ alignItems: "center" }}><Chip label={`${v.make} ${v.model} · ${v.plate}`} /></View> : null}
-      <View style={{ alignItems: "center" }}><Btn label="Quitter" onPress={onQuit} /></View>
-    </ScrollView>
+      {banner && (
+        <Pressable accessibilityRole="button" onPress={() => banner.open === "mission" ? openMission(home.data.liveRideId) : open(banner.open)}
+          style={{ backgroundColor: banner.kind === "tired" ? c.yel : banner.kind === "account" ? c.dblue : c.red, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
+          <Text style={{ color: banner.kind === "tired" ? c.ink : "#ffffff", fontSize: 14, fontWeight: "800" }}>{banner.text}</Text>
+        </Pressable>
+      )}
+
+      <View style={{ flex: 1, gap: 10 }}>
+        {accountRows().map((row, i) => (
+          <View key={i} style={{ flex: 1, flexDirection: "row", gap: 10 }}>
+            {row.map((t) => (
+              <Pressable key={t.key} onPress={() => open(t.key)} accessibilityRole="button" accessibilityLabel={`${t.label}${badge[t.key] ? ", à traiter" : ""}`}
+                style={({ pressed }) => ({ flex: 1, backgroundColor: c.cream, borderRadius: 16, borderWidth: 1, borderColor: badge[t.key] ? c.red : c.line,
+                  alignItems: "center", justifyContent: "center", padding: 6, gap: 6, opacity: pressed ? 0.7 : 1 })}>
+                <Text style={{ fontSize: 26, color: c.blue }}>{t.glyph}</Text>
+                <Text style={{ color: c.ink, fontSize: 13, fontWeight: "700", textAlign: "center" }} numberOfLines={2}>{t.label}</Text>
+                {badge[t.key] ? (
+                  <View style={{ position: "absolute", top: 6, right: 6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}>
+                    <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "800" }}>{badge[t.key]}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
+
+      <Pressable onPress={onQuit} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 18 }}>
+        <Text style={{ color: c.muted, fontSize: 14, fontWeight: "700", textDecorationLine: "underline" }}>Se déconnecter</Text>
+      </Pressable>
+      {modals}
+    </View>
+  );
+}
+
+/** Équipements : simple déclaration du chauffeur ; seuls les chauffeurs équipés reçoivent les courses qui en ont besoin. */
+function EquipmentCard({ me, notify }: { me: { data: any; reload: () => Promise<any> | void }; notify: Notify }) {
+  return (
+    <Card>
+      <Slab size={15} color={c.ink} shadow={null}>Mes équipements</Slab>
+      <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>Cochez ce que vous avez à bord : vous recevez aussi les courses qui le demandent.</Text>
+      <EquipRow label="Terminal de paiement par carte" hint="Courses payées à bord par le client" value={!!me.data?.cardTerminal} disabled={!me.data}
+        onChange={async (enabled) => {
+          try { await api("/driver/card-terminal", { enabled }); await me.reload(); notify(enabled ? "Terminal déclaré : courses payées à bord ouvertes" : "Terminal retiré", "ok"); }
+          catch (e: any) { notify(e.message, "bad"); }
+        }} />
+      <EquipRow label="Je suis une conductrice (HopCab Women)" hint={womenHint(me.data)} value={!!me.data?.womanDeclared} disabled={!me.data}
+        onChange={async (enabled) => {
+          try { await api("/driver/women", { enabled }); await me.reload(); notify(enabled ? "Déclaration envoyée : la tour de contrôle va la valider" : "Déclaration retirée", "ok"); }
+          catch (e: any) { notify(e.message, "bad"); }
+        }} />
+      {(me.data?.vehicles ?? []).map((v: any) => (
+        <View key={v.id} style={{ marginTop: 6 }}>
+          {(me.data?.vehicles ?? []).length > 1 && <Cond size={12} color={c.muted} style={{ marginTop: 8 }}>{`${v.make} ${v.model} · ${v.plate}`}</Cond>}
+          {VEHICLE_NEED_KEYS.map((need) => [need, NEED_LABEL[need]] as const).map(([need, label]) => {
+            const has = (v.features ?? []).includes(need);
+            return <EquipRow key={need} label={label} hint={equipHint(need, v)} value={has} disabled={!me.data}
+              onChange={async (on) => {
+                const features = on ? [...(v.features ?? []), need] : (v.features ?? []).filter((x: string) => x !== need);
+                try { await api(`/driver/vehicles/${v.id}/features`, { features }); await me.reload(); notify(on ? (need === "TPMR" ? "Véhicule TPMR déclaré : la tour de contrôle va le vérifier" : `${label} : déclaré`) : `${label} : retiré`, "ok"); }
+                catch (e: any) { notify(e.message, "bad"); }
+              }} />;
+          })}
+        </View>
+      ))}
+    </Card>
   );
 }
 
