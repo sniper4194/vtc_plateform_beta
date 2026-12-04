@@ -120,10 +120,10 @@ test('sauvegarde : copie lisible, rotation, ancienneté', () => {
   const db = openDb(path.join(dir, 'live.db'));
   db.prepare("INSERT INTO drivers (email, password_hash, name, phone, vtc_card_number, status, created_at) VALUES ('a@b.fr', 'h', 'Ali', '0612345678', 'V1', 'approved', 1)").run();
   assert.equal(latestAgeMs(path.join(dir, 'bak')), null);
-  for (let i = 0; i < 4; i++) backupDb(db, path.join(dir, 'bak'), new Date(Date.UTC(2026, 11, 1 + i, 3, 0, 0)), 3);
+  for (let i = 0; i < 4; i++) backupDb(db, path.join(dir, 'bak'), new Date(Date.UTC(2025, 11, 1 + i, 3, 0, 0)), 3);
   const files = backupFiles(path.join(dir, 'bak'));
   assert.equal(files.length, 3);
-  assert.equal(files[0], 'hopcab-20261202-030000.db'); // la plus ancienne a été supprimée
+  assert.equal(files[0], 'hopcab-20251202-030000.db'); // la plus ancienne a été supprimée
   const copy = openDb(path.join(dir, 'bak', files[2]));
   assert.equal(copy.prepare('SELECT name FROM drivers').get().name, 'Ali');
   assert.ok(latestAgeMs(path.join(dir, 'bak')) >= 0);
@@ -135,5 +135,32 @@ test('sauvegarde automatique au démarrage du serveur', async () => {
   const { server } = await start({ backupDir: dir });
   try {
     assert.equal(backupFiles(dir).length, 1);
+  } finally { server.close(); }
+});
+
+test('contact : demande enregistrée, champs contrôlés, piège anti-robot, limite', async () => {
+  const db = openDb(':memory:');
+  const server = createServer({ db, adminToken: 'x'.repeat(30), log() {} });
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (b) => fetch(`${base}/api/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify(b) });
+  const ok = { kind: 'partenaire', name: 'Jeanne', company: 'Agence', email: 'j@agence.fr', message: 'Bonjour, 40 courses par mois.' };
+  try {
+    assert.equal((await post({ ...ok, email: 'pas-un-mail' })).status, 400);
+    assert.equal((await post({ ...ok, kind: 'autre' })).status, 400);
+    assert.equal((await post({ ...ok, website: 'http://spam' })).status, 201);
+    assert.equal(server.repo.recentContacts(10).length, 0);
+    assert.equal((await post(ok)).status, 201);
+    const list = await fetch(`${base}/api/admin/contacts`, { headers: { Authorization: `Bearer ${'x'.repeat(30)}` } });
+    const { contacts } = await list.json();
+    assert.equal(contacts.length, 1);
+    assert.equal(contacts[0].email, 'j@agence.fr');
+    for (let i = 0; i < 4; i++) await post(ok);
+    assert.equal((await post(ok)).status, 429);
+    for (const p of ['/', '/chauffeurs', '/partenaires', '/societes', '/site.css', '/site.js']) {
+      const r = await fetch(base + p);
+      assert.equal(r.status, 200, p);
+    }
+    assert.match((await fetch(`${base}/site.css`)).headers.get('content-type'), /text\/css/);
   } finally { server.close(); }
 });

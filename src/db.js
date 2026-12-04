@@ -79,6 +79,19 @@ const MIGRATIONS = [
     PRIMARY KEY (ride_id, driver_id)
   );
   `,
+  // version 4 : demandes de contact (partenaires, sociétés)
+  `
+  CREATE TABLE contact_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('partenaire','societe')),
+    name TEXT NOT NULL,
+    company TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 function openDb(file = ':memory:') {

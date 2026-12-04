@@ -104,8 +104,10 @@ test("l'API chauffeur n'expose ni le prix client, ni le seuil, ni la marge", asy
     await signup(api, 'Ali');
     const { data } = await api('GET', '/api/rides/ride-demo-1');
     assert.equal(data.offerCents, 3340);
-    const text = JSON.stringify(data).toLowerCase();
-    for (const key of ['clientprice', 'ttc', 'margin', 'ceiling', 'maxcents', '6130', '4235']) assert.ok(!text.includes(key), `fuite : ${key}`);
+    const text = JSON.stringify(Object.keys(data)).toLowerCase();
+    for (const key of ['clientprice', 'ttc', 'margin', 'ceiling', 'maxcents']) assert.ok(!text.includes(key), `fuite : ${key}`);
+    // aucune valeur ne doit valoir le prix client ou le seuil (comparaison exacte : un horodatage peut contenir « 6130 »)
+    assert.ok(!Object.values(data).some((v) => v === 6130 || v === 4235), 'fuite : montant interne');
   } finally { server.close(); }
 });
 

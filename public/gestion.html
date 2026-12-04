@@ -80,6 +80,10 @@ button:disabled{opacity:.5;cursor:default}
     </section>
 
     <section class="box">
+      <h2>Demandes de contact (partenaires et sociétés)</h2>
+      <table><thead><tr><th>Date</th><th>Type</th><th>Nom</th><th>Société</th><th>E-mail</th><th>Téléphone</th><th>Message</th></tr></thead><tbody id="contacts"></tbody></table>
+    </section>
+    <section class="box">
       <h2>Courses (200 dernières)</h2>
       <table><thead><tr><th>Départ</th><th>Trajet</th><th>Prix client TTC</th><th>Offre</th><th>Statut</th><th>Enchères</th><th>Attribuée à</th><th>Marge</th></tr></thead><tbody id="rides"></tbody></table>
     </section>
@@ -157,14 +161,26 @@ button:disabled{opacity:.5;cursor:default}
     });
   }
 
-  function refreshAll() { return Promise.all([loadDrivers(), loadPartners(), loadRides()]); }
+  function loadContacts() {
+    return api('GET', '/api/admin/contacts').then(function (res) {
+      var body = $('contacts'); body.textContent = '';
+      res.data.contacts.forEach(function (c) {
+        var tr = el('tr');
+        td(tr, when(c.createdAt)); td(tr, c.kind === 'partenaire' ? 'Partenaire' : 'Société'); td(tr, c.name); td(tr, c.company);
+        td(tr, c.email); td(tr, c.phone); td(tr, c.message);
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  function refreshAll() { return Promise.all([loadDrivers(), loadPartners(), loadRides(), loadContacts()]); }
 
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
     token = $('token').value.trim();
     $('loginError').hidden = true;
     api('GET', '/api/admin/drivers').then(function (res) {
-      if (res.status === 200) { $('token').value = ''; $('loginForm').hidden = true; $('app').hidden = false; refreshAll(); setInterval(function () { if (!document.hidden) { loadDrivers(); loadRides(); } }, 10000); }
+      if (res.status === 200) { $('token').value = ''; $('loginForm').hidden = true; $('app').hidden = false; refreshAll(); setInterval(function () { if (!document.hidden) { loadDrivers(); loadRides(); loadContacts(); } }, 10000); }
       else { token = null; $('loginError').textContent = res.status === 429 ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'Code d’accès incorrect.'; $('loginError').hidden = false; }
     });
   });

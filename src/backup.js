@@ -26,7 +26,7 @@ function backupDb(db, dir, now = new Date(), keep = 7) {
 function latestAgeMs(dir, now = Date.now()) {
   const files = backupFiles(dir);
   if (!files.length) return null;
-  return now - fs.statSync(path.join(dir, files[files.length - 1])).mtimeMs;
+  return Math.max(0, now - fs.statSync(path.join(dir, files[files.length - 1])).mtimeMs);
 }
 
 module.exports = { backupDb, latestAgeMs, backupFiles };

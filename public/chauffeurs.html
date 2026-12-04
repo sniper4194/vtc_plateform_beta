@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopcab – Chauffeurs VTC</title>
+<meta name="description" content="Acceptez le prix affiché ou proposez le vôtre : des courses VTC réservées pour les chauffeurs professionnels.">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="overlay" id="menu"><nav aria-label="Menu">
+ <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a><a href="/chauffeur">Espace chauffeur</a>
+</nav></div>
+<div class="wrap">
+ <header>
+  <a class="logo" href="/">Hopcab</a>
+  <nav class="nav-links" aria-label="Navigation"><a href="/">Accueil</a><a href="/chauffeurs" aria-current="page">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a></nav>
+  <div class="head-r"><a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+ </header>
+<div class="hero">
+  <div>
+   <div class="kicker">Pour les chauffeurs VTC</div>
+   <h1>Des courses réservées, au prix que vous proposez.</h1>
+   <p class="lead">Hopcab affiche chaque course avec une rémunération claire. Vous l'acceptez, ou vous proposez un montant plus élevé. Vous touchez le prix que vous avez proposé.</p>
+   <div class="cta">
+    <a class="btn btn-primary" href="/chauffeur">Créer mon compte chauffeur</a>
+    <a class="btn btn-outline" href="#fonctionnement">Comment ça marche</a>
+   </div>
+   <div class="small">Réservé aux chauffeurs professionnels. Chaque compte est validé avant l'accès aux courses.</div>
+  </div>
+
+  <div class="phone" aria-hidden="true">
+   <div class="top"><b>Hopcab</b><span><i class="dot"></i>En ligne</span></div>
+   <div class="box">
+    <div class="route"><i class="pin" style="background:#F5B301"></i>Gare de Lyon, Paris 12e</div>
+    <div class="route"><i class="pin" style="background:#fff"></i>Aéroport Roissy-CDG, Terminal 2</div>
+    <div class="chips"><span class="chip">34 km</span><span class="chip">42 min</span><span class="chip">3 passagers</span></div>
+   </div>
+   <div class="box">
+    <div class="lbl">Rémunération proposée</div>
+    <div class="price">33,40 €</div>
+   </div>
+   <div class="fake-in">Votre prix, par ex. 38,50 €</div>
+   <div class="fake-btn">Accepter à 33,40 €</div>
+  </div>
+ </div>
+
+ <section id="fonctionnement">
+  <h2>Comment ça marche</h2>
+  <p class="sub">Trois étapes, sans négociation interminable.</p>
+  <div class="steps">
+   <div class="card reveal"><div class="num">1</div><h3>Vous voyez la course</h3><p>Trajet, horaire, durée, passagers et rémunération proposée. Rien de caché.</p></div>
+   <div class="card reveal"><div class="num">2</div><h3>Vous choisissez</h3><p>Accepter le prix affiché, ou proposer un montant plus élevé pour cette course.</p></div>
+   <div class="card reveal"><div class="num">3</div><h3>Vous êtes fixé</h3><p>Votre proposition est acceptée ou non. Si elle l'est, vous touchez exactement le prix proposé.</p></div>
+  </div>
+ </section>
+
+ <section id="regles">
+  <h2>Des règles simples et équitables</h2>
+  <p class="sub">Le même fonctionnement pour tous les chauffeurs.</p>
+  <div class="rules">
+   <div class="card reveal"><h3>Premier à accepter, premier servi</h3><p>Si plusieurs chauffeurs voient la course, le premier qui accepte le prix affiché la obtient immédiatement.</p></div>
+   <div class="card reveal"><h3>Sinon, le prix le plus bas gagne</h3><p>Si personne n'accepte, une courte fenêtre s'ouvre pour les propositions. La plus basse est retenue ; à égalité, la plus ancienne.</p></div>
+   <div class="card reveal"><h3>Trois propositions par course</h3><p>Chaque chauffeur peut proposer jusqu'à trois montants pour une même course.</p></div>
+   <div class="card reveal"><h3>Une réponse nette</h3><p>Une proposition est acceptée ou refusée, sans contre-offre. Vous restez maître de votre prix.</p></div>
+  </div>
+ </section>
+
+ <section class="final">
+  <h2>Prêt à recevoir des courses ?</h2>
+  <p class="sub">Créez votre compte. Nous le validons, puis vous accédez aux courses disponibles.</p>
+  <a class="btn btn-primary" href="/chauffeur">Créer mon compte chauffeur</a>
+ </section>
+
+
+ <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs</a> · <a href="/partenaires">Partenaires</a> · <a href="/societes">Sociétés</a></span></footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

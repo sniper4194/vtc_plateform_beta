@@ -46,6 +46,7 @@ function createServer({
   const repo = createRepo(db);
   const limiter = new auth.LoginLimiter();
   const adminLimiter = new auth.LoginLimiter({ max: 10 });
+  const contactLimiter = new auth.LoginLimiter({ max: 5 });
 
   // Adresse du visiteur. Avec un proxy de confiance, c'est la dernière entrée de X-Forwarded-For
   // (celle ajoutée par le proxy ; les précédentes peuvent être falsifiées par le visiteur).
@@ -125,11 +126,12 @@ function createServer({
     res.end(data);
   }
 
+  const ASSET_TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
   function sendFile(res, name) {
     fs.readFile(path.join(PUBLIC_DIR, name), (err, data) => {
       if (err) return sendJson(res, 500, { error: 'server_error' });
       res.writeHead(200, {
-        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Type': ASSET_TYPES[path.extname(name)] || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'no-referrer',
@@ -268,6 +270,9 @@ function createServer({
         log(`[admin] import CSV ${partner.name} : ${results.filter((r) => r.status === 'created').length} créée(s)`);
         return sendJson(res, 200, { results });
       }
+      if (req.method === 'GET' && pathname === '/api/admin/contacts') {
+        return sendJson(res, 200, { contacts: repo.recentContacts(200).map((c) => ({ id: c.id, kind: c.kind, name: c.name, company: c.company, email: c.email, phone: c.phone, message: c.message, createdAt: iso(c.created_at) })) });
+      }
       if (req.method === 'GET' && pathname === '/api/admin/rides') {
         sweep();
         const rides = repo.recentRideIds(200).map((id) => {
@@ -332,6 +337,31 @@ function createServer({
       const results = importer.importRides(repo, partner, items, now);
       log(`[partenaire ${partner.name}] import : ${results.filter((r) => r.status === 'created').length} créée(s), ${results.filter((r) => r.status === 'duplicate').length} déjà connue(s), ${results.filter((r) => r.status === 'invalid').length} invalide(s)`);
       return sendJson(res, 200, { results });
+    }
+
+    // ----- Demandes de contact (partenaires, sociétés) -----
+    if (isPost && pathname === '/api/contact') {
+      let body;
+      try { body = await readJson(req, 8192); } catch { return sendJson(res, 400, { error: 'bad_request' }); }
+      const key = clientIp(req);
+      if (contactLimiter.blocked(key, now)) return sendJson(res, 429, { error: 'too_many_attempts' });
+      const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+      if (text(body.website, 100)) return sendJson(res, 201, { ok: true }); // champ piège : on fait semblant
+      const c = {
+        kind: body.kind,
+        name: text(body.name, 80),
+        company: text(body.company, 100),
+        email: text(body.email, 120).toLowerCase(),
+        phone: text(body.phone, 30),
+        message: text(body.message, 1000),
+      };
+      if (!['partenaire', 'societe'].includes(c.kind) || c.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email) || c.message.length < 5) {
+        return sendJson(res, 400, { error: 'invalid' });
+      }
+      contactLimiter.fail(key, now);
+      const id = repo.createContact(c, now);
+      log(`[contact] demande ${id} (${c.kind})`);
+      return sendJson(res, 201, { ok: true });
     }
 
     // ----- Comptes -----
@@ -447,6 +477,8 @@ function createServer({
       return;
     }
     if (req.method === 'GET' && pathname === '/') return sendFile(res, 'accueil.html');
+    const PAGES = { '/chauffeurs': 'chauffeurs.html', '/partenaires': 'partenaires.html', '/societes': 'societes.html', '/site.css': 'site.css', '/site.js': 'site.js' };
+    if (req.method === 'GET' && PAGES[pathname]) return sendFile(res, PAGES[pathname]);
     if (req.method === 'GET' && (pathname === '/chauffeur' || pathname === '/index.html')) return sendFile(res, 'index.html');
     if (demo && req.method === 'GET' && pathname === '/admin') return sendFile(res, 'admin.html');
     if (adminHash && req.method === 'GET' && pathname === '/gestion') return sendFile(res, 'gestion.html');

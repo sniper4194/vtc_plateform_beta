@@ -30,6 +30,8 @@ function createRepo(db) {
     partnerById: db.prepare('SELECT * FROM partners WHERE id = ?'),
     recentRideIds: db.prepare('SELECT id FROM rides ORDER BY departure_at DESC, rowid DESC LIMIT ?'),
     listPartners: db.prepare('SELECT * FROM partners ORDER BY id'),
+    insertContact: db.prepare('INSERT INTO contact_requests (kind, name, company, email, phone, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+    listContacts: db.prepare('SELECT * FROM contact_requests ORDER BY id DESC LIMIT ?'),
     setPartnerActive: db.prepare('UPDATE partners SET active = ? WHERE id = ?'),
     rideById: db.prepare('SELECT * FROM rides WHERE id = ?'),
     bidsByRide: db.prepare('SELECT driver_id, cents, at FROM bids WHERE ride_id = ? ORDER BY at, rowid'),
@@ -112,6 +114,8 @@ function createRepo(db) {
     recentRideIds: (limit) => st.recentRideIds.all(limit).map((r) => r.id),
     findPartnerByName: (name) => st.partnerByName.get(name) || null,
     listPartners: () => st.listPartners.all(),
+    createContact: (c, now) => Number(st.insertContact.run(c.kind, c.name, c.company, c.email, c.phone, c.message, now).lastInsertRowid),
+    recentContacts: (limit) => st.listContacts.all(limit),
     setPartnerActive: (id, active) => void st.setPartnerActive.run(active ? 1 : 0, id),
     getRide: (id) => rowToRide(st.rideById.get(id)),
     saveRide(ride) {

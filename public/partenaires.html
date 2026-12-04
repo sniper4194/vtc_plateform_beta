@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopcab – Partenaires donneurs d'ordre</title>
+<meta name="description" content="Confiez vos courses à Hopcab : import CSV ou API, attribution automatique à des chauffeurs VTC validés.">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="overlay" id="menu"><nav aria-label="Menu">
+ <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a><a href="/chauffeur">Espace chauffeur</a>
+</nav></div>
+<div class="wrap">
+ <header>
+  <a class="logo" href="/">Hopcab</a>
+  <nav class="nav-links" aria-label="Navigation"><a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires" aria-current="page">Partenaires</a><a href="/societes">Sociétés</a></nav>
+  <div class="head-r"><a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+ </header>
+
+ <div class="page-hero">
+  <div class="kicker">Donneurs d'ordre</div>
+  <h1>Confiez-nous vos courses, nous trouvons le chauffeur.</h1>
+  <p class="lead">Vous avez des courses à faire exécuter ? Envoyez-les à Hopcab : elles sont proposées à des chauffeurs VTC professionnels validés, puis attribuées automatiquement.</p>
+  <div class="cta"><a class="btn btn-primary" href="#contact">Devenir partenaire</a><a class="btn btn-outline" href="#integration">Comment envoyer vos courses</a></div>
+ </div>
+
+ <section>
+  <h2>Ce que vous gagnez</h2>
+  <p class="sub">Un seul interlocuteur pour vos courses.</p>
+  <div class="rules">
+   <div class="card reveal"><h3>Prix négocié, respecté</h3><p>Le prix client convenu avec vous est celui de chaque course. Il n'est jamais montré aux chauffeurs.</p></div>
+   <div class="card reveal"><h3>Attribution automatique</h3><p>Dès qu'un chauffeur accepte, la course est attribuée. Sinon, une courte fenêtre de propositions s'ouvre.</p></div>
+   <div class="card reveal"><h3>Pas de doublon</h3><p>Chaque course porte votre référence : un renvoi du même fichier ne crée pas deux fois la course.</p></div>
+   <div class="card reveal"><h3>Annulation possible</h3><p>Vous pouvez annuler une course tant qu'elle n'est pas attribuée.</p></div>
+  </div>
+ </section>
+
+ <section id="integration">
+  <h2>Deux façons d'envoyer vos courses</h2>
+  <p class="sub">Au choix, selon vos outils. Une clé d'accès personnelle vous est remise à l'ouverture de votre compte partenaire.</p>
+  <div class="rules">
+   <div class="card reveal"><h3>Fichier CSV</h3><p>Envoyez-nous votre fichier : date de départ, adresses, nombre de passagers, prix client et votre référence. Il est importé et contrôlé ligne par ligne.</p></div>
+   <div class="card reveal"><h3>API</h3><p>Envoyez chaque course en temps réel, avec votre clé d'accès :</p><pre class="code">POST /api/partner/rides
+Authorization: Bearer &lt;votre clé&gt;</pre></div>
+  </div>
+ </section>
+
+ <section id="contact">
+  <h2>Parlons de vos courses</h2>
+  <p class="sub">Décrivez votre activité et le volume de courses. Nous vous répondons pour ouvrir votre accès.</p>
+  <form class="contact reveal" id="contactForm" data-kind="partenaire" novalidate>
+   <label>Votre nom<input name="name" autocomplete="name" maxlength="80" required></label>
+   <label>Votre société<input name="company" autocomplete="organization" maxlength="100"></label>
+   <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+   <label>Téléphone (facultatif)<input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+   <label class="full">Votre message<textarea name="message" maxlength="1000" required></textarea></label>
+   <label class="hp" aria-hidden="true">Ne pas remplir<input name="website" tabindex="-1" autocomplete="off"></label>
+   <div class="full" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Envoyer ma demande</button><span id="contactMsg" role="status"></span></div>
+  </form>
+ </section>
+ <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs</a> · <a href="/partenaires">Partenaires</a> · <a href="/societes">Sociétés</a></span></footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>
