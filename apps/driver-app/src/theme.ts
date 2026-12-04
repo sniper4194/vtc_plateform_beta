@@ -49,15 +49,18 @@ const styles = {
   },
 } satisfies Record<ThemeStyle, { colors: typeof legacy; light: typeof PALETTES.light; dark: typeof PALETTES.dark }>;
 
+/** Thème par défaut de l'application chauffeur : Bleu nuit (choix de l'utilisateur du 04/12/2026). */
+export const DEFAULT_STYLE: ThemeStyle = "hopcab";
+
 /** Les écrans lisent la palette active à chaque rendu. */
-export const c = { ...styles.classic.light, ...classic };
-export let currentStyle: ThemeStyle = "classic";
+export const c = { ...styles.hopcab.colors, ...styles.hopcab.light };
+export let currentStyle: ThemeStyle = DEFAULT_STYLE;
 
 export const font: Record<"display" | "slab" | "cond" | "script", string | undefined> = {
   display: undefined, slab: undefined, cond: undefined, script: undefined,
 };
 
-export function applyTheme(mode: ThemeMode, style: ThemeStyle = "classic") {
+export function applyTheme(mode: ThemeMode, style: ThemeStyle = DEFAULT_STYLE) {
   currentStyle = style;
   const palette = styles[style];
   Object.assign(c, palette.colors, palette[mode]);

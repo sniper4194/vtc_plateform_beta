@@ -2,7 +2,7 @@ import { z } from "zod";
 import { HttpException, Inject, Injectable } from "@nestjs/common";
 import { Prisma, Ride, RideStatus } from "@prisma/client";
 import { canTransition } from "@vtc/shared";
-import { driverOfferCents } from "./ladder";
+import { checkBid, driverPriceNow, tripPrices, tripPricingConfig, tripRuleApplies } from "./trip-pricing";
 import { ecoBonusCents } from "./eco";
 import { acceptanceMessage } from "./messages";
 import { fmtDateTime, NotificationsService } from "./notifications";
@@ -284,6 +284,49 @@ export class DispatchService {
     await this.confirmToDriver(driverId, rideId, false);
   }
 
+  /**
+   * Proposition de prix sur une course HopCab Trip (règle de l'utilisateur du 04/12/2026, voir trip-pricing.ts) :
+   * mêmes contrôles que « Je prends » ; acceptée automatiquement si HopCab garde la marge minimale, sinon refusée (l'essai compte).
+   * Une proposition acceptée attribue la course dans la même transaction : si l'attribution échoue, l'essai n'est pas compté.
+   */
+  async bid(driverId: string, rideId: string, amountCents: number) {
+    const cfg = tripPricingConfig();
+    const out = await this.prisma.$transaction(async (tx) => {
+      // Verrous dans le même ordre que l'attribution (chauffeur puis course) : deux essais simultanés ne se doublent pas.
+      await tx.$queryRaw`SELECT id FROM "Driver" WHERE id = ${driverId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM "Ride" WHERE id = ${rideId} FOR UPDATE`;
+      const ride = await tx.ride.findUnique({ where: { id: rideId } });
+      if (!ride) throw new HttpException("Course introuvable", 404);
+      if (!tripRuleApplies(ride, cfg)) throw new HttpException("Les propositions de prix ne sont ouvertes que sur les courses HopCab Trip", 409);
+      const driver = await tx.driver.findUnique({ where: { id: driverId }, select: { status: true } });
+      if (driver?.status !== "ACTIVE") throw new HttpException("Compte non actif", 403);
+      const declined = await tx.dispatchOffer.findFirst({ where: { rideId, driverId, status: "DECLINED" }, select: { id: true } });
+      const gaveBack = await tx.rideEvent.findFirst({ where: { rideId, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
+      if (declined || gaveBack) throw new HttpException("Vous avez déjà refusé ou rendu cette course", 409);
+      if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException("Course déjà attribuée", 409);
+      await this.assertQueueTurn(tx, ride, driverId);
+      const used = await tx.rideBid.count({ where: { rideId, driverId } });
+      if (used >= cfg.maxBids) throw new HttpException(`Vous avez déjà fait vos ${cfg.maxBids} propositions. Vous pouvez encore accepter le prix affiché.`, 409);
+      const prices = tripPrices(ride.priceCents, cfg);
+      const check = checkBid(amountCents, prices);
+      if (check.kind === "too_low") throw new HttpException(`Proposez un montant supérieur au prix affiché, ou acceptez-le.`, 422);
+      const accepted = check.kind === "accepted";
+      await tx.rideBid.create({ data: { rideId, driverId, amountCents, accepted } });
+      await this.event(tx, rideId, accepted ? "ride.bid_accepted" : "ride.bid_refused", `driver:${driverId}`, { amountCents, startCents: prices.startCents, capCents: prices.capCents });
+      if (accepted) await this.claim(tx, ride, driverId, `driver:${driverId}`, amountCents);
+      return { accepted, remaining: cfg.maxBids - used - 1 };
+    });
+    if (out.accepted) await this.confirmToDriver(driverId, rideId, false);
+    return out;
+  }
+
+  /** Propositions déjà faites par ce chauffeur, par course (pour afficher les essais restants). */
+  async bidsUsed(driverId: string, rideIds: string[]) {
+    if (!rideIds.length) return new Map<string, number>();
+    const rows = await this.prisma.rideBid.groupBy({ by: ["rideId"], where: { driverId, rideId: { in: rideIds } }, _count: { _all: true } });
+    return new Map(rows.map((r) => [r.rideId, r._count._all]));
+  }
+
   /** File d'attente : tant qu'elle a la main, seul le chauffeur à qui elle propose la course peut la prendre. */
   private async assertQueueTurn(tx: Tx, ride: Ride, driverId: string) {
     if (!(await queueHolds(tx, ride))) return;
@@ -364,7 +407,8 @@ export class DispatchService {
     // Prix accepté = prix proposé AU MOMENT de l'acceptation, calculé ici (jamais fourni par le client).
     const cap = this.capOf(ride);
     // B2C : commission fixe annoncée, donc pas d'échelle (le chauffeur touche toujours le plafond, prix client − commission).
-    const price = priceOverride ?? (ride.channel === "B2C" ? cap : driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), new Date()));
+    // HopCab Trip : prix de départ fixe (60 % du HT), ou la proposition acceptée du chauffeur (priceOverride).
+    const price = priceOverride ?? driverPriceNow(ride, new Date());
     // Prime écologique : véhicule électrique, prélevée sur la commission restante (jamais sur le prix client).
     const eco = ecoBonusCents(vehicle.fuel, ride.priceCents, ride.priceCents - price);
     const res = await tx.ride.updateMany({

@@ -67,10 +67,11 @@ function ride(s: Seed) {
 
 /** Courses du Radar : une immédiate, deux à attribuer. */
 function openRides(now: number) {
-  const base = { range: null, instructions: [], needs: [], payOnBoard: null, ecoBonusCents: 0, priceRising: false, returnTrip: null, secondsLeft: 0, offerId: null, intent: null };
+  // Courses HopCab Trip : prix fixe, le chauffeur peut proposer plus (3 essais) ; en visite, la proposition est refusée (rien n'est envoyé).
+  const base = { range: null, instructions: [], needs: [], payOnBoard: null, ecoBonusCents: 0, priceRising: false, returnTrip: null, secondsLeft: 0, offerId: null, intent: null, bid: { max: 3, remaining: 3 } };
   return [
     { ...base, rideId: "visite-radar-1", key: "visite-radar-1", immediate: true, minutesToPickup: 18, pickupAt: iso(now + 18 * MIN), category: "BERLINE", pickup: P.gdl.address, dropoff: P.cdg.address, distanceKm: 32, durationMin: 45, pickupDistanceKm: 2.4, netCents: 4400, netPerHourCents: 5900, partner: "HopCab Trip", trip: true, flightNumber: null },
-    { ...base, rideId: "visite-radar-2", key: "visite-radar-2", immediate: false, minutesToPickup: 300, pickupAt: iso(now + 5 * H), category: "BERLINE", pickup: P.orly.address, dropoff: P.opera.address, distanceKm: 18, durationMin: 35, pickupDistanceKm: 14, netCents: 4000, netPerHourCents: 6900, partner: "HopCab Trip", trip: true, flightNumber: "TO4567", priceRising: true, intent: { forYou: true, reasons: ["aéroport"] } },
+    { ...base, rideId: "visite-radar-2", key: "visite-radar-2", immediate: false, minutesToPickup: 300, pickupAt: iso(now + 5 * H), category: "BERLINE", pickup: P.orly.address, dropoff: P.opera.address, distanceKm: 18, durationMin: 35, pickupDistanceKm: 14, netCents: 4000, netPerHourCents: 6900, partner: "HopCab Trip", trip: true, flightNumber: "TO4567", intent: { forYou: true, reasons: ["aéroport"] } },
     { ...base, rideId: "visite-radar-3", key: "visite-radar-3", immediate: false, minutesToPickup: 1500, pickupAt: iso(startOfDay(now) + DAY + 9 * H), category: "VAN", pickup: P.defense.address, dropoff: P.cdg.address, distanceKm: 35, durationMin: 50, pickupDistanceKm: 9, netCents: 7200, netPerHourCents: 8600, partner: "HopCab Trip", trip: true, flightNumber: null },
   ];
 }

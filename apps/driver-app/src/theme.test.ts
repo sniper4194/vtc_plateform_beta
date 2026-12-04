@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTheme, c, font, parseTheme, parseThemeStyle } from "./theme";
+import { applyTheme, c, DEFAULT_STYLE, font, parseTheme, parseThemeStyle } from "./theme";
 
 describe("thème clair / sombre", () => {
   it("n'accepte que « dark » comme valeur sombre", () => {
@@ -8,14 +8,21 @@ describe("thème clair / sombre", () => {
     expect(parseTheme(null)).toBe("light");
     expect(parseTheme("bleu")).toBe("light");
   });
+  it("Bleu nuit par défaut (choix de l'utilisateur du 04/12/2026), avant tout choix du chauffeur", () => {
+    expect(DEFAULT_STYLE).toBe("hopcab");
+    expect({ sky: c.sky, cream: c.cream, yel: c.yel }).toEqual({ sky: "#0f172a", cream: "#1e293b", yel: "#f4b301" });
+  });
   it("applyTheme change le fond et le texte, mais pas les couleurs de marque", () => {
+    applyTheme("light", "classic");
     const { yel, red, cream, ink } = c;
-    applyTheme("dark");
+    applyTheme("dark", "classic");
     expect(c.sky).toBe("#0b1d33");
     expect(c.onSky).toBe("#f4f3ef");
     expect({ yel: c.yel, red: c.red, cream: c.cream, ink: c.ink }).toEqual({ yel, red, cream, ink });
-    applyTheme("light");
+    applyTheme("light", "classic");
     expect(c.sky).toBe("#f4f3ef");
+    applyTheme("light");
+    expect(c.sky).toBe("#0f172a");
   });
 });
 
@@ -29,6 +36,7 @@ describe("styles d'affichage", () => {
   });
 
   it("restitue la palette et les polices d'origine après un passage au thème Classique", () => {
+    applyTheme("light", "classic");
     const original = { ...c };
     try {
       applyTheme("light", "classic");

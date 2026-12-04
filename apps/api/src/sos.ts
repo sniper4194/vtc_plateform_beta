@@ -2,6 +2,7 @@ import { driverOfferCents, ladderFromEnv } from "./ladder";
 import { effectivePickup } from "./metrics";
 import { immediateWindowMin } from "./queue-rules";
 import { shieldConfig } from "./shield";
+import { tripRuleApplies } from "./trip-pricing";
 
 /**
  * Verrou du bouton SOS (choix de l'utilisateur, nov. 2026) : commander un taxi ou un chauffeur d'une autre plateforme n'est
@@ -23,6 +24,8 @@ export interface SosFacts {
   channel: "B2C" | "B2B";
   pickupAt: Date; flightDelayMin: number;
   driverCapCents: number; driverNetCents: number;
+  /** HopCab Trip : prix chauffeur fixe (pas d'échelle), le chauffeur peut proposer plus. */
+  trip?: boolean | null;
   driverId: string | null;
   /** Événements de la course (les alertes et l'épuisement ne se produisent qu'une fois par course). */
   events: { type: string; payload?: any }[];
@@ -47,8 +50,9 @@ export function sosSteps(f: SosFacts, now = new Date()): { steps: Step[]; unlock
       : { key: "SMS", label: "SMS de secours", done: true, detail: "désactivé par réglage" });
     const cap = f.driverCapCents > 0 ? f.driverCapCents : f.driverNetCents;
     const ladder = ladderFromEnv();
-    steps.push(f.channel === "B2C" || !ladder.enabled
-      ? { key: "PRICE_MAX", label: "Prix chauffeur au plafond", done: true, detail: f.channel === "B2C" ? "B2C : prix fixe, pas d'échelle" : "échelle désactivée" }
+    const tripFixed = tripRuleApplies(f);
+    steps.push(f.channel === "B2C" || !ladder.enabled || tripFixed
+      ? { key: "PRICE_MAX", label: "Prix chauffeur au plafond", done: true, detail: tripFixed ? "HopCab Trip : prix fixe, le chauffeur peut proposer plus" : f.channel === "B2C" ? "B2C : prix fixe, pas d'échelle" : "échelle désactivée" }
       : { key: "PRICE_MAX", label: "Prix proposé au chauffeur arrivé à son plafond", done: driverOfferCents(cap, pickup, now, ladder) >= cap, detail: `plafond atteint ${ladder.rampToMin} min avant` });
     steps.push({ key: "CALLS", label: "Chauffeurs HopCab appelés par le dispatcheur", done: calls > 0, detail: calls > 0 ? `${calls} appel(s) déclaré(s)` : undefined, declarable: true });
   } else if (f.status === "ASSIGNED") {

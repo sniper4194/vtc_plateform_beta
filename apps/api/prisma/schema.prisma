@@ -226,6 +226,7 @@ model Driver {
   vehicles           Vehicle[]
   rides              Ride[]
   offers             DispatchOffer[]
+  bids               RideBid[]
   payouts            Payout[]
   createdAt          DateTime           @default(now())
   supportTickets     SupportTicket[]
@@ -430,6 +431,8 @@ model Ride {
   events                   RideEvent[]
   trackingDeliveries       TrackingDelivery[]
   offers                   DispatchOffer[]
+  /// Règle de prix HopCab Trip : propositions de prix des chauffeurs (3 au plus par chauffeur et par course)
+  bids                     RideBid[]
   rescues                  RescueRequest[]
   ratings                  Rating[]
   createdAt                DateTime           @default(now())
@@ -490,6 +493,21 @@ model DispatchOffer {
 
   @@unique([rideId, driverId])
   @@index([status, expiresAt])
+}
+
+/// Proposition de prix d'un chauffeur sur une course HopCab Trip (décision de l'utilisateur du 04/12/2026).
+/// Acceptée automatiquement si HopCab garde au moins TRIP_MIN_MARGIN_PERCENT du prix HT ; refusée sinon (l'essai compte).
+model RideBid {
+  id          String   @id @default(uuid())
+  rideId      String
+  ride        Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  driverId    String
+  driver      Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  amountCents Int
+  accepted    Boolean
+  createdAt   DateTime @default(now())
+
+  @@index([rideId, driverId])
 }
 
 model Rating {

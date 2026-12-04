@@ -14,6 +14,7 @@ import { c } from "./theme";
 import { Btn, Card, Chip, Cond, Display, Fuse, HoldButton, Script, Slab, Sticker, ThemePickerButton, ThemeToggle } from "./ui";
 import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoardPayment";
 import { useFetch } from "./useFetch";
+import { BidBox } from "./BidBox";
 import { getPushState, onPushState, pushStateText, registerPushToken, type PushState } from "./driverNotifications";
 import { IntentCard, TargetBar } from "./intent";
 import { EvaluationsCard } from "./evaluations";
@@ -516,9 +517,11 @@ export function Radar({ notify }: { notify: Notify }) {
               </View>
               {o.priceRising ? <Cond size={12} color={c.muted} style={{ marginBottom: 8 }}>Le prix augmente à l'approche de la mission. Il est fixé au moment où vous acceptez.</Cond> : null}
               {hasOffer && left > 0 ? <Fuse fraction={fuseFraction(left, total)} label={`Proposée à vous · sursis ${countdown(left)}`} /> : null}
+              {/* HopCab Trip : le chauffeur accepte le prix affiché ou propose plus (3 essais, marge vérifiée par le serveur). */}
+              {o.bid ? <BidBox rideId={o.rideId} startCents={o.netCents - (o.ecoBonusCents ?? 0)} bid={o.bid} notify={notify} onDone={() => open.reload()} /> : null}
               <View style={{ flexDirection: "row", gap: 10, marginTop: 12, alignItems: "flex-start" }}>
                 {hasOffer ? <View style={{ flex: 1 }}><Btn label="Passer" onPress={() => pass(o)} /></View> : null}
-                <View style={{ flex: 2 }}><HoldButton label="Je prends" hint="Maintenir pour valider" onComplete={() => take(o)} /></View>
+                <View style={{ flex: 2 }}><HoldButton label={o.bid ? `Accepter à ${eurShort(o.netCents)}` : "Je prends"} hint="Maintenir pour valider" onComplete={() => take(o)} /></View>
               </View>
             </Row>
           );

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Inject, Post, Req, UseGuards } from "@nestjs/com
 import { z } from "zod";
 import { DISPATCH, DispatchService } from "./dispatch.service";
 import { parse } from "./http";
-import { driverOfferCents } from "./ladder";
+import { driverPriceNow } from "./trip-pricing";
 import { buildChain, chainTotals, loopConfig, type LoopRide } from "./loop";
 import { effectivePickup } from "./metrics";
 import { PrismaService } from "./prisma";
@@ -50,9 +50,8 @@ export class DriverLoopController {
     const open = await this.dispatch.openRidesFor(req.driverId, now);
     const byId = new Map(open.map((r) => [r.id, r]));
     const candidates: LoopRide[] = open.map((r) => {
-      const cap = r.driverCapCents > 0 ? r.driverCapCents : r.driverNetCents;
-      // Même prix que dans le Radar : B2C fixe, B2B selon l'échelle à l'instant présent.
-      const net = r.channel === "B2C" ? cap : driverOfferCents(cap, effectivePickup(r.pickupAt, r.flightDelayMin), now);
+      // Même prix que dans le Radar : Trip prix de départ fixe, B2C fixe, B2B selon l'échelle à l'instant présent.
+      const net = driverPriceNow(r, now);
       return { id: r.id, startAt: effectivePickup(r.pickupAt, r.flightDelayMin).getTime(), durationMin: r.durationMin, pickupLat: r.pickupLat, pickupLng: r.pickupLng, dropoffLat: r.dropoffLat, dropoffLng: r.dropoffLng, distanceKm: r.distanceKm, netCents: net };
     });
     const legs = buildChain(anchor, candidates, { until, fromPosition: !anchor.afterRef }, cfg);

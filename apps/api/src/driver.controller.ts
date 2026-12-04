@@ -4,7 +4,7 @@ import { DispatchService, DriverAction, OnBoardPaymentSchema } from "./dispatch.
 import { parse } from "./http";
 import { PrismaService } from "./prisma";
 import { driverRideView } from "./views";
-import { driverOfferCents } from "./ladder";
+import { driverPriceNow, tripPricingConfig, tripRuleApplies } from "./trip-pricing";
 import { ecoBonusCents } from "./eco";
 import { lastDayMinutes, planningConfig, returnMatch } from "./planning";
 import { effectivePickup } from "./metrics";
@@ -253,11 +253,9 @@ export class DriverController {
   }
 
   /** Prix actuellement proposé pour une mission non attribuée (échelle de prix : il monte à l'approche de la prise en charge). */
-  private currentPrice(ride: { driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number; channel?: string }, now: Date) {
-    const cap = ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents;
-    // B2C : commission fixe, pas d'échelle (même règle que l'attribution).
-    if (ride.channel === "B2C") return cap;
-    return driverOfferCents(cap, effectivePickup(ride.pickupAt, ride.flightDelayMin), now);
+  private currentPrice(ride: { trip?: boolean | null; priceCents: number; driverCapCents: number; driverNetCents: number; pickupAt: Date; flightDelayMin: number; channel?: string }, now: Date) {
+    // Même règle que l'attribution : HopCab Trip = prix de départ fixe, B2C = plafond, sinon échelle de prix.
+    return driverPriceNow(ride, now);
   }
 
   /** Courses à prendre : le passager n'est PAS divulgué avant l'acceptation. */
@@ -276,11 +274,13 @@ export class DriverController {
     // Missions de retour : offres qui partent près de la fin d'une mission déjà prévue, peu après.
     const mine = await this.prisma.ride.findMany({ where: { driverId: req.driverId, status: { in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS"] } } });
     const planned = this.dispatch.planned(mine);
+    const used = await this.dispatch.bidsUsed(req.driverId, offers.map((o) => o.rideId));
     const list = offers.map((o) => ({
       offerId: o.id,
       expiresAt: o.expiresAt,
       secondsLeft: Math.max(0, Math.round((o.expiresAt.getTime() - now.getTime()) / 1000)),
       ...this.rideCard(o.ride, me, planned, now),
+      bid: this.bidInfo(o.ride, used),
     }));
     return [...list.filter((o) => o.returnTrip), ...list.filter((o) => !o.returnTrip)];
   }
@@ -305,7 +305,8 @@ export class DriverController {
       // Prix du moment : il peut monter d'ici l'acceptation, jamais baisser. Le prix accepté est celui de l'instant de l'acceptation.
       netCents: price + eco,
       ecoBonusCents: eco,
-      priceRising: price < (ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents),
+      // HopCab Trip : prix fixe, le chauffeur peut proposer plus (bid) ; jamais le plafond ni le prix client.
+      priceRising: !tripRuleApplies(ride) && price < (ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents),
       netPerHourCents: Math.round((price + eco) / Math.max(ride.durationMin / 60, 0.25)),
       flightNumber: ride.booking.flightNumber,
       needs: ride.needs,
@@ -327,6 +328,7 @@ export class DriverController {
     const planned = this.dispatch.planned(mine);
     const win = immediateWindowMin();
     const rides = await this.dispatch.openRidesFor(req.driverId, now);
+    const used = await this.dispatch.bidsUsed(req.driverId, rides.map((r) => r.id));
     // HopCab Intent : mise en avant seulement (ni filtre ni ordre imposé par le dispatch).
     const intent = await this.prisma.driverIntent.findUnique({ where: { driverId: req.driverId } });
     // HopCab Shield : accusé de réception, les offres qui lui sont adressées viennent de s'afficher.
@@ -342,9 +344,28 @@ export class DriverController {
           minutesToPickup, immediate: win > 0 && minutesToPickup <= win,
           intent: intentMatch(intent, r),
           ...this.rideCard(r, me, planned, now),
+          bid: this.bidInfo(r, used),
         };
       }),
     };
+  }
+
+  /** HopCab Trip : le chauffeur peut proposer un prix plus élevé (essais restants) ; null = pas de proposition possible. */
+  private bidInfo(ride: { id: string; trip?: boolean | null }, used: Map<string, number>) {
+    const cfg = tripPricingConfig();
+    if (!tripRuleApplies(ride, cfg) || cfg.maxBids <= 0) return null;
+    return { max: cfg.maxBids, remaining: Math.max(0, cfg.maxBids - (used.get(ride.id) ?? 0)) };
+  }
+
+  /** Proposition de prix (HopCab Trip) : acceptée automatiquement si HopCab garde sa marge minimale, sinon refusée. */
+  @Post("open-rides/:id/bid")
+  @UseGuards(DriverGuard)
+  async bid(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
+    const { amountCents } = parse(z.object({ amountCents: z.number().int().positive().max(1_000_000) }).strict(), body);
+    const r = await this.dispatch.bid(req.driverId, id, amountCents);
+    return r.accepted
+      ? { status: "ASSIGNED", accepted: true, remaining: r.remaining }
+      : { accepted: false, remaining: r.remaining, message: r.remaining > 0 ? `Proposition trop élevée. Il vous reste ${r.remaining} proposition${r.remaining > 1 ? "s" : ""}.` : "Proposition trop élevée. Vous pouvez encore accepter le prix affiché." };
   }
 
   @Post("open-rides/:id/take")

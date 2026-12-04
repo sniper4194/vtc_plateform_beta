@@ -14,7 +14,7 @@ import { SpotPrompt } from "./src/identity";
 import { MissionScreen } from "./src/mission";
 import { Earnings } from "./src/earnings";
 import { Agenda, Cap, Messages, Radar, Compte } from "./src/screens";
-import { applyTheme, BRAND, c, type ThemeMode, type ThemeStyle } from "./src/theme";
+import { applyTheme, BRAND, c, DEFAULT_STYLE, type ThemeMode, type ThemeStyle } from "./src/theme";
 import { loadThemeMode, loadThemeStyle, saveThemeMode, saveThemeStyle } from "./src/themeStore";
 import { ThemeChoice } from "./src/ThemeChoice";
 import { OpeningSplash } from "./src/OpeningSplash";
@@ -264,8 +264,9 @@ function VisitBanner() {
 
 function Root({ onReady }: { onReady: () => void }) {
   const [mode, setMode] = useState<ThemeMode>("light");
-  // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature, Prestige ou Bleu nuit (charte du site) en option.
-  const [style, setStyle] = useState<ThemeStyle>("classic");
+  // Style d'affichage choisi par le chauffeur : Bleu nuit par défaut (choix de l'utilisateur du 04/12/2026, maquettes de la
+  // règle de prix), Classique, Signature ou Prestige en option. Un choix déjà mémorisé sur le téléphone est gardé.
+  const [style, setStyle] = useState<ThemeStyle>(DEFAULT_STYLE);
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [ready, setReady] = useState(false);
   // Mode Visite (APK à part, données fictives) : on entre directement, sans écran de connexion, et on y reste.
@@ -285,7 +286,7 @@ function Root({ onReady }: { onReady: () => void }) {
 
   useEffect(() => {
     Promise.all([loadThemeMode(), loadThemeStyle(), loadApiUrl().then(() => loadToken())]).then(async ([m, st, saved]) => {
-      const chosen = st ?? "classic";
+      const chosen = st ?? DEFAULT_STYLE;
       applyTheme(m, chosen);
       setMode(m);
       setStyle(chosen);
