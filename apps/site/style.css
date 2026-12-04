@@ -52,12 +52,14 @@ nav a.cta{background:var(--red);color:var(--cream)}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--ink)}
 .btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
 .btn.primary{background:var(--yel)}
-.btn.ghost,.btn.outline{background:var(--cream)}
+.btn.ghost,.btn.outline{background:transparent;box-shadow:none}
+.btn.ghost:hover,.btn.outline:hover{box-shadow:3px 3px 0 var(--ink)}
+section.navy .btn.outline{color:var(--cream);border-color:var(--cream)}
 .btn.dark{background:var(--navy);color:var(--cream)}
 .btns{display:flex;gap:16px;flex-wrap:wrap;margin-top:34px}
 
 /* Sections */
-section{padding:84px 0;position:relative}
+section{padding:104px 0;position:relative}
 section.dark{padding-top:56px;overflow:hidden}
 section.soft{background:var(--sky2);border-block:3px solid var(--ink)}
 section.navy{background:var(--navy);color:var(--cream);border-block:3px solid var(--ink)}
@@ -192,3 +194,15 @@ details.dev pre{margin-top:20px}
 .tc{text-align:center}
 .mt12{margin-top:12px}.mt20{margin-top:20px}.mt28{margin-top:28px}.mt34{margin-top:34px}
 .stage.tall{min-height:560px}
+
+/* Nos véhicules : silhouettes aux couleurs du thème */
+.veh{text-decoration:none;color:inherit;display:block}
+a.veh:hover{transform:translate(-2px,-2px)}
+.veh-pic{display:block;background:var(--sky2);border:3px solid var(--ink);border-radius:14px;padding:14px 10px 8px;margin-bottom:16px}
+.veh-pic svg{display:block;width:100%;height:auto}
+.veh-pic .b{fill:var(--yel);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+.veh-pic .w{fill:var(--cream);stroke:var(--ink);stroke-width:2}
+.veh-pic .t{fill:var(--ink)}.veh-pic .h{fill:var(--cream)}
+.veh p+p{margin-top:8px}
+@media (max-width:640px){section{padding:72px 0}.live-badge{font-size:11px;padding:6px 10px;bottom:3%}}
+section.tight{padding-top:8px}
