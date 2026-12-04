@@ -1,15 +1,17 @@
 // Écran d'ouverture « La course », identique à celui du site hopcab.fr (apps/site/splash.js) :
-// une pastille parcourt une route, devient le logo, les lettres apparaissent, puis un cercle s'ouvre sur l'application.
+// un avion jaune suit une route, se pose sur le logo, les lettres apparaissent, puis un cercle s'ouvre sur l'application.
 // Rien n'est enregistré ; un toucher le passe ; « Réduire les animations » du téléphone le supprime.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
-import { exitStart, letters, revealRadius, roadPoints, SPLASH_COLORS as C, SPLASH_TIMING as T, STAGE, SYMBOL, SYMBOL_CENTER, WORD } from "./openingSplash";
+import { exitStart, letters, PLANE, revealRadius, roadPoints, SPLASH_COLORS as C, SPLASH_TIMING as T, STAGE, SYMBOL, SYMBOL_CENTER, WORD } from "./openingSplash";
 
 const symbolImg = require("../assets/splash-symbole.png");
 const wordImg = require("../assets/splash-mot.png");
+const planeImg = require("../assets/splash-avion.png"); // rendu du dessin vectoriel assets/splash-avion.svg
 const native = Platform.OS !== "web";
 const easeIn = Easing.bezier(0.22, 1, 0.36, 1);
+const easeFly = Easing.bezier(0.45, 0, 0.25, 1);
 const easeMorph = Easing.bezier(0.65, 0, 0.35, 1);
 const easeExit = Easing.bezier(0.86, 0, 0.07, 1);
 const HOLE = 10; // rayon du trou au début de l'ouverture
@@ -58,14 +60,13 @@ export function OpeningSplash({ readyAt, onDone }: Props) {
     clock.interpolate({ inputRange: [a, b], outputRange: [from, to] as any, extrapolate: "clamp", easing });
 
   // Pastille : progression le long de la route, puis transformation en logo.
-  const p = clock.interpolate({ inputRange: [T.driveStart, T.driveEnd], outputRange: [0, 1], extrapolate: "clamp", easing: easeIn });
+  const p = clock.interpolate({ inputRange: [T.driveStart, T.driveEnd], outputRange: [0, 1], extrapolate: "clamp", easing: easeFly });
   const steps = pts.map((_, i) => i / n);
-  const pillX = p.interpolate({ inputRange: steps, outputRange: pts.map((q) => q.x - 20) });
-  const pillY = p.interpolate({ inputRange: steps, outputRange: pts.map((q) => q.y - 8) });
+  const pillX = p.interpolate({ inputRange: steps, outputRange: pts.map((q) => q.x - PLANE.width / 2) });
+  const pillY = p.interpolate({ inputRange: steps, outputRange: pts.map((q) => q.y - PLANE.height / 2) });
   const pillRot = p.interpolate({ inputRange: steps, outputRange: pts.map((q) => `${q.angle}deg`) });
   const pillOpacity = clock.interpolate({ inputRange: [T.driveStart - 1, T.driveStart, T.morphStart, T.morphEnd], outputRange: [0, 1, 1, 0], extrapolate: "clamp" });
-  const pillScaleX = range(T.morphStart, T.morphEnd, 1, 1.8, easeMorph);
-  const pillScaleY = range(T.morphStart, T.morphEnd, 1, 5, easeMorph);
+  const pillScale = range(T.morphStart, T.morphEnd, 1, 0.35, easeMorph);
   const symbolOpacity = range(T.morphStart, T.morphEnd, 0, 1, easeMorph);
   const symbolScale = range(T.morphStart, T.morphEnd, 0.5, 1, easeMorph);
   const roadOpacity = range(T.morphStart, T.morphEnd, 1, 0, easeMorph);
@@ -107,9 +108,8 @@ export function OpeningSplash({ readyAt, onDone }: Props) {
               <Animated.View key={s.key} style={{ position: "absolute", left: s.left, top: s.top, width: s.width, height: 2, borderRadius: 1, backgroundColor: C.road, opacity: s.opacity, transform: [{ rotate: s.rot }] }} />
             ))}
           </Animated.View>
-          <Animated.View style={{ position: "absolute", left: 0, top: 0, width: 40, height: 16, borderRadius: 8, backgroundColor: C.primary, opacity: pillOpacity,
-            shadowColor: C.primary, shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6,
-            transform: [{ translateX: pillX }, { translateY: pillY }, { rotate: pillRot }, { scaleX: pillScaleX }, { scaleY: pillScaleY }] }} />
+          <Animated.Image source={planeImg} resizeMode="contain" style={{ position: "absolute", left: 0, top: 0, width: PLANE.width, height: PLANE.height, opacity: pillOpacity,
+            transform: [{ translateX: pillX }, { translateY: pillY }, { rotate: pillRot }, { scale: pillScale }] }} />
           <Animated.Image source={symbolImg} resizeMode="contain" style={{ position: "absolute", left: SYMBOL.left, top: SYMBOL.top, width: SYMBOL.width, height: SYMBOL.height, opacity: symbolOpacity, transform: [{ scale: symbolScale }] }} />
           <View style={{ position: "absolute", left: WORD.left, top: WORD.top, height: WORD.height, flexDirection: "row" }}>
             {letters().map((l, i) => {

@@ -17,9 +17,9 @@ describe("écran d'ouverture", () => {
     expect(l.reduce((s, x) => s + x.width, 0)).toBeCloseTo(148);
     for (let i = 1; i < l.length; i++) expect(l[i].x).toBeCloseTo(l[i - 1].x + l[i - 1].width);
   });
-  it("respecte 1,2 s minimum et 3,5 s maximum, sortie comprise", () => {
+  it("respecte le minimum et 6 s au plus, sortie comprise", () => {
     expect(exitStart(0)).toBe(SPLASH_TIMING.nominal);
-    expect(exitStart(2000)).toBe(2000);
+    expect(exitStart(4500)).toBe(4500);
     expect(exitStart(10_000) + SPLASH_TIMING.out).toBe(SPLASH_TIMING.max);
     expect(exitStart(null) + SPLASH_TIMING.out).toBe(SPLASH_TIMING.max);
     expect(exitStart(0)).toBeGreaterThanOrEqual(SPLASH_TIMING.min);

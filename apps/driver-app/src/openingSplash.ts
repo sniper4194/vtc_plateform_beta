@@ -1,17 +1,21 @@
 // Écran d'ouverture « La course » : calculs sans affichage, partagés avec le site (apps/site/splash.js, style.css).
-// Mêmes couleurs que le site (choix de l'utilisateur), mêmes temps que le document v1.0.
+// Mêmes couleurs que le site (choix de l'utilisateur), mêmes temps que le site (rythme ralenti, avion jaune).
 
 export const SPLASH_COLORS = { bg: "#0f172a", primary: "#f4b301", ink: "#f8fafc", muted: "#cbd5e1", road: "#475569" } as const;
 
-// Temps en millisecondes depuis l'ouverture.
+// Temps en millisecondes depuis l'ouverture. Rythme ralenti à la demande de l'utilisateur (04/12/2026 : « trop rapide »),
+// identique au site (apps/site/style.css, splash.js).
 export const SPLASH_TIMING = {
-  roadStart: 150, roadEnd: 550,
-  driveStart: 250, driveEnd: 950,
-  morphStart: 950, morphEnd: 1250,
-  lettersStart: 1000, stagger: 60, letterDuration: 380,
-  breathStart: 1500, breathEnd: 1800,
-  nominal: 1800, min: 1200, max: 3500, out: 600,
+  roadStart: 200, roadEnd: 1000,
+  driveStart: 400, driveEnd: 2200,
+  morphStart: 2200, morphEnd: 2700,
+  lettersStart: 2400, stagger: 100, letterDuration: 500,
+  breathStart: 3300, breathEnd: 3800,
+  nominal: 3800, min: 1200, max: 6000, out: 800,
 } as const;
+
+// Avion jaune (assets/splash-avion.svg, rendu en PNG) : taille affichée.
+export const PLANE = { width: 56, height: 28 } as const;
 
 // Scène de 300 × 230 : route de (-10, 200) au centre du logo (150, 60).
 export const STAGE = { width: 300, height: 230 } as const;

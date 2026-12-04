@@ -1,5 +1,5 @@
 /* Écran d'ouverture HopCab : seulement sur l'accueil, une fois par session de navigation,
-   jamais pour qui a demandé de réduire les animations. Durée : 1,2 s minimum, 3,5 s maximum. */
+   jamais pour qui a demandé de réduire les animations. Durée : environ 4,6 s, 6 s au plus. */
 (function () {
   var root = document.documentElement;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -9,10 +9,10 @@
   root.classList.add("hc-splash-on");
 
   var start = Date.now();
-  var NOMINAL = 1800; // fin de la « respiration »
+  var NOMINAL = 3800; // fin de la « respiration »
   var MIN = 1200;     // anti-flash
-  var MAX = 3500;     // sortie forcée (sortie comprise)
-  var OUT = 600;
+  var MAX = 6000;     // sortie forcée (sortie comprise)
+  var OUT = 800;
   var done = false;
 
   function finish() {
