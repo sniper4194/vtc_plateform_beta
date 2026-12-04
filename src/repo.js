@@ -15,8 +15,20 @@ function createRepo(db) {
     deleteSession: db.prepare('DELETE FROM sessions WHERE token_hash = ?'),
     deleteExpiredSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ?'),
     deleteDriverSessions: db.prepare('DELETE FROM sessions WHERE driver_id = ?'),
-    insertRide: db.prepare('INSERT INTO rides (id, pickup, destination, distance_km, duration_min, passengers, departure_at, client_price_ttc_cents, status, closes_at, winner_id, paid_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
-    currentRideId: db.prepare('SELECT id FROM rides WHERE status != ? ORDER BY created_at DESC, rowid DESC LIMIT 1'),
+    insertRide: db.prepare('INSERT INTO rides (id, pickup, destination, distance_km, duration_min, passengers, departure_at, client_price_ttc_cents, status, closes_at, winner_id, paid_cents, created_at, partner_id, external_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+    ridesForDriver: db.prepare(`SELECT id FROM rides WHERE status != 'cancelled' AND (
+      (status = 'open' AND departure_at > ?)
+      OR ((winner_id = ? OR id IN (SELECT ride_id FROM bids WHERE driver_id = ?)) AND departure_at > ?)
+    ) ORDER BY departure_at, rowid LIMIT 100`),
+    allRideIds: db.prepare('SELECT id FROM rides ORDER BY departure_at, rowid'),
+    rideIdByExternal: db.prepare('SELECT id, status FROM rides WHERE partner_id = ? AND external_id = ?'),
+    cancelRide: db.prepare("UPDATE rides SET status = 'cancelled' WHERE id = ? AND status = 'open'"),
+    cancelExpired: db.prepare("UPDATE rides SET status = 'cancelled' WHERE status = 'open' AND closes_at IS NULL AND departure_at <= ?"),
+    insertPartner: db.prepare('INSERT INTO partners (name, api_key_hash, active, created_at) VALUES (?, ?, 1, ?)'),
+    partnerByKeyHash: db.prepare('SELECT * FROM partners WHERE api_key_hash = ? AND active = 1'),
+    partnerByName: db.prepare('SELECT * FROM partners WHERE name = ?'),
+    listPartners: db.prepare('SELECT * FROM partners ORDER BY id'),
+    setPartnerActive: db.prepare('UPDATE partners SET active = ? WHERE id = ?'),
     rideById: db.prepare('SELECT * FROM rides WHERE id = ?'),
     bidsByRide: db.prepare('SELECT driver_id, cents, at FROM bids WHERE ride_id = ? ORDER BY at, rowid'),
     updateRide: db.prepare('UPDATE rides SET status = ?, closes_at = ?, winner_id = ?, paid_cents = ? WHERE id = ?'),
@@ -37,6 +49,8 @@ function createRepo(db) {
       departureAt: row.departure_at,
       clientPriceTtcCents: row.client_price_ttc_cents,
       status: row.status,
+      partnerId: row.partner_id,
+      externalId: row.external_id,
       closesAt: row.closes_at,
       winnerId: row.winner_id,
       paidCents: row.paid_cents,
@@ -78,12 +92,20 @@ function createRepo(db) {
 
     // Courses
     insertRide(r, now) {
-      st.insertRide.run(r.id, r.pickup, r.destination, r.distanceKm, r.durationMin, r.passengers, r.departureAt, r.clientPriceTtcCents, r.status || 'open', r.closesAt ?? null, r.winnerId ?? null, r.paidCents ?? null, now);
+      st.insertRide.run(r.id, r.pickup, r.destination, r.distanceKm, r.durationMin, r.passengers, r.departureAt, r.clientPriceTtcCents, r.status || 'open', r.closesAt ?? null, r.winnerId ?? null, r.paidCents ?? null, now, r.partnerId ?? null, r.externalId ?? null);
     },
-    currentRideId() {
-      const row = st.currentRideId.get('cancelled');
-      return row ? row.id : null;
-    },
+    ridesForDriver: (driverId, now) => st.ridesForDriver.all(now, driverId, driverId, now - 6 * 3600 * 1000).map((r) => r.id),
+    allRideIds: () => st.allRideIds.all().map((r) => r.id),
+    rideIdByExternal: (partnerId, externalId) => st.rideIdByExternal.get(partnerId, externalId) || null,
+    cancelRide: (id) => Number(st.cancelRide.run(id).changes) > 0,
+    cancelExpiredRides: (now) => void st.cancelExpired.run(now),
+
+    // Donneurs d'ordre
+    createPartner: (name, keyHash, now) => Number(st.insertPartner.run(name, keyHash, now).lastInsertRowid),
+    partnerByKeyHash: (keyHash) => st.partnerByKeyHash.get(keyHash) || null,
+    findPartnerByName: (name) => st.partnerByName.get(name) || null,
+    listPartners: () => st.listPartners.all(),
+    setPartnerActive: (id, active) => void st.setPartnerActive.run(active ? 1 : 0, id),
     getRide: (id) => rowToRide(st.rideById.get(id)),
     saveRide(ride) {
       st.updateRide.run(ride.status, ride.closesAt, ride.winnerId, ride.paidCents, ride.id);

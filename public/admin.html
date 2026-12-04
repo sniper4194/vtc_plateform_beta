@@ -8,6 +8,7 @@
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E9ECF1;color:#0F172A}
 main{max-width:720px;margin:0 auto;padding:24px 20px;display:flex;flex-direction:column;gap:16px}
 h1{margin:0;font-size:24px}
+h2{margin:0 0 8px;font-size:17px}
 p{margin:0;color:#475569;font-size:14px;line-height:1.5}
 .box{background:#fff;border-radius:16px;padding:8px 20px}
 .line{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #E2E8F0;font-size:14px}
@@ -25,50 +26,54 @@ button{height:44px;padding:0 20px;border:1px solid #475569;border-radius:12px;ba
 <main>
   <h1>Coulisses Hopcab</h1>
   <p>Visible uniquement en mode démo. Les chauffeurs ne voient jamais le prix client, le seuil, la marge ni les propositions des autres.</p>
-  <div class="box">
-    <div class="line"><span>Prix client TTC</span><b id="ttc"></b></div>
-    <div class="line"><span>Prix client HT (TVA 10 %)</span><b id="ht"></b></div>
-    <div class="line"><span>Prix affiché aux chauffeurs (60 % du HT)</span><b id="offer"></b></div>
-    <div class="line"><span>Seuil d'acceptation (marge de 24 %)</span><b id="max"></b></div>
-    <div class="line"><span>État</span><b id="status"></b></div>
-  </div>
-  <div class="box">
-    <table>
-      <thead><tr><th>Chauffeur</th><th>Proposition</th><th>Marge Hopcab</th><th></th></tr></thead>
-      <tbody id="bids"></tbody>
-    </table>
-    <div class="line" id="noBids"><span>Aucune proposition pour l'instant.</span></div>
-  </div>
+  <div id="rides" style="display:flex;flex-direction:column;gap:16px"></div>
   <div><button id="reset" type="button">Rejouer la démo</button></div>
 </main>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  function eur(c) { return (c / 100).toFixed(2).replace('.', ',') + ' €'; }
+  function eur(c) { return (c / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
   function pct(v) { return v.toFixed(1).replace('.', ',') + ' %'; }
-  function cell(tr, text, cls) { var td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); }
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; }
+  function line(label, value) { var d = el('div', undefined, 'line'); d.appendChild(el('span', label)); d.appendChild(el('b', value)); return d; }
 
-  function render(s) {
-    $('ttc').textContent = eur(s.clientTtcCents);
-    $('ht').textContent = eur(s.clientHtCents);
-    $('offer').textContent = eur(s.offerCents);
-    $('max').textContent = eur(s.maxCents);
-    $('status').textContent = s.status === 'assigned'
+  function renderRide(s) {
+    var wrap = el('div');
+    wrap.appendChild(el('h2', s.pickup + ' → ' + s.destination));
+    var box = el('div', undefined, 'box');
+    box.appendChild(line('Prix client TTC / HT (TVA 10 %)', eur(s.clientTtcCents) + ' / ' + eur(s.clientHtCents)));
+    box.appendChild(line('Prix affiché aux chauffeurs (60 % du HT)', eur(s.offerCents)));
+    box.appendChild(line("Seuil d'acceptation (marge de 24 %)", eur(s.maxCents)));
+    var status = s.status === 'assigned'
       ? 'Attribuée à ' + s.winnerId + ' à ' + eur(s.paidCents) + ' (marge ' + pct(s.marginPercent) + ')'
+      : s.status === 'cancelled' ? 'Annulée'
       : (s.windowEndsInSec === null ? 'Ouverte, aucune proposition' : 'Fenêtre ouverte, clôture dans ' + s.windowEndsInSec + ' s');
-    var body = $('bids');
-    body.textContent = '';
-    $('noBids').hidden = s.bids.length > 0;
-    s.bids.slice().sort(function (a, b) { return a.cents - b.cents; }).forEach(function (b) {
-      var tr = document.createElement('tr');
-      var won = s.winnerId === b.driverId;
-      cell(tr, b.driverId); cell(tr, eur(b.cents)); cell(tr, pct(b.marginPercent)); cell(tr, won ? 'Gagnant' : '', won ? 'win' : '');
-      body.appendChild(tr);
-    });
+    box.appendChild(line('État', status));
+    wrap.appendChild(box);
+    if (s.bids.length) {
+      var t = el('table'); var head = el('tr');
+      ['Chauffeur', 'Proposition', 'Marge Hopcab', ''].forEach(function (h) { head.appendChild(el('th', h)); });
+      t.appendChild(head);
+      s.bids.slice().sort(function (a, b) { return a.cents - b.cents; }).forEach(function (b) {
+        var tr = el('tr'); var won = s.winnerId === b.driverId;
+        tr.appendChild(el('td', b.driverId)); tr.appendChild(el('td', eur(b.cents))); tr.appendChild(el('td', pct(b.marginPercent))); tr.appendChild(el('td', won ? 'Gagnant' : '', won ? 'win' : ''));
+        t.appendChild(tr);
+      });
+      var tb = el('div', undefined, 'box'); tb.appendChild(t); wrap.appendChild(tb);
+    }
+    return wrap;
+  }
+
+  function render(state) {
+    var box = $('rides');
+    box.textContent = '';
+    state.rides.forEach(function (s) { box.appendChild(renderRide(s)); });
   }
 
   function refresh() { fetch('/api/demo/state').then(function (r) { return r.json(); }).then(render); }
-  $('reset').addEventListener('click', function () { fetch('/api/ride/reset', { method: 'POST' }).then(refresh); });
+  $('reset').addEventListener('click', function () {
+    fetch('/api/demo/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(refresh);
+  });
   refresh();
   setInterval(refresh, 1000);
 })();

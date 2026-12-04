@@ -56,6 +56,20 @@ const MIGRATIONS = [
   CREATE INDEX idx_sessions_driver ON sessions(driver_id);
   CREATE INDEX idx_rides_status ON rides(status, closes_at);
   `,
+  // version 2 : donneurs d'ordre (partenaires) et courses importées
+  `
+  CREATE TABLE partners (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    api_key_hash TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  ALTER TABLE rides ADD COLUMN partner_id INTEGER REFERENCES partners(id);
+  ALTER TABLE rides ADD COLUMN external_id TEXT;
+  CREATE UNIQUE INDEX idx_rides_external ON rides(partner_id, external_id);
+  CREATE INDEX idx_rides_departure ON rides(departure_at);
+  `,
 ];
 
 function openDb(file = ':memory:') {

@@ -1,0 +1,3 @@
+externalId;pickup;destination;distanceKm;durationMin;passengers;departureAt;clientPriceTtc
+EXEMPLE-001;Gare de Lyon, Paris 12e;Aéroport Roissy-CDG, Terminal 2;34;42;3;31/12/2026 09:30;61,30
+EXEMPLE-002;Gare Montparnasse, Paris 14e;Aéroport Orly, Terminal 4;16;28;2;31/12/2026 11:00;48,50

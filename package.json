@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "driver": "node scripts/driver.js"
+    "driver": "node scripts/driver.js",
+    "partner": "node scripts/partner.js",
+    "rides": "node scripts/rides.js"
   },
   "engines": {
     "node": ">=22.13"

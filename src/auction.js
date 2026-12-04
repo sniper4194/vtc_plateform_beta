@@ -57,7 +57,9 @@ function viewFor(ride, driverId, now) {
   resolveIfDue(ride, now);
   const mine = ride.bids.find((b) => b.driverId === driverId);
   let state = 'open';
-  if (ride.status === 'assigned') {
+  if (ride.status === 'cancelled') {
+    state = 'cancelled';
+  } else if (ride.status === 'assigned') {
     if (ride.winnerId === driverId) state = 'won';
     else state = mine ? 'lost' : 'taken';
   } else if (mine) {
@@ -71,6 +73,7 @@ function viewFor(ride, driverId, now) {
     distanceKm: ride.distanceKm,
     durationMin: ride.durationMin,
     passengers: ride.passengers,
+    departureAt: ride.departureAt,
     departureInMin: Math.max(0, Math.round((ride.departureAt - now) / 60000)),
     offerCents: pricing.startCents(ride.clientPriceTtcCents),
     myBidCents: mine ? mine.cents : null,
