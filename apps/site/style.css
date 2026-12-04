@@ -155,14 +155,10 @@ details.dev[open] summary{border-color:var(--yel);color:var(--yel)}
 details.dev[open] summary::before{content:"− "}
 details.dev pre{margin-top:20px}
 
-/* Nos véhicules : silhouettes dessinées (pas de photos) */
+/* Nos véhicules : photos d’illustration */
 .veh{text-decoration:none;color:inherit;display:block;transition:border-color .15s}
 a.veh:hover{border-color:var(--yel)}
-.veh-pic{display:block;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 12px 10px;margin-bottom:16px}
-.veh-pic svg{display:block;width:100%;height:auto}
-.veh-pic .b{fill:var(--yel);stroke:var(--yel);stroke-width:2;stroke-linejoin:round}
-.veh-pic .w{fill:var(--bg);stroke:var(--bg);stroke-width:1}
-.veh-pic .t{fill:#020617}.veh-pic .h{fill:var(--line2)}
+.veh-photo{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-bottom:16px;background:var(--bg)}
 .veh p+p{margin-top:8px}
 
 /* Utilitaires (remplacent les styles écrits dans les pages, pour une politique de sécurité du contenu stricte) */
