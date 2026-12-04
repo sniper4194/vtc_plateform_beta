@@ -68,6 +68,7 @@ header{display:flex;align-items:center;justify-content:space-between}
       <div class="label">Rémunération proposée</div>
       <div class="price" id="offerPrice"></div>
       <div class="hint">Vous pouvez accepter ce prix ou proposer un montant plus élevé.</div>
+      <div class="hint" id="windowBanner" style="color:#F5B301" hidden></div>
     </div>
 
     <form class="card" id="bidForm" novalidate>
@@ -93,6 +94,20 @@ header{display:flex;align-items:center;justify-content:space-between}
     <p aria-live="polite">Réponse dans quelques secondes.</p>
   </section>
 
+  <section id="pending" class="center" hidden>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Proposition enregistrée</h2>
+    <div class="price" id="pendingPrice"></div>
+    <p id="pendingText" aria-live="polite"></p>
+    <p>La proposition la plus basse est retenue.</p>
+  </section>
+
+  <section id="lost" class="center" hidden>
+    <h2>Course attribuée à un autre chauffeur</h2>
+    <p>Une proposition plus basse a été retenue.</p>
+    <button class="btn-outline reset" type="button" hidden>Rejouer la démo</button>
+  </section>
+
   <section id="accepted" class="center" hidden>
     <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h2 id="acceptedTitle"></h2>
@@ -116,12 +131,24 @@ header{display:flex;align-items:center;justify-content:space-between}
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var sections = ['offer', 'evaluating', 'accepted', 'passed', 'taken'];
+  var sections = ['offer', 'evaluating', 'pending', 'accepted', 'passed', 'taken', 'lost'];
+  var current = null;
   var ride = null;
 
-  function eur(cents) { return (cents / 100).toFixed(2).replace('.', ',') + ' €'; }
+  // Beta : un identifiant par onglet (plusieurs onglets = plusieurs chauffeurs).
+  // Une vraie authentification remplacera cet identifiant.
+  var driverId = (function () {
+    var fromUrl = new URLSearchParams(location.search).get('driver');
+    if (fromUrl && /^[A-Za-z0-9_-]{1,40}$/.test(fromUrl)) { sessionStorage.setItem('driverId', fromUrl); }
+    var id = sessionStorage.getItem('driverId');
+    if (!id) { id = 'chauffeur-' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('driverId', id); }
+    return id;
+  })();
+
+  function eur(cents) { return (cents / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
 
   function show(name) {
+    current = name;
     sections.forEach(function (s) { $(s).hidden = s !== name; });
   }
 
@@ -132,28 +159,22 @@ header{display:flex;align-items:center;justify-content:space-between}
   }
 
   function call(method, url, body) {
-    return fetch(url, {
-      method: method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined
-    }).then(function (r) {
-      return r.json().then(function (data) { return { status: r.status, data: data }; });
-    });
+    var headers = { 'X-Driver-Id': driverId };
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch(url, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); });
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function done(priceCents, viaBid) {
-    $('acceptedTitle').textContent = viaBid ? 'Proposition acceptée' : 'Course acceptée';
+    $('acceptedTitle').textContent = viaBid ? 'Proposition retenue' : 'Course acceptée';
     $('acceptedPrice').textContent = eur(priceCents);
     $('acceptedText').textContent = 'Rémunération garantie, sans ajustement. ' + ride.pickup + ' → ' + ride.destination;
     show('accepted');
   }
 
-  function render(r) {
-    ride = r;
-    document.querySelectorAll('.reset').forEach(function (b) { b.hidden = !r.demo; });
-    if (r.status !== 'open') { show('taken'); return; }
+  function fillOffer(r) {
     $('departure').textContent = 'Réservée · départ dans ' + r.departureInMin + ' min';
     $('pickup').textContent = r.pickup;
     $('destination').textContent = r.destination;
@@ -162,19 +183,36 @@ header{display:flex;align-items:center;justify-content:space-between}
     $('passengers').textContent = r.passengers + ' passagers';
     $('offerPrice').textContent = eur(r.offerCents);
     $('acceptBtn').textContent = 'Accepter à ' + eur(r.offerCents);
-    $('amount').value = '';
-    setError('');
-    show('offer');
+    var banner = $('windowBanner');
+    banner.hidden = r.windowEndsInSec === null;
+    if (r.windowEndsInSec !== null) banner.textContent = 'Des chauffeurs ont déjà proposé un prix. Clôture dans ' + r.windowEndsInSec + ' s.';
   }
 
-  function load() {
-    return call('GET', '/api/ride').then(function (res) { render(res.data); });
+  function apply(r) {
+    ride = r;
+    document.querySelectorAll('.reset').forEach(function (b) { b.hidden = !r.demo; });
+    if (current === 'evaluating' || current === 'passed') return;
+
+    if (r.state === 'won') { if (current !== 'accepted') done(r.priceCents, r.myBidCents !== null); return; }
+    if (r.state === 'lost') { if (current !== 'lost') show('lost'); return; }
+    if (r.state === 'taken') { if (current !== 'taken') show('taken'); return; }
+    if (r.state === 'bid_pending') {
+      $('pendingPrice').textContent = eur(r.myBidCents);
+      $('pendingText').textContent = r.windowEndsInSec === null ? '' : 'Résultat dans ' + r.windowEndsInSec + ' s.';
+      if (current !== 'pending') show('pending');
+      return;
+    }
+    // état « open »
+    fillOffer(r);
+    if (current !== 'offer') { $('amount').value = ''; setError(''); show('offer'); }
   }
+
+  function refresh() { return call('GET', '/api/ride').then(function (res) { if (res.status === 200) apply(res.data); }); }
 
   $('acceptBtn').addEventListener('click', function () {
     call('POST', '/api/ride/accept').then(function (res) {
       if (res.status === 200) done(res.data.priceCents, false);
-      else show('taken');
+      else refresh();
     });
   });
 
@@ -184,22 +222,24 @@ header{display:flex;align-items:center;justify-content:space-between}
     e.preventDefault();
     var amount = $('amount').value;
     setError('');
-    Promise.all([call('POST', '/api/ride/bid', { amount: amount }), wait(0)]).then(function (all) {
-      var res = all[0];
+    call('POST', '/api/ride/bid', { amount: amount }).then(function (res) {
       if (res.status === 400) { setError('Saisissez un montant valide, par exemple 38,50.'); return; }
-      if (res.status === 409) { show('taken'); return; }
-      if (res.data.result === 'not_a_bid') {
-        setError('Proposez un montant supérieur à ' + eur(res.data.offerCents) + ', ou acceptez ce prix.');
+      if (res.status === 409) { refresh(); return; }
+      var d = res.data;
+      if (d.result === 'not_a_bid') {
+        setError('Proposez un montant supérieur à ' + eur(d.offerCents) + ', ou acceptez ce prix.');
         return;
       }
-      // Le système "examine" la proposition quelques secondes avant de répondre.
+      // Le système « examine » la proposition quelques secondes avant de répondre.
       $('evalPrice').textContent = eur(Math.round(parseFloat(amount.replace(',', '.')) * 100));
       show('evaluating');
       wait(1800).then(function () {
-        if (res.data.result === 'accepted') done(res.data.priceCents, true);
-        else {
+        current = null;
+        if (d.result === 'refused') {
           show('offer');
           setError('Proposition refusée. Proposez un montant plus bas, ou acceptez le prix affiché.');
+        } else {
+          refresh();
         }
       });
     });
@@ -207,11 +247,12 @@ header{display:flex;align-items:center;justify-content:space-between}
 
   document.querySelectorAll('.reset').forEach(function (b) {
     b.addEventListener('click', function () {
-      call('POST', '/api/ride/reset').then(function (res) { render(res.data); });
+      call('POST', '/api/ride/reset').then(function () { current = null; refresh(); });
     });
   });
 
-  load();
+  refresh();
+  setInterval(function () { if (!document.hidden) refresh(); }, 1000);
 })();
 </script>
 </body>

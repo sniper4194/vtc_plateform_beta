@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopcab – Coulisses (démo)</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E9ECF1;color:#0F172A}
+main{max-width:720px;margin:0 auto;padding:24px 20px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:24px}
+p{margin:0;color:#475569;font-size:14px;line-height:1.5}
+.box{background:#fff;border-radius:16px;padding:8px 20px}
+.line{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #E2E8F0;font-size:14px}
+.line:last-child{border-bottom:0}
+.line span:first-child{color:#475569}
+.line b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 0;border-bottom:1px solid #E2E8F0}
+th{color:#475569;font-weight:500}
+.win{color:#047857;font-weight:700}
+button{height:44px;padding:0 20px;border:1px solid #475569;border-radius:12px;background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Coulisses Hopcab</h1>
+  <p>Visible uniquement en mode démo. Les chauffeurs ne voient jamais le prix client, le seuil, la marge ni les propositions des autres.</p>
+  <div class="box">
+    <div class="line"><span>Prix client TTC</span><b id="ttc"></b></div>
+    <div class="line"><span>Prix client HT (TVA 10 %)</span><b id="ht"></b></div>
+    <div class="line"><span>Prix affiché aux chauffeurs (60 % du HT)</span><b id="offer"></b></div>
+    <div class="line"><span>Seuil d'acceptation (marge de 24 %)</span><b id="max"></b></div>
+    <div class="line"><span>État</span><b id="status"></b></div>
+  </div>
+  <div class="box">
+    <table>
+      <thead><tr><th>Chauffeur</th><th>Proposition</th><th>Marge Hopcab</th><th></th></tr></thead>
+      <tbody id="bids"></tbody>
+    </table>
+    <div class="line" id="noBids"><span>Aucune proposition pour l'instant.</span></div>
+  </div>
+  <div><button id="reset" type="button">Rejouer la démo</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function eur(c) { return (c / 100).toFixed(2).replace('.', ',') + ' €'; }
+  function pct(v) { return v.toFixed(1).replace('.', ',') + ' %'; }
+  function cell(tr, text, cls) { var td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); }
+
+  function render(s) {
+    $('ttc').textContent = eur(s.clientTtcCents);
+    $('ht').textContent = eur(s.clientHtCents);
+    $('offer').textContent = eur(s.offerCents);
+    $('max').textContent = eur(s.maxCents);
+    $('status').textContent = s.status === 'assigned'
+      ? 'Attribuée à ' + s.winnerId + ' à ' + eur(s.paidCents) + ' (marge ' + pct(s.marginPercent) + ')'
+      : (s.windowEndsInSec === null ? 'Ouverte, aucune proposition' : 'Fenêtre ouverte, clôture dans ' + s.windowEndsInSec + ' s');
+    var body = $('bids');
+    body.textContent = '';
+    $('noBids').hidden = s.bids.length > 0;
+    s.bids.slice().sort(function (a, b) { return a.cents - b.cents; }).forEach(function (b) {
+      var tr = document.createElement('tr');
+      var won = s.winnerId === b.driverId;
+      cell(tr, b.driverId); cell(tr, eur(b.cents)); cell(tr, pct(b.marginPercent)); cell(tr, won ? 'Gagnant' : '', won ? 'win' : '');
+      body.appendChild(tr);
+    });
+  }
+
+  function refresh() { fetch('/api/demo/state').then(function (r) { return r.json(); }).then(render); }
+  $('reset').addEventListener('click', function () { fetch('/api/ride/reset', { method: 'POST' }).then(refresh); });
+  refresh();
+  setInterval(refresh, 1000);
+})();
+</script>
+</body>
+</html>
