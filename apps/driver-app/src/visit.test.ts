@@ -72,6 +72,8 @@ describe("mode Visite : rien n'est envoyé", () => {
   });
 
   it("sans le drapeau, l'application normale appelle bien le serveur", async () => {
+    // Le workflow de l'APK Visite active le drapeau pour toute la machine : on le retire explicitement ici.
+    vi.stubEnv("EXPO_PUBLIC_VISITE", "");
     const fetchMock = vi.fn(async () => new Response('{"ok":true}'));
     vi.stubGlobal("fetch", fetchMock);
     vi.resetModules();
