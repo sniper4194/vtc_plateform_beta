@@ -231,3 +231,13 @@ section.green h2 em{font-style:normal;color:var(--green)}
 .btn.green:hover{background:#6EE7B7}
 
 .sticker.y b{font-size:19px;line-height:1.15;padding:0 12px;text-align:center}
+
+/* Post-it */
+.postit{position:absolute;z-index:6;right:-4%;bottom:6%;width:158px;min-height:150px;padding:30px 16px 18px;background:linear-gradient(180deg,#FFE680 0,#FFD84D 100%);color:#2B2100;font:700 20px/1.25 "Segoe Print","Bradley Hand","Comic Sans MS",ui-rounded,system-ui,sans-serif;text-align:left;transform:rotate(5deg);box-shadow:0 18px 28px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.15);border-radius:2px 2px 14px 2px;animation:postit-in .8s var(--ease) .5s both,postit-sway 7s ease-in-out 1.4s infinite;transform-origin:50% 0}
+.postit::before{content:"";position:absolute;left:50%;top:-12px;width:64px;height:24px;margin-left:-32px;background:rgba(255,255,255,.55);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.postit::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;background:linear-gradient(135deg,rgba(0,0,0,.18) 0,rgba(0,0,0,.06) 50%,transparent 50%);border-radius:0 0 14px 0}
+@keyframes postit-in{from{opacity:0;transform:translateY(-30px) rotate(-6deg)}to{opacity:1;transform:rotate(5deg)}}
+@keyframes postit-sway{50%{transform:rotate(3.5deg)}}
+@media (max-width:640px){.postit{width:132px;min-height:120px;font-size:16px;right:0;padding:26px 12px 14px}}
+@media (max-width:960px){.sticker.y{left:4px;top:0}}
+@media (max-width:640px){.sticker.y b{font-size:15px;padding:0 8px}}
