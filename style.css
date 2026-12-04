@@ -251,3 +251,6 @@ html.hc-splash-on .hc-splash.hc-out{--hc-r:0px;
           mask:radial-gradient(circle at 50% calc(50% - 55px),transparent var(--hc-r),#000 calc(var(--hc-r) + 1px));
   animation:hc-reveal var(--hc-t-out) var(--hc-exit) forwards,hc-failsafe 0s linear 4.5s forwards}
 @keyframes hc-reveal{0%{--hc-r:0px}85%{opacity:1}100%{--hc-r:150vmax;opacity:0}}
+
+/* Expression « prix négocié à l’avance » mise en avant en jaune (demande de l’utilisateur) */
+em.hl{font-style:normal;color:var(--yel)}
