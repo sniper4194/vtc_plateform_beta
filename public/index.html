@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopcab – Course proposée</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0F172A;color:#F1F5F9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:430px;min-height:100vh;padding:24px 20px 20px;display:flex;flex-direction:column;gap:16px}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:700;letter-spacing:-0.3px;color:#F5B301}
+.online{display:flex;align-items:center;gap:8px;font-size:13px;color:#CBD5E1}
+.dot{width:8px;height:8px;border-radius:50%;background:#34D399;display:inline-block}
+.card{background:#162033;border:1px solid #24324A;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.muted{color:#94A3B8;font-size:12px}
+.label{font-size:13px;color:#94A3B8}
+.row{display:flex;gap:12px;align-items:flex-start}
+.pin{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+.addr{font-size:15px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;background:#1E2B44;border-radius:999px;padding:6px 12px;color:#E2E8F0}
+.price{font-size:44px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.hint{font-size:13px;color:#CBD5E1}
+.err{font-size:13px;color:#FCA5A5}
+.field{display:flex;gap:10px}
+.input{flex:1;min-width:0;display:flex;align-items:center;height:52px;border:1px solid #64748B;border-radius:12px;background:#0F172A;padding:0 14px}
+.input:focus-within{border-color:#F5B301;box-shadow:0 0 0 2px rgba(245,179,1,0.35)}
+.input input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#F1F5F9;font-family:inherit;font-size:20px;font-weight:600}
+.input span{font-size:18px;color:#94A3B8}
+.btn-primary{height:58px;border:0;border-radius:16px;background:#F5B301;color:#0F172A;font-size:17px;font-weight:700}
+.btn-light{height:52px;padding:0 20px;border:0;border-radius:12px;background:#F1F5F9;color:#0F172A;font-size:15px;font-weight:700}
+.btn-ghost{height:44px;border:0;border-radius:12px;background:transparent;color:#CBD5E1;font-size:15px;font-weight:500}
+.btn-outline{height:48px;padding:0 24px;border:1px solid #475569;border-radius:14px;background:transparent;color:#F1F5F9;font-size:15px;font-weight:600}
+.actions{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.center{flex:1;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:0 12px}
+.center h2{margin:0;font-size:24px;font-weight:700}
+.center p{margin:0;font-size:15px;color:#CBD5E1;line-height:1.5}
+.dots{display:flex;gap:8px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#F5B301;animation:hp 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes hp{0%,100%{opacity:.25}50%{opacity:1}}
+.check{width:72px;height:72px;border-radius:50%;background:#34D399;display:flex;align-items:center;justify-content:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">Hopcab</div>
+    <div class="online"><span class="dot"></span>En ligne</div>
+  </header>
+
+  <section id="offer" hidden style="display:flex;flex-direction:column;gap:16px;flex:1">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="label" style="color:#F5B301;font-weight:600">Nouvelle course</div>
+        <div class="hint" id="departure"></div>
+      </div>
+      <div class="row"><span class="pin" style="background:#F5B301"></span><div><div class="muted">Prise en charge</div><div class="addr" id="pickup"></div></div></div>
+      <div class="row"><span class="pin" style="background:#F1F5F9"></span><div><div class="muted">Destination</div><div class="addr" id="destination"></div></div></div>
+      <div class="chips"><span class="chip" id="distance"></span><span class="chip" id="duration"></span><span class="chip" id="passengers"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Rémunération proposée</div>
+      <div class="price" id="offerPrice"></div>
+      <div class="hint">Vous pouvez accepter ce prix ou proposer un montant plus élevé.</div>
+    </div>
+
+    <form class="card" id="bidForm" novalidate>
+      <label class="label" for="amount">Ou proposez un prix plus élevé</label>
+      <div class="field">
+        <div class="input"><input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 38,50"><span>€</span></div>
+        <button class="btn-light" type="submit">Proposer</button>
+      </div>
+      <div class="err" id="error" role="alert" hidden></div>
+      <div class="hint" id="bidHint">Vous touchez le prix que vous proposez.</div>
+    </form>
+
+    <div class="actions">
+      <button class="btn-primary" id="acceptBtn" type="button"></button>
+      <button class="btn-ghost" id="passBtn" type="button">Passer cette course</button>
+    </div>
+  </section>
+
+  <section id="evaluating" class="center" hidden>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Hopcab examine votre proposition</h2>
+    <div class="price" id="evalPrice"></div>
+    <p aria-live="polite">Réponse dans quelques secondes.</p>
+  </section>
+
+  <section id="accepted" class="center" hidden>
+    <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2 id="acceptedTitle"></h2>
+    <div class="price" id="acceptedPrice"></div>
+    <p id="acceptedText"></p>
+    <button class="btn-outline reset" type="button" hidden>Rejouer la démo</button>
+  </section>
+
+  <section id="passed" class="center" hidden>
+    <h2>Course passée</h2>
+    <p>Elle reste proposée aux autres chauffeurs.</p>
+  </section>
+
+  <section id="taken" class="center" hidden>
+    <h2>Course plus disponible</h2>
+    <p>Elle a été attribuée à un autre chauffeur.</p>
+    <button class="btn-outline reset" type="button" hidden>Rejouer la démo</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var sections = ['offer', 'evaluating', 'accepted', 'passed', 'taken'];
+  var ride = null;
+
+  function eur(cents) { return (cents / 100).toFixed(2).replace('.', ',') + ' €'; }
+
+  function show(name) {
+    sections.forEach(function (s) { $(s).hidden = s !== name; });
+  }
+
+  function setError(msg) {
+    $('error').textContent = msg || '';
+    $('error').hidden = !msg;
+    $('bidHint').hidden = !!msg;
+  }
+
+  function call(method, url, body) {
+    return fetch(url, {
+      method: method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().then(function (data) { return { status: r.status, data: data }; });
+    });
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function done(priceCents, viaBid) {
+    $('acceptedTitle').textContent = viaBid ? 'Proposition acceptée' : 'Course acceptée';
+    $('acceptedPrice').textContent = eur(priceCents);
+    $('acceptedText').textContent = 'Rémunération garantie, sans ajustement. ' + ride.pickup + ' → ' + ride.destination;
+    show('accepted');
+  }
+
+  function render(r) {
+    ride = r;
+    document.querySelectorAll('.reset').forEach(function (b) { b.hidden = !r.demo; });
+    if (r.status !== 'open') { show('taken'); return; }
+    $('departure').textContent = 'Réservée · départ dans ' + r.departureInMin + ' min';
+    $('pickup').textContent = r.pickup;
+    $('destination').textContent = r.destination;
+    $('distance').textContent = r.distanceKm + ' km';
+    $('duration').textContent = r.durationMin + ' min';
+    $('passengers').textContent = r.passengers + ' passagers';
+    $('offerPrice').textContent = eur(r.offerCents);
+    $('acceptBtn').textContent = 'Accepter à ' + eur(r.offerCents);
+    $('amount').value = '';
+    setError('');
+    show('offer');
+  }
+
+  function load() {
+    return call('GET', '/api/ride').then(function (res) { render(res.data); });
+  }
+
+  $('acceptBtn').addEventListener('click', function () {
+    call('POST', '/api/ride/accept').then(function (res) {
+      if (res.status === 200) done(res.data.priceCents, false);
+      else show('taken');
+    });
+  });
+
+  $('passBtn').addEventListener('click', function () { show('passed'); });
+
+  $('bidForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var amount = $('amount').value;
+    setError('');
+    Promise.all([call('POST', '/api/ride/bid', { amount: amount }), wait(0)]).then(function (all) {
+      var res = all[0];
+      if (res.status === 400) { setError('Saisissez un montant valide, par exemple 38,50.'); return; }
+      if (res.status === 409) { show('taken'); return; }
+      if (res.data.result === 'not_a_bid') {
+        setError('Proposez un montant supérieur à ' + eur(res.data.offerCents) + ', ou acceptez ce prix.');
+        return;
+      }
+      // Le système "examine" la proposition quelques secondes avant de répondre.
+      $('evalPrice').textContent = eur(Math.round(parseFloat(amount.replace(',', '.')) * 100));
+      show('evaluating');
+      wait(1800).then(function () {
+        if (res.data.result === 'accepted') done(res.data.priceCents, true);
+        else {
+          show('offer');
+          setError('Proposition refusée. Proposez un montant plus bas, ou acceptez le prix affiché.');
+        }
+      });
+    });
+  });
+
+  document.querySelectorAll('.reset').forEach(function (b) {
+    b.addEventListener('click', function () {
+      call('POST', '/api/ride/reset').then(function (res) { render(res.data); });
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

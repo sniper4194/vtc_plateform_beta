@@ -1,0 +1,13 @@
+{
+  "name": "vtc-plateform-beta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plateforme VTC Hopcab : écran chauffeur et enchères de prix",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
