@@ -134,7 +134,7 @@ les marges et le gagnant.
 - `src/db.js` : base SQLite et migrations ; `src/repo.js` : accès aux données
 - `src/importer.js` et `src/csv.js` : import et contrôle des courses des donneurs d'ordre
 - `src/server.js` : API et pages ; `src/backup.js` : sauvegardes ; `scripts/` : chauffeurs, donneurs d'ordre, import CSV, sauvegarde
-- `public/index.html` : écran chauffeur ; `public/admin.html` : coulisses (démo uniquement) ; `public/gestion.html` : back-office
+- `public/accueil.html` : site vitrine (`/`) ; `public/index.html` : espace chauffeur (`/chauffeur`) ; `public/admin.html` : coulisses (démo uniquement) ; `public/gestion.html` : back-office
 - `tests/` : tests du calcul, de l'attribution, des comptes, de la base et de l'API
 
 ## État de la beta

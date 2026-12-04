@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopcab – Des courses VTC, au prix que vous proposez</title>
+<meta name="description" content="Hopcab propose des courses VTC aux chauffeurs professionnels : acceptez le prix affiché ou proposez le vôtre.">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#0F172A;color:#F1F5F9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+a{color:inherit}
+.wrap{width:100%;max-width:1040px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{font-size:22px;font-weight:700;letter-spacing:-0.3px;color:#F5B301;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 26px;border-radius:14px;font-size:16px;font-weight:700;text-decoration:none;border:0}
+.btn-primary{background:#F5B301;color:#0F172A}
+.btn-primary:hover{background:#FFC72C}
+.btn-outline{border:1px solid #475569;color:#F1F5F9;font-weight:600;height:44px;padding:0 20px;font-size:15px}
+.btn-outline:hover{border-color:#94A3B8}
+.btn:focus-visible{outline:2px solid #F5B301;outline-offset:3px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 64px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#F5B301}
+h1{font-size:46px;line-height:1.08;letter-spacing:-1.2px;margin:12px 0 16px}
+.lead{font-size:18px;color:#CBD5E1;margin:0 0 28px;max-width:520px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:#94A3B8;margin-top:14px}
+.phone{background:#162033;border:1px solid #24324A;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:340px;justify-self:center;width:100%}
+.phone .top{display:flex;justify-content:space-between;font-size:13px;color:#CBD5E1}
+.phone .top b{color:#F5B301;font-size:16px}
+.dot{width:8px;height:8px;border-radius:50%;background:#34D399;display:inline-block;margin-right:6px}
+.box{background:#0F172A;border:1px solid #24324A;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.route{display:flex;gap:10px;font-size:14px;font-weight:600}
+.pin{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;background:#1E2B44;border-radius:999px;padding:5px 10px;color:#E2E8F0}
+.lbl{font-size:12px;color:#94A3B8}
+.price{font-size:40px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.fake-btn{height:48px;border-radius:14px;background:#F5B301;color:#0F172A;font-weight:700;display:flex;align-items:center;justify-content:center}
+.fake-in{height:44px;border:1px solid #64748B;border-radius:12px;display:flex;align-items:center;padding:0 12px;color:#64748B;font-size:15px}
+section{padding:56px 0;border-top:1px solid #1E293B}
+h2{font-size:30px;letter-spacing:-.6px;margin:0 0 10px}
+.sub{color:#CBD5E1;font-size:17px;margin:0 0 32px;max-width:640px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:#162033;border:1px solid #24324A;border-radius:20px;padding:22px}
+.num{width:36px;height:36px;border-radius:50%;background:#F5B301;color:#0F172A;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:#CBD5E1;font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.rules .card h3{color:#F5B301}
+.final{text-align:center;padding:64px 0 72px}
+.final .sub{margin-left:auto;margin-right:auto}
+footer{border-top:1px solid #1E293B;padding:24px 0 40px;font-size:13px;color:#94A3B8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media (max-width:820px){
+ .hero{grid-template-columns:1fr;padding-top:16px}
+ h1{font-size:36px}
+ .steps,.rules{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <a class="logo" href="/">Hopcab</a>
+  <a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
+ </header>
+
+ <div class="hero">
+  <div>
+   <div class="kicker">Pour les chauffeurs VTC</div>
+   <h1>Des courses réservées, au prix que vous proposez.</h1>
+   <p class="lead">Hopcab affiche chaque course avec une rémunération claire. Vous l'acceptez, ou vous proposez un montant plus élevé. Vous touchez le prix que vous avez proposé.</p>
+   <div class="cta">
+    <a class="btn btn-primary" href="/chauffeur">Créer mon compte chauffeur</a>
+    <a class="btn btn-outline" href="#fonctionnement">Comment ça marche</a>
+   </div>
+   <div class="small">Réservé aux chauffeurs professionnels. Chaque compte est validé avant l'accès aux courses.</div>
+  </div>
+
+  <div class="phone" aria-hidden="true">
+   <div class="top"><b>Hopcab</b><span><i class="dot"></i>En ligne</span></div>
+   <div class="box">
+    <div class="route"><i class="pin" style="background:#F5B301"></i>Gare de Lyon, Paris 12e</div>
+    <div class="route"><i class="pin" style="background:#fff"></i>Aéroport Roissy-CDG, Terminal 2</div>
+    <div class="chips"><span class="chip">34 km</span><span class="chip">42 min</span><span class="chip">3 passagers</span></div>
+   </div>
+   <div class="box">
+    <div class="lbl">Rémunération proposée</div>
+    <div class="price">33,40 €</div>
+   </div>
+   <div class="fake-in">Votre prix, par ex. 38,50 €</div>
+   <div class="fake-btn">Accepter à 33,40 €</div>
+  </div>
+ </div>
+
+ <section id="fonctionnement">
+  <h2>Comment ça marche</h2>
+  <p class="sub">Trois étapes, sans négociation interminable.</p>
+  <div class="steps">
+   <div class="card"><div class="num">1</div><h3>Vous voyez la course</h3><p>Trajet, horaire, durée, passagers et rémunération proposée. Rien de caché.</p></div>
+   <div class="card"><div class="num">2</div><h3>Vous choisissez</h3><p>Accepter le prix affiché, ou proposer un montant plus élevé pour cette course.</p></div>
+   <div class="card"><div class="num">3</div><h3>Vous êtes fixé</h3><p>Votre proposition est acceptée ou non. Si elle l'est, vous touchez exactement le prix proposé.</p></div>
+  </div>
+ </section>
+
+ <section>
+  <h2>Des règles simples et équitables</h2>
+  <p class="sub">Le même fonctionnement pour tous les chauffeurs.</p>
+  <div class="rules">
+   <div class="card"><h3>Premier à accepter, premier servi</h3><p>Si plusieurs chauffeurs voient la course, le premier qui accepte le prix affiché la obtient immédiatement.</p></div>
+   <div class="card"><h3>Sinon, le prix le plus bas gagne</h3><p>Si personne n'accepte, une courte fenêtre s'ouvre pour les propositions. La plus basse est retenue ; à égalité, la plus ancienne.</p></div>
+   <div class="card"><h3>Trois propositions par course</h3><p>Chaque chauffeur peut proposer jusqu'à trois montants pour une même course.</p></div>
+   <div class="card"><h3>Une réponse nette</h3><p>Une proposition est acceptée ou refusée, sans contre-offre. Vous restez maître de votre prix.</p></div>
+  </div>
+ </section>
+
+ <section class="final">
+  <h2>Prêt à recevoir des courses ?</h2>
+  <p class="sub">Créez votre compte. Nous le validons, puis vous accédez aux courses disponibles.</p>
+  <a class="btn btn-primary" href="/chauffeur">Créer mon compte chauffeur</a>
+ </section>
+
+ <footer><span>© Hopcab</span><a href="/chauffeur">Espace chauffeur</a></footer>
+</div>
+</body>
+</html>

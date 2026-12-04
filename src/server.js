@@ -446,7 +446,8 @@ function createServer({
       });
       return;
     }
-    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) return sendFile(res, 'index.html');
+    if (req.method === 'GET' && pathname === '/') return sendFile(res, 'accueil.html');
+    if (req.method === 'GET' && (pathname === '/chauffeur' || pathname === '/index.html')) return sendFile(res, 'index.html');
     if (demo && req.method === 'GET' && pathname === '/admin') return sendFile(res, 'admin.html');
     if (adminHash && req.method === 'GET' && pathname === '/gestion') return sendFile(res, 'gestion.html');
     if (req.method === 'GET' && pathname === '/healthz') {
