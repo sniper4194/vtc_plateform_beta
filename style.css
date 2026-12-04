@@ -212,3 +212,4 @@ form.test button.btn{cursor:pointer}
   .curtain{display:none}.reveal{opacity:1;transform:none}
 }
 ul.ticks.miss li::before{background:transparent;border:2px solid var(--amb)}
+section[id]{scroll-margin-top:84px}
