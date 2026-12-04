@@ -16,6 +16,8 @@ import { Agenda, Cap, Messages, Radar, Compte } from "./src/screens";
 import { applyTheme, BRAND, c, type ThemeMode, type ThemeStyle } from "./src/theme";
 import { loadThemeMode, loadThemeStyle, saveThemeMode, saveThemeStyle } from "./src/themeStore";
 import { ThemeChoice } from "./src/ThemeChoice";
+import { OpeningSplash } from "./src/OpeningSplash";
+import { SPLASH_COLORS } from "./src/openingSplash";
 import { passwordRules, validNewPassword } from "./src/password-policy";
 import { Btn, Card, Cond, Display, Script, Slab, Sticker, ThemePickerButton, ThemeToggle, useToast } from "./src/ui";
 
@@ -250,7 +252,7 @@ const TABS: { key: Tab; label: string; glyph: string }[] = [
   { key: "compte", label: "Compte", glyph: "☰" },
 ];
 
-function Root() {
+function Root({ onReady }: { onReady: () => void }) {
   const [mode, setMode] = useState<ThemeMode>("light");
   // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature, Prestige ou Bleu nuit (charte du site) en option.
   const [style, setStyle] = useState<ThemeStyle>("classic");
@@ -289,6 +291,8 @@ function Root() {
       }
     }).catch(() => {}).finally(() => setReady(true));
   }, []);
+  // Prévient l'écran d'ouverture que l'application est prête (il sort alors dès que l'animation est jouée).
+  useEffect(() => { if (ready) onReady(); }, [ready]);
   useEffect(() => {
     if (!ready) return;
     let active = true;
@@ -427,5 +431,15 @@ if (errorUtils?.setGlobalHandler) {
 }
 
 export default function App() {
-  return <ErrorBoundary label="Application"><Root /></ErrorBoundary>;
+  // Écran d'ouverture « La course » par-dessus l'application, pendant son démarrage (même animation que le site).
+  const [splash, setSplash] = useState(true);
+  const [readyAt, setReadyAt] = useState<number | null>(null);
+  return (
+    <ErrorBoundary label="Application">
+      <View style={{ flex: 1, backgroundColor: SPLASH_COLORS.bg }}>
+        <Root onReady={() => setReadyAt((t) => t ?? Date.now())} />
+        {splash && <OpeningSplash readyAt={readyAt} onDone={() => setSplash(false)} />}
+      </View>
+    </ErrorBoundary>
+  );
 }

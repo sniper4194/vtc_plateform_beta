@@ -16,6 +16,10 @@ appId: com.hopcab.driver
 - extendedWaitUntil:
     visible: "(?i)bienvenue"
     timeout: 20000
+# Attendre la fin de l'écran d'ouverture (au plus 3,5 s) : un appui pendant l'animation la passe au lieu d'agir.
+- extendedWaitUntil:
+    notVisible: "Hop, votre chauffeur arrive."
+    timeout: 10000
 # L'appui pouvait tomber pendant le défilement et ne rien ouvrir (passage 45911807846) : jusqu'à 3 essais.
 - repeat:
     times: 3

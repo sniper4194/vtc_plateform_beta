@@ -8,6 +8,10 @@ appId: com.hopcab.driver
 - extendedWaitUntil:
     visible: "(?i)(en ligne|hors ligne)"
     timeout: 30000
+# Attendre la fin de l'écran d'ouverture (au plus 3,5 s) : un appui pendant l'animation la passe au lieu d'agir.
+- extendedWaitUntil:
+    notVisible: "Hop, votre chauffeur arrive."
+    timeout: 10000
 - tapOn: "Compte"
 - scrollUntilVisible:
     element: "Changer de thème"
