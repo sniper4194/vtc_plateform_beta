@@ -258,3 +258,20 @@ html.hc-splash-on .hc-splash.hc-out{--hc-r:0px;
 
 /* Expression « prix négocié à l’avance » mise en avant en jaune (demande de l’utilisateur) */
 em.hl{font-style:normal;color:var(--yel)}
+
+/* Section « Contact » de l'accueil (cahier de l'utilisateur du 04/12/2026) : carte plus claire avec ombre douce,
+   texte aligné à gauche, titre blanc, sous-titre gris clair, deux boutons pleine largeur (empilés sur téléphone). */
+section.contact{background:#0f172a;border-top:1px solid var(--line)}
+.contact-card{max-width:880px;background:#1e293b;border:1px solid var(--line);border-radius:20px;padding:28px 22px;text-align:left;
+  box-shadow:0 24px 48px -24px rgba(2,6,23,.75),0 2px 8px rgba(2,6,23,.35)}
+.contact-card .kicker{margin-bottom:10px}
+.contact-card h2{color:#fff;font-weight:700;font-size:1.5rem;line-height:2rem;margin:0}
+.contact-lead{color:#94a3b8;font-size:17px;line-height:1.6;margin:12px 0 0;max-width:56ch}
+.contact-btns{display:grid;grid-template-columns:1fr;gap:12px;margin-top:28px}
+.contact-btns .btn{width:100%;border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:56px;padding:14px 18px;font-size:16px;line-height:1.3}
+.btn.amber{background:#f2a900;border-color:#f2a900;color:#0f172a}
+.btn.amber:hover{background:#ffbb1f;border-color:#ffbb1f}
+.btn.line-white{background:transparent;border-color:#fff;color:#fff}
+.btn.line-white:hover{background:rgba(255,255,255,.08)}
+.btn.amber:focus-visible,.btn.line-white:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (min-width:640px){.contact-card{padding:44px 48px}.contact-card h2{font-size:1.875rem;line-height:2.25rem}.contact-btns{grid-template-columns:1fr 1fr}}
