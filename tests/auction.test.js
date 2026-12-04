@@ -66,3 +66,15 @@ test("la vue chauffeur n'expose pas les enchères des autres", () => {
   const v = JSON.stringify(a.viewFor(r, 'bob', 10));
   assert.ok(!v.includes('3500') && !v.includes('ali'));
 });
+
+test('limite de propositions : refus et enchères comptent, un montant trop bas ne compte pas', () => {
+  const r = a.newRide(SAMPLE);
+  assert.equal(a.placeBid(r, 'ali', 3000, 0, W, 2).result, 'not_a_bid');
+  assert.equal(a.viewFor(r, 'ali', 0, 2).attemptsLeft, 2);
+  assert.equal(a.placeBid(r, 'ali', 9000, 0, W, 2).attemptsLeft, 1); // refusée
+  assert.equal(a.placeBid(r, 'ali', 4000, 0, W, 2).attemptsLeft, 0); // enregistrée
+  assert.equal(a.placeBid(r, 'ali', 3800, 0, W, 2).result, 'limit');
+  assert.equal(r.bids[0].cents, 4000, "l'enchère enregistrée reste inchangée");
+  assert.equal(a.viewFor(r, 'ali', 0, 2).attemptsLeft, 0);
+  assert.equal(a.viewFor(r, 'bob', 0, 2).attemptsLeft, 2);
+});

@@ -6,11 +6,15 @@
 //   La première enchère valide ouvre une fenêtre ; à sa clôture, l'enchère la plus basse gagne
 //   (à prix égal, la plus ancienne). Un chauffeur n'a qu'une enchère : la nouvelle remplace l'ancienne.
 // - Les montants des autres chauffeurs ne sont jamais communiqués.
+// - Un chauffeur a un nombre limité de propositions par course (3 par défaut), pour l'empêcher de
+//   deviner le seuil par tâtonnement. Un montant trop bas (pas une enchère) ne compte pas.
 
 const pricing = require('./pricing');
 
+const DEFAULT_MAX_ATTEMPTS = 3;
+
 function newRide(sample) {
-  return { ...sample, status: 'open', bids: [], closesAt: null, winnerId: null, paidCents: null };
+  return { ...sample, status: 'open', bids: [], attempts: [], closesAt: null, winnerId: null, paidCents: null };
 }
 
 function resolveIfDue(ride, now) {
@@ -31,12 +35,28 @@ function acceptAtOffer(ride, driverId, now) {
   return { result: 'accepted', priceCents: ride.paidCents };
 }
 
-function placeBid(ride, driverId, bidCents, now, windowMs) {
+function attemptsUsed(ride, driverId) {
+  const a = (ride.attempts || []).find((x) => x.driverId === driverId);
+  return a ? a.count : 0;
+}
+
+function placeBid(ride, driverId, bidCents, now, windowMs, maxAttempts = DEFAULT_MAX_ATTEMPTS) {
   resolveIfDue(ride, now);
   if (ride.status !== 'open') return { result: 'taken' };
   const decision = pricing.evaluateBid(ride.clientPriceTtcCents, bidCents);
   if (decision.result === 'not_a_bid') return { result: 'not_a_bid', offerCents: decision.priceCents };
-  if (decision.result === 'refused') return { result: 'refused' };
+
+  if (attemptsUsed(ride, driverId) >= maxAttempts) return { result: 'limit', attemptsLeft: 0 };
+  ride.attempts = ride.attempts || [];
+  let attempt = ride.attempts.find((x) => x.driverId === driverId);
+  if (!attempt) {
+    attempt = { driverId, count: 0 };
+    ride.attempts.push(attempt);
+  }
+  attempt.count += 1;
+  const attemptsLeft = maxAttempts - attempt.count;
+
+  if (decision.result === 'refused') return { result: 'refused', attemptsLeft };
   const existing = ride.bids.find((b) => b.driverId === driverId);
   if (existing) {
     existing.cents = bidCents;
@@ -45,7 +65,7 @@ function placeBid(ride, driverId, bidCents, now, windowMs) {
     ride.bids.push({ driverId, cents: bidCents, at: now });
   }
   if (ride.closesAt === null) ride.closesAt = now + windowMs;
-  return { result: 'recorded', priceCents: bidCents, closesInSec: secondsLeft(ride, now) };
+  return { result: 'recorded', priceCents: bidCents, closesInSec: secondsLeft(ride, now), attemptsLeft };
 }
 
 function secondsLeft(ride, now) {
@@ -53,7 +73,7 @@ function secondsLeft(ride, now) {
 }
 
 // Ce que voit un chauffeur : jamais le prix client, le seuil, la marge ni les autres enchères.
-function viewFor(ride, driverId, now) {
+function viewFor(ride, driverId, now, maxAttempts = DEFAULT_MAX_ATTEMPTS) {
   resolveIfDue(ride, now);
   const mine = ride.bids.find((b) => b.driverId === driverId);
   let state = 'open';
@@ -77,9 +97,10 @@ function viewFor(ride, driverId, now) {
     departureInMin: Math.max(0, Math.round((ride.departureAt - now) / 60000)),
     offerCents: pricing.startCents(ride.clientPriceTtcCents),
     myBidCents: mine ? mine.cents : null,
+    attemptsLeft: Math.max(0, maxAttempts - attemptsUsed(ride, driverId)),
     priceCents: state === 'won' ? ride.paidCents : null,
     windowEndsInSec: ride.status === 'open' ? secondsLeft(ride, now) : null,
   };
 }
 
-module.exports = { newRide, resolveIfDue, acceptAtOffer, placeBid, viewFor, secondsLeft };
+module.exports = { DEFAULT_MAX_ATTEMPTS, newRide, resolveIfDue, acceptAtOffer, placeBid, viewFor, secondsLeft };

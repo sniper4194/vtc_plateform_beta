@@ -30,6 +30,7 @@ function createServer({
   demo = false,
   autoApprove = demo, // en production, un chauffeur doit être validé avant de pouvoir enchérir
   windowMs = 60000,
+  maxBidAttempts = auction.DEFAULT_MAX_ATTEMPTS,
   sessionDays = 30,
   secureCookies = false,
   log = console.log,
@@ -279,7 +280,7 @@ function createServer({
 
       if (req.method === 'GET' && pathname === '/api/rides') {
         sweep();
-        const rides = repo.ridesForDriver(driver.id, now).map((id) => auction.viewFor(repo.getRide(id), driver.id, now));
+        const rides = repo.ridesForDriver(driver.id, now).map((id) => auction.viewFor(repo.getRide(id), driver.id, now, maxBidAttempts));
         return sendJson(res, 200, { rides, demo });
       }
 
@@ -294,7 +295,7 @@ function createServer({
         if (!ride) return sendJson(res, 404, { error: 'no_ride' });
         // Une course qui ne concerne plus ce chauffeur ne montre plus ses détails (adresses).
         if (!involved(ride)) return sendJson(res, 200, { id: ride.id, state: ride.status === 'cancelled' ? 'cancelled' : 'taken', demo });
-        return sendJson(res, 200, { ...auction.viewFor(ride, driver.id, now), demo });
+        return sendJson(res, 200, { ...auction.viewFor(ride, driver.id, now, maxBidAttempts), demo });
       }
 
       if (isPost && action === 'accept') {
@@ -311,12 +312,13 @@ function createServer({
         const bid = pricing.parseEuros(body.amount);
         if (bid === null) return sendJson(res, 400, { error: 'invalid_amount' });
         const r = withRide(rideId, (ride) => {
-          const out = auction.placeBid(ride, driver.id, bid, now, windowMs);
+          const out = auction.placeBid(ride, driver.id, bid, now, windowMs, maxBidAttempts);
           log(`[bid] chauffeur ${driver.id} ${rideId} ${bid} c -> ${out.result}, marge ${pricing.marginPercent(ride.clientPriceTtcCents, bid).toFixed(1)} %`);
           return out;
         });
         if (r === null) return sendJson(res, 404, { error: 'no_ride' });
         if (r.result === 'taken') return sendJson(res, 409, { error: 'already_taken' });
+        if (r.result === 'limit') return sendJson(res, 429, { error: 'too_many_bids', attemptsLeft: 0 });
         return sendJson(res, 200, r); // un refus ne contient aucune indication sur le seuil
       }
     }
@@ -353,6 +355,7 @@ if (require.main === module) {
     demo,
     autoApprove: process.env.AUTO_APPROVE === '1' || demo,
     windowMs: windowSec * 1000,
+    maxBidAttempts: Number(process.env.BID_MAX_ATTEMPTS) || undefined,
     secureCookies: process.env.COOKIE_SECURE === '1',
   }).listen(port, () => {
     console.log(`Hopcab : http://localhost:${port} (fenêtre d'enchères : ${windowSec} s, base : ${dbFile})`);

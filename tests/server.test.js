@@ -141,7 +141,7 @@ test('enchère refusée, trop basse ou invalide', async () => {
   try {
     const api = client(base);
     await signup(api, 'Ali');
-    assert.deepEqual((await api('POST', '/api/rides/ride-demo-1/bid', { amount: '45' })).data, { result: 'refused' });
+    assert.deepEqual((await api('POST', '/api/rides/ride-demo-1/bid', { amount: '45' })).data, { result: 'refused', attemptsLeft: 2 });
     assert.deepEqual((await api('POST', '/api/rides/ride-demo-1/bid', { amount: '30' })).data, { result: 'not_a_bid', offerCents: 3340 });
     for (const amount of ['abc', '', '-3', '3,456', 12, null]) assert.equal((await api('POST', '/api/rides/ride-demo-1/bid', { amount })).status, 400, String(amount));
     assert.equal((await api('GET', '/api/rides/ride-demo-1')).data.state, 'open');
@@ -275,5 +275,42 @@ test('plusieurs courses : les enchères sont indépendantes', async () => {
     const after = (await ali('GET', '/api/rides')).data.rides;
     assert.equal(after.find((r) => r.id === 'ride-demo-2').state, 'bid_pending');
     assert.equal(after.find((r) => r.id === 'ride-demo-1').state, 'open');
+  } finally { server.close(); }
+});
+
+test('limite de propositions : 3 par course et par chauffeur, 429 ensuite', async () => {
+  const { server, base } = await start({ demo: true });
+  try {
+    const ali = client(base), bob = client(base);
+    await signup(ali, 'Ali'); await signup(bob, 'Bob');
+    const bid = (c, id, amount) => c('POST', `/api/rides/${id}/bid`, { amount });
+    assert.equal((await bid(ali, 'ride-demo-1', '50')).data.attemptsLeft, 2);
+    assert.equal((await bid(ali, 'ride-demo-1', '48')).data.attemptsLeft, 1);
+    assert.equal((await bid(ali, 'ride-demo-1', '46')).data.attemptsLeft, 0);
+    const blocked = await bid(ali, 'ride-demo-1', '40');
+    assert.equal(blocked.status, 429);
+    assert.deepEqual(blocked.data, { error: 'too_many_bids', attemptsLeft: 0 });
+    // le refus et le blocage ne disent rien du seuil : même réponse que pour un montant valide
+    assert.equal((await bid(ali, 'ride-demo-1', '99')).status, 429);
+    // un montant trop bas n'est pas une proposition : il ne compte pas, même une fois la limite atteinte
+    assert.equal((await bid(ali, 'ride-demo-1', '30')).data.result, 'not_a_bid');
+    // la vue indique les propositions restantes
+    assert.equal((await ali('GET', '/api/rides/ride-demo-1')).data.attemptsLeft, 0);
+    // la limite est propre à chaque course et à chaque chauffeur
+    assert.equal((await ali('GET', '/api/rides/ride-demo-2')).data.attemptsLeft, 3);
+    assert.equal((await bob('GET', '/api/rides/ride-demo-1')).data.attemptsLeft, 3);
+    assert.equal((await bid(bob, 'ride-demo-1', '40')).data.result, 'recorded');
+    // accepter le prix affiché reste toujours possible
+    assert.equal((await ali('POST', '/api/rides/ride-demo-2/accept')).status, 200);
+  } finally { server.close(); }
+});
+
+test('limite de propositions configurable', async () => {
+  const { server, base } = await start({ demo: true, maxBidAttempts: 1 });
+  try {
+    const ali = client(base);
+    await signup(ali, 'Ali');
+    assert.equal((await ali('POST', '/api/rides/ride-demo-1/bid', { amount: '50' })).data.attemptsLeft, 0);
+    assert.equal((await ali('POST', '/api/rides/ride-demo-1/bid', { amount: '40' })).status, 429);
   } finally { server.close(); }
 });

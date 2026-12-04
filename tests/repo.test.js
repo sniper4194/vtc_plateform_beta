@@ -62,3 +62,22 @@ test('une transaction échouée annule tout', () => {
   assert.throws(() => repo.transaction(() => { repo.createDriver(DRIVER, 1); throw new Error('boom'); }));
   assert.equal(repo.findDriverByEmail('a@b.fr'), null);
 });
+
+test('le nombre de propositions utilisées survit à la fermeture de la base', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hopcab-')), 'attempts.db');
+  let db = openDb(file);
+  let repo = createRepo(db);
+  const d = repo.createDriver(DRIVER, 1);
+  repo.insertRide(RIDE, 1);
+  repo.transaction(() => {
+    const ride = repo.getRide('r1');
+    auction.placeBid(ride, d, 9000, 10, 5000, 3);
+    auction.placeBid(ride, d, 9000, 20, 5000, 3);
+    repo.saveRide(ride);
+  });
+  db.close();
+  db = openDb(file);
+  repo = createRepo(db);
+  assert.equal(auction.viewFor(repo.getRide('r1'), d, 30, 3).attemptsLeft, 1);
+  db.close();
+});

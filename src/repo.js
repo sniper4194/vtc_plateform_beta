@@ -31,6 +31,8 @@ function createRepo(db) {
     setPartnerActive: db.prepare('UPDATE partners SET active = ? WHERE id = ?'),
     rideById: db.prepare('SELECT * FROM rides WHERE id = ?'),
     bidsByRide: db.prepare('SELECT driver_id, cents, at FROM bids WHERE ride_id = ? ORDER BY at, rowid'),
+    attemptsByRide: db.prepare('SELECT driver_id, count FROM bid_attempts WHERE ride_id = ?'),
+    upsertAttempt: db.prepare('INSERT INTO bid_attempts (ride_id, driver_id, count) VALUES (?, ?, ?) ON CONFLICT(ride_id, driver_id) DO UPDATE SET count = excluded.count'),
     updateRide: db.prepare('UPDATE rides SET status = ?, closes_at = ?, winner_id = ?, paid_cents = ? WHERE id = ?'),
     upsertBid: db.prepare('INSERT INTO bids (ride_id, driver_id, cents, at) VALUES (?, ?, ?, ?) ON CONFLICT(ride_id, driver_id) DO UPDATE SET cents = excluded.cents, at = excluded.at'),
     dueRides: db.prepare("SELECT id FROM rides WHERE status = 'open' AND closes_at IS NOT NULL AND closes_at <= ?"),
@@ -54,6 +56,7 @@ function createRepo(db) {
       closesAt: row.closes_at,
       winnerId: row.winner_id,
       paidCents: row.paid_cents,
+      attempts: st.attemptsByRide.all(row.id).map((a) => ({ driverId: a.driver_id, count: a.count })),
       bids: st.bidsByRide.all(row.id).map((b) => ({ driverId: b.driver_id, cents: b.cents, at: b.at })),
     };
   }
@@ -110,6 +113,7 @@ function createRepo(db) {
     saveRide(ride) {
       st.updateRide.run(ride.status, ride.closesAt, ride.winnerId, ride.paidCents, ride.id);
       for (const b of ride.bids) st.upsertBid.run(ride.id, b.driverId, b.cents, b.at);
+      for (const a of ride.attempts) st.upsertAttempt.run(ride.id, a.driverId, a.count);
     },
     dueRideIds: (now) => st.dueRides.all(now).map((r) => r.id),
     deleteRide: (id) => void st.deleteRide.run(id),

@@ -14,6 +14,8 @@ Plateforme VTC Hopcab (beta) : courses des donneurs d'ordre, comptes chauffeurs 
   - une enchère valide est **enregistrée**. La première ouvre une fenêtre (60 s par défaut) ;
     à sa clôture, **la proposition la plus basse gagne** (à prix égal, la plus ancienne) ;
   - un chauffeur n'a qu'une enchère : la nouvelle remplace l'ancienne ;
+  - **3 propositions au maximum par chauffeur et par course** (refusées ou enregistrées), pour l'empêcher de deviner le seuil
+    par tâtonnement. Un montant trop bas (qui n'est pas une enchère) ne compte pas. Accepter le prix affiché reste toujours possible ;
   - le gagnant touche exactement le prix qu'il a proposé ;
   - les montants des autres chauffeurs ne sont jamais communiqués.
 - Le prix client, le seuil et la marge restent **côté serveur** : l'API chauffeur ne les renvoie jamais.
@@ -108,6 +110,7 @@ les marges et le gagnant.
 | `PORT` | port du serveur | `3000` |
 | `DB_PATH` | fichier de la base | `data/hopcab.db` |
 | `BID_WINDOW_SEC` | durée de la fenêtre d'enchères | `60` |
+| `BID_MAX_ATTEMPTS` | propositions par chauffeur et par course | `3` |
 | `DEMO` | `1` : mode démo | désactivé |
 | `AUTO_APPROVE` | `1` : valide les comptes automatiquement | désactivé |
 | `COOKIE_SECURE` | `1` : cookie réservé à HTTPS (à activer en ligne) | désactivé |
@@ -125,10 +128,9 @@ les marges et le gagnant.
 
 ## État de la beta
 
-Fait : base de données, comptes chauffeurs, attribution entre plusieurs chauffeurs, import des courses (API et CSV), liste de courses.
+Fait : base de données, comptes chauffeurs, attribution entre plusieurs chauffeurs, import des courses (API et CSV), liste de courses, limite de propositions.
 
 Reste à faire :
-- limite de tentatives d'enchères par course ;
 - paiement et facturation ;
 - mise en ligne : HTTPS, nom de domaine, et base MySQL si l'hébergement l'impose (le schéma est en SQL standard,
   seuls `src/db.js` et `src/repo.js` sont à adapter) ;

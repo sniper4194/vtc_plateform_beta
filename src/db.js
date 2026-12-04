@@ -70,6 +70,15 @@ const MIGRATIONS = [
   CREATE UNIQUE INDEX idx_rides_external ON rides(partner_id, external_id);
   CREATE INDEX idx_rides_departure ON rides(departure_at);
   `,
+  // version 3 : nombre de propositions utilisées par chauffeur et par course
+  `
+  CREATE TABLE bid_attempts (
+    ride_id TEXT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+    driver_id INTEGER NOT NULL REFERENCES drivers(id),
+    count INTEGER NOT NULL,
+    PRIMARY KEY (ride_id, driver_id)
+  );
+  `,
 ];
 
 function openDb(file = ':memory:') {

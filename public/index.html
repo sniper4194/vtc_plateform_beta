@@ -132,7 +132,7 @@ header{display:flex;align-items:center;justify-content:space-between}
       <label class="label" for="amount">Ou proposez un prix plus élevé</label>
       <div class="field">
         <div class="input"><input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 38,50"><span>€</span></div>
-        <button class="btn-light" type="submit">Proposer</button>
+        <button class="btn-light" id="bidSubmit" type="submit">Proposer</button>
       </div>
       <div class="err" id="error" role="alert" hidden></div>
       <div class="hint" id="bidHint">Vous touchez le prix que vous proposez.</div>
@@ -376,6 +376,18 @@ header{display:flex;align-items:center;justify-content:space-between}
     show('accepted');
   }
 
+  function plural(n) { return n + (n > 1 ? ' propositions' : ' proposition'); }
+
+  // Nombre de propositions restantes pour cette course (limité pour empêcher de deviner le seuil).
+  function setAttempts(left) {
+    var none = left === 0;
+    $('amount').disabled = none;
+    $('bidSubmit').disabled = none;
+    $('bidHint').textContent = none
+      ? 'Vous avez utilisé toutes vos propositions pour cette course. Vous pouvez encore accepter le prix affiché.'
+      : 'Vous touchez le prix que vous proposez. Il vous reste ' + plural(left) + ' pour cette course.';
+  }
+
   function fillOffer(r) {
     $('departure').textContent = 'Départ : ' + when(r.departureAt);
     $('pickup').textContent = r.pickup;
@@ -385,6 +397,7 @@ header{display:flex;align-items:center;justify-content:space-between}
     $('passengers').textContent = r.passengers + (r.passengers > 1 ? ' passagers' : ' passager');
     $('offerPrice').textContent = eur(r.offerCents);
     $('acceptBtn').textContent = 'Accepter à ' + eur(r.offerCents);
+    setAttempts(r.attemptsLeft);
     var banner = $('windowBanner');
     banner.hidden = r.windowEndsInSec === null;
     if (r.windowEndsInSec !== null) banner.textContent = 'Des chauffeurs ont déjà proposé un prix. Clôture dans ' + r.windowEndsInSec + ' s.';
@@ -435,6 +448,7 @@ header{display:flex;align-items:center;justify-content:space-between}
     setError('');
     call('POST', '/api/rides/' + encodeURIComponent(id) + '/bid', { amount: amount }).then(function (res) {
       if (res.status === 400) { setError('Saisissez un montant valide, par exemple 38,50.'); return; }
+      if (res.status === 429) { setError('Vous avez utilisé toutes vos propositions pour cette course.'); refreshRide(); return; }
       if (res.status !== 200) { refreshRide(); return; }
       var d = res.data;
       if (d.result === 'not_a_bid') {
@@ -449,7 +463,10 @@ header{display:flex;align-items:center;justify-content:space-between}
         if (id !== selectedId) return;
         if (d.result === 'refused') {
           show('offer');
-          setError('Proposition refusée. Proposez un montant plus bas, ou acceptez le prix affiché.');
+          setError(d.attemptsLeft > 0
+            ? 'Proposition refusée. Proposez un montant plus bas, ou acceptez le prix affiché. Il vous reste ' + plural(d.attemptsLeft) + '.'
+            : 'Proposition refusée. Vous avez utilisé toutes vos propositions : acceptez le prix affiché ou passez cette course.');
+          setAttempts(d.attemptsLeft);
         } else {
           refreshRide();
         }
