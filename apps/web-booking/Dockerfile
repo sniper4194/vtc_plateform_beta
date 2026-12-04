@@ -21,6 +21,9 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3002 HOSTNAME=0.0.0.0
 WORKDIR /app
 COPY --from=build /app/apps/web-booking/.next/standalone ./
 COPY --from=build /app/apps/web-booking/.next/static apps/web-booking/.next/static
+# Next.js « standalone » ne copie pas public/ : sans cette ligne, le logo HopCab manquerait en production (404).
+COPY --from=build /app/apps/web-booking/public apps/web-booking/public
+RUN test -s apps/web-booking/public/logo-hopcab-symbole-clair.png
 USER node
 EXPOSE 3002
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
