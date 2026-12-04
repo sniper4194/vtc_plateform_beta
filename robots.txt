@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hopcab.fr/sitemap.xml
