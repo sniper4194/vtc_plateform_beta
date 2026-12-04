@@ -202,3 +202,10 @@ a.veh:hover{border-color:var(--yel)}
 .sticker.r{background:var(--card);border:1px solid var(--yel);color:var(--yel);bottom:-4%;right:-4%}
 .sticker.r b{font-size:17px;padding-inline:10px}
 @media (max-width:640px){.sticker{width:94px;height:94px}.sticker b{font-size:22px}.sticker.r b{font-size:14px}}
+
+/* Logo HopCab de l'utilisateur, recoloré pour le fond bleu nuit (doré → jaune, ardoise → blanc) */
+header.top .logo{display:flex;align-items:center;gap:10px}
+header.top .logo img{height:40px;width:auto}
+header.top .logo img.mot{height:30px}
+footer .logo img{width:150px;height:auto}
+@media (max-width:640px){header.top .logo img{height:34px}header.top .logo img.mot{height:26px}}
