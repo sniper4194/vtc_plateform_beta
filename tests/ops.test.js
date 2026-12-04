@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createServer } = require('../src/server');
+const { createServer } = require('../src/app');
 const { openDb } = require('../src/db');
 const { backupDb, backupFiles, latestAgeMs } = require('../src/backup');
 

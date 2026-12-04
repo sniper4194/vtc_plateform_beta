@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createServer } = require('../src/server');
+const { createServer } = require('../src/app');
 
 function start(opts) {
   const server = createServer({ windowMs: 200, log: () => {}, ...opts });
