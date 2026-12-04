@@ -242,3 +242,11 @@ section.green h2 em{font-style:normal;color:var(--green)}
 .pn-help{right:-5%;bottom:6%;width:148px;height:148px;background:var(--card);color:var(--tx);border:2px solid var(--amb)}
 @media (max-width:960px){.pn-price{left:4px}.pn-help{right:4px}}
 @media (max-width:640px){.pn{width:104px;height:104px;font-size:13px;padding:10px}.pn-help{width:112px;height:112px}}
+
+nav a.nav-green{color:var(--green);font-weight:700}
+nav a.nav-green:hover{background:rgba(52,211,153,.12);color:#6EE7B7}
+nav a.nav-green[aria-current="page"]{background:rgba(52,211,153,.14)}
+a.badge-green{text-decoration:none;transition:transform .3s var(--ease),background .2s}
+a.badge-green:hover{transform:translateY(-2px);background:rgba(52,211,153,.2)}
+section.dark.green{padding-top:56px;background:radial-gradient(ellipse at 20% 0,rgba(52,211,153,.18),transparent 60%)}
+section.green h1 em{color:var(--green)}
