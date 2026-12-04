@@ -358,8 +358,9 @@ function Row({ time, dist, category, from, to, price, rising, flight, badge, exp
   const ink = expanded ? c.ink : c.onSky;
   const body = (
     <View style={{ flexDirection: "row", gap: 12 }}>
-      <View style={{ width: 76 }}>
-        <Display size={26} color={ink} shadow={expanded ? c.yel : c.red}>{time}</Display>
+      <View style={{ width: 80 }}>
+        {/* Une seule ligne : en polices système (Classique), « 09:00 » ne tenait pas dans 76 px et passait à la ligne. */}
+        <Display size={26} color={ink} shadow={expanded ? c.yel : c.red} lines={1}>{time}</Display>
         {dist != null && <Cond size={12} color={expanded ? c.muted : c.dblue}>à {dist} km</Cond>}
       </View>
       <View style={{ width: 8, borderRadius: 4, backgroundColor: catColor(category), borderWidth: 2, borderColor: c.ink }} />
@@ -367,12 +368,13 @@ function Row({ time, dist, category, from, to, price, rising, flight, badge, exp
         <Slab size={14} color={ink} shadow={null} lines={expanded ? undefined : 2}>{from}</Slab>
         <Cond size={11} color={expanded ? c.red : c.dblue}>vers</Cond>
         <Slab size={14} color={ink} shadow={null} lines={expanded ? undefined : 2}>{to}</Slab>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+        {/* Passe à la ligne sur un petit écran plutôt que de couper la catégorie (360 px avec la pastille « Pour vous »). */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 4, alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
             <Display size={24} color={expanded ? c.ink : c.onSky} shadow={expanded ? c.yel : c.yel}>{price}</Display>
             {rising ? <Slab size={18} color={expanded ? c.red : c.dblue} shadow={null} style={{ lineHeight: 26 }}>↗</Slab> : null}
           </View>
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginLeft: "auto" }}>
             {badge}
             <Cond size={12} color={expanded ? c.muted : c.onSky}>{category}</Cond>
             {flight ? <Slab size={18} color={ink} shadow={null}>✈︎</Slab> : null}

@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { normalizeApiUrl } from "./format";
+import { VISIT, VISIT_REFUSED, visitCsv, visitGet, visitSilent } from "./visit";
 
 const TEST_APP = process.env.EXPO_PUBLIC_HOPCAB_TEST === "1";
 // Application de test : serveur de test fixé à la compilation (domaine choisi par la CI pendant le changement de nom).
@@ -169,6 +170,16 @@ export async function api<T = any>(path: string, body?: unknown, method?: "DELET
 }
 
 async function request<T>(path: string, body: unknown, method: "DELETE" | undefined, bearer: string | null, signal?: AbortSignal): Promise<T> {
+  // Mode Visite : aucune requête ne part. Lectures = données fictives ; actions = refusées avec un message clair.
+  if (VISIT) {
+    if (visitSilent(path)) return {} as T;
+    if (body === undefined && !method) {
+      const data = visitGet(path);
+      if (data !== undefined) return data as T;
+      throw new ApiError("Mode Visite : pas de données fictives pour cet écran.", 404, "VISIT");
+    }
+    throw new ApiError(VISIT_REFUSED, 409, "VISIT");
+  }
   let res: Response;
   try {
     res = await fetch(apiUrl + path, {
@@ -195,6 +206,7 @@ async function request<T>(path: string, body: unknown, method: "DELETE" | undefi
 
 /** Requête GET qui renvoie du texte (export CSV). */
 export async function apiText(path: string): Promise<string> {
+  if (VISIT) return visitCsv(path);
   let res: Response;
   try { res = await fetch(apiUrl + path, { headers: token ? { authorization: `Bearer ${token}` } : {} }); } catch { throw new ApiError(unreachableMessage(), 0, "NETWORK"); }
   const text = await res.text();

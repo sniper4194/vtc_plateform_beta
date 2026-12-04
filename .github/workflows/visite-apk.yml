@@ -1,0 +1,50 @@
+# APK « HopCab VISITE » (provisoire, demande de l'utilisateur du 04/12/2026) : application chauffeur sans connexion,
+# données fictives, aucune requête vers un serveur (apps/driver-app/src/visit.ts). S'installe à côté des autres
+# (identifiant com.hopcab.driver.visite). À retirer avec visit.ts quand l'utilisateur le demandera.
+name: APK HopCab VISITE (sans connexion)
+on:
+  push:
+    branches: [claude/optimistic-maxwell-sagq8e, staging/clicab]
+    paths: ["apps/driver-app/**", "packages/**", ".github/workflows/visite-apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_VISITE: "1"
+      # Adresse jamais appelée en mode Visite (garde-fou : port fermé de la machine elle-même).
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:9
+      ALLOW_CLEARTEXT: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: pnpm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Vérifier et générer le projet Android distinct
+        working-directory: apps/driver-app
+        run: |
+          pnpm typecheck
+          npx vitest run src/visit.test.ts
+          npx expo config --type public --json > /tmp/hopcab-visite-config.json
+          node -e "const c=require('/tmp/hopcab-visite-config.json');if(c.android.package!=='com.hopcab.driver.visite'||c.name!=='HopCab VISITE')process.exit(1)"
+          npx expo prebuild --platform android --no-install
+      - name: Compiler APK
+        working-directory: apps/driver-app/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Vérifier identifiant APK
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          APK=$(find apps/driver-app/android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.hopcab.driver.visite'"
+          cp "$APK" hopcab-visite.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hopcab-visite-apk
+          path: hopcab-visite.apk
+          if-no-files-found: error

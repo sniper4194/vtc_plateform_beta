@@ -7,6 +7,7 @@ import { reportCrash } from "./src/crashReport";
 // Doit être chargé au démarrage : Android relance la tâche de position en arrière-plan sans ouvrir les écrans.
 import "./src/liveLocation";
 import { ErrorBoundary } from "./src/ErrorBoundary";
+import { VISIT } from "./src/visit";
 import { registerPushToken, requestDriverNotifications, unregisterPushToken } from "./src/driverNotifications";
 import { useLandingAlert } from "./src/useLandingAlert";
 import { SpotPrompt } from "./src/identity";
@@ -252,13 +253,24 @@ const TABS: { key: Tab; label: string; glyph: string }[] = [
   { key: "compte", label: "Compte", glyph: "☰" },
 ];
 
+/** Bandeau permanent du mode Visite : personne ne doit confondre ces données fictives avec de vraies courses. */
+function VisitBanner() {
+  return (
+    <View accessibilityRole="header" style={{ backgroundColor: "#f7b30a", paddingVertical: 5, paddingHorizontal: 12, alignItems: "center" }}>
+      <Text style={{ color: "#0b2a4a", fontWeight: "900", fontSize: 12, letterSpacing: 0.5 }}>MODE VISITE · données fictives · rien n'est envoyé</Text>
+    </View>
+  );
+}
+
 function Root({ onReady }: { onReady: () => void }) {
   const [mode, setMode] = useState<ThemeMode>("light");
   // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature, Prestige ou Bleu nuit (charte du site) en option.
   const [style, setStyle] = useState<ThemeStyle>("classic");
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [ready, setReady] = useState(false);
-  const [authed, setAuthed] = useState(false);
+  // Mode Visite (APK à part, données fictives) : on entre directement, sans écran de connexion, et on y reste.
+  const [authed, setAuthedState] = useState(VISIT);
+  const setAuthed = (value: boolean) => setAuthedState(VISIT || value);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [notificationsReady, setNotificationsReady] = useState(false);
   const [tab, setTab] = useState<Tab>("cap");
@@ -294,7 +306,8 @@ function Root({ onReady }: { onReady: () => void }) {
   // Prévient l'écran d'ouverture que l'application est prête (il sort alors dès que l'animation est jouée).
   useEffect(() => { if (ready) onReady(); }, [ready]);
   useEffect(() => {
-    if (!ready) return;
+    // Mode Visite : ni demande d'autorisation de notifications, ni position, ni jeton push (rien n'est envoyé).
+    if (!ready || VISIT) return;
     let active = true;
     void requestDriverNotifications().finally(() => {
       if (active) setNotificationsReady(true);
@@ -390,6 +403,7 @@ function Root({ onReady }: { onReady: () => void }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.sky }}>
         <StatusBar style={barStyle} />
+        {VISIT && <VisitBanner />}
         <MissionScreen rideId={missionId} onClose={() => setMissionId(null)} notify={toast.show} />
         {toast.node}
         <SpotPrompt notify={toast.show} />
@@ -399,6 +413,7 @@ function Root({ onReady }: { onReady: () => void }) {
   return (
     <SafeAreaView key={themeKey} style={{ flex: 1, backgroundColor: c.sky }}>
       <StatusBar style={tab === "cap" ? "light" : barStyle} />
+      {VISIT && <VisitBanner />}
       <View style={{ flex: 1 }}>
         {tab === "radar" && <Radar notify={toast.show} />}
         {tab === "cap" && <Cap dark={dark} onToggleTheme={toggleTheme} onChooseTheme={openThemeChoice} goRadar={() => setTab("radar")} onQuit={async () => { await unregisterPushToken((path, body) => api(path, body)); try{await logout();}catch{toast.show("Déconnexion locale ; révocation serveur non confirmée.");}finally{setAuthed(false);setMissionId(null);setShowMessages(false);} }} notify={toast.show} openMission={setMissionId} openMessages={() => setShowMessages(true)} />}
