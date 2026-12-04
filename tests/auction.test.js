@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const a = require('../src/auction');
 
-const SAMPLE = { id: 'r1', clientPriceTtcCents: 6130, pickup: 'A', destination: 'B', distanceKm: 1, durationMin: 1, passengers: 1, departureInMin: 1 };
+const SAMPLE = { id: 'r1', clientPriceTtcCents: 6130, pickup: 'A', destination: 'B', distanceKm: 1, durationMin: 1, passengers: 1, departureAt: 60000 };
 const W = 60000;
 
 test("accepter au prix affiché attribue tout de suite, les autres sont refusés", () => {

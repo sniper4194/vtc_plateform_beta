@@ -5,9 +5,10 @@
   "description": "Plateforme VTC Hopcab : écran chauffeur et enchères de prix",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "driver": "node scripts/driver.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13"
   }
 }

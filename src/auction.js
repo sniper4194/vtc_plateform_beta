@@ -71,7 +71,7 @@ function viewFor(ride, driverId, now) {
     distanceKm: ride.distanceKm,
     durationMin: ride.durationMin,
     passengers: ride.passengers,
-    departureInMin: ride.departureInMin,
+    departureInMin: Math.max(0, Math.round((ride.departureAt - now) / 60000)),
     offerCents: pricing.startCents(ride.clientPriceTtcCents),
     myBidCents: mine ? mine.cents : null,
     priceCents: state === 'won' ? ride.paidCents : null,

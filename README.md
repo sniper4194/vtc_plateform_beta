@@ -1,6 +1,6 @@
 # vtc_plateform_beta
 
-Plateforme VTC Hopcab (beta) : écran chauffeur avec enchère de prix.
+Plateforme VTC Hopcab (beta) : comptes chauffeurs et enchères de prix, avec base de données.
 
 ## Principe tarifaire
 
@@ -20,38 +20,69 @@ Plateforme VTC Hopcab (beta) : écran chauffeur avec enchère de prix.
 
 Les règles et les pourcentages sont dans `src/pricing.js` (montants en centimes).
 
-## Lancer
+## Comptes chauffeurs
+
+- Inscription (nom, téléphone, numéro de carte VTC, e-mail, mot de passe de 10 caractères minimum), connexion, déconnexion.
+- Un nouveau compte est **en attente** : le chauffeur ne voit aucune course tant que Hopcab n'a pas vérifié sa carte VTC.
+  En mode démo, les comptes sont validés automatiquement.
+- Validation en ligne de commande :
 
 ```bash
-npm start            # http://localhost:3000
+npm run driver -- list pending
+npm run driver -- approve karim@example.com
+npm run driver -- suspend karim@example.com
+```
+
+- Sécurité : mots de passe hachés (scrypt), jetons de session stockés sous forme d'empreinte, cookie `HttpOnly` +
+  `SameSite=Strict`, blocage après 5 échecs de connexion (15 min), JSON et origine contrôlés sur chaque requête qui modifie des données.
+
+## Lancer
+
+Node **22.13 ou plus** est nécessaire (base SQLite intégrée à Node, aucune autre dépendance). Vérifiez avec `node --version`.
+
+```bash
+npm start            # http://localhost:3000, base dans data/hopcab.db
 npm test
 ```
 
-Mode démo (course d'exemple rejouable, page de coulisses) et fenêtre d'enchères plus courte :
+Mode démo (course d'exemple rejouable, comptes validés automatiquement, page de coulisses) :
 
 ```bash
 # PowerShell
 $env:DEMO=1; $env:BID_WINDOW_SEC=20; npm start
 ```
 
-En mode démo, ouvre plusieurs onglets pour simuler plusieurs chauffeurs (chaque onglet est un chauffeur
-différent, ou `http://localhost:3000/?driver=karim`), et `http://localhost:3000/admin` pour voir les
-propositions, les marges et le gagnant.
+Pour simuler plusieurs chauffeurs, utilisez des navigateurs ou fenêtres de navigation privée différents
+(les onglets d'une même fenêtre partagent la session). `http://localhost:3000/admin` affiche les propositions,
+les marges et le gagnant.
 
-Aucune dépendance : Node 18 ou plus.
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `PORT` | port du serveur | `3000` |
+| `DB_PATH` | fichier de la base | `data/hopcab.db` |
+| `BID_WINDOW_SEC` | durée de la fenêtre d'enchères | `60` |
+| `DEMO` | `1` : mode démo | désactivé |
+| `AUTO_APPROVE` | `1` : valide les comptes automatiquement | désactivé |
+| `COOKIE_SECURE` | `1` : cookie réservé à HTTPS (à activer en ligne) | désactivé |
 
 ## Structure
 
 - `src/pricing.js` : règles de prix et décision sur une enchère
 - `src/auction.js` : attribution d'une course entre plusieurs chauffeurs
-- `src/server.js` : API (`GET /api/ride`, `POST /api/ride/accept`, `POST /api/ride/bid`) et pages
-- `public/index.html` : écran chauffeur
-- `public/admin.html` : coulisses (mode démo uniquement)
-- `tests/` : tests du calcul et de l'API
+- `src/auth.js` : mots de passe, jetons, validation, limite de tentatives
+- `src/db.js` : base SQLite et migrations ; `src/repo.js` : accès aux données
+- `src/server.js` : API et pages ; `scripts/driver.js` : validation des chauffeurs
+- `public/index.html` : écran chauffeur ; `public/admin.html` : coulisses (démo uniquement)
+- `tests/` : tests du calcul, de l'attribution, des comptes, de la base et de l'API
 
 ## État de la beta
 
-La course d'exemple est en mémoire (une seule, perdue au redémarrage). L'identifiant du chauffeur est
-fourni par le navigateur : ce n'est pas une authentification. Il reste à brancher : base de données,
-authentification des chauffeurs, import des courses des donneurs d'ordre, limite de tentatives
-par course et paiement.
+Fait : base de données, comptes chauffeurs, attribution entre plusieurs chauffeurs.
+
+Reste à faire :
+- import des courses des donneurs d'ordre (aujourd'hui une seule course d'exemple, en mode démo) et liste de courses ;
+- limite de tentatives d'enchères par course ;
+- paiement et facturation ;
+- mise en ligne : HTTPS, nom de domaine, et base MySQL si l'hébergement l'impose (le schéma est en SQL standard,
+  seuls `src/db.js` et `src/repo.js` sont à adapter) ;
+- réinitialisation du mot de passe et e-mails (aucun e-mail n'est envoyé aujourd'hui).

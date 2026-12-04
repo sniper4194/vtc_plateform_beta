@@ -32,6 +32,11 @@ header{display:flex;align-items:center;justify-content:space-between}
 .btn-primary{height:58px;border:0;border-radius:16px;background:#F5B301;color:#0F172A;font-size:17px;font-weight:700}
 .btn-light{height:52px;padding:0 20px;border:0;border-radius:12px;background:#F1F5F9;color:#0F172A;font-size:15px;font-weight:700}
 .btn-ghost{height:44px;border:0;border-radius:12px;background:transparent;color:#CBD5E1;font-size:15px;font-weight:500}
+.link{background:none;border:0;color:#F5B301;font-size:14px;font-weight:600;padding:8px 0;text-decoration:underline}
+.field-label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#CBD5E1}
+.text{height:48px;border:1px solid #64748B;border-radius:12px;background:#0F172A;color:#F1F5F9;font-family:inherit;font-size:16px;padding:0 14px;width:100%}
+.text:focus{outline:0;border-color:#F5B301;box-shadow:0 0 0 2px rgba(245,179,1,0.35)}
+.who{display:flex;align-items:center;gap:12px;font-size:13px;color:#CBD5E1}
 .btn-outline{height:48px;padding:0 24px;border:1px solid #475569;border-radius:14px;background:transparent;color:#F1F5F9;font-size:15px;font-weight:600}
 .actions{margin-top:auto;display:flex;flex-direction:column;gap:10px}
 .center{flex:1;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:0 12px}
@@ -50,8 +55,45 @@ header{display:flex;align-items:center;justify-content:space-between}
 <main>
   <header>
     <div class="logo">Hopcab</div>
-    <div class="online"><span class="dot"></span>En ligne</div>
+    <div class="who" id="who" hidden><span id="whoName"></span><button class="link" id="logoutBtn" type="button">Se déconnecter</button></div>
   </header>
+
+  <section id="auth" hidden style="display:flex;flex-direction:column;gap:16px;flex:1">
+    <form class="card" id="loginForm" novalidate>
+      <h1 style="margin:0;font-size:22px">Connexion chauffeur</h1>
+      <label class="field-label">Adresse e-mail<input class="text" id="loginEmail" type="email" autocomplete="username" required></label>
+      <label class="field-label">Mot de passe<input class="text" id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="loginError" role="alert" hidden></div>
+      <button class="btn-primary" type="submit">Se connecter</button>
+      <button class="link" id="toRegister" type="button">Pas encore de compte ? Créer un compte</button>
+    </form>
+    <form class="card" id="registerForm" novalidate hidden>
+      <h1 style="margin:0;font-size:22px">Créer un compte chauffeur</h1>
+      <label class="field-label">Nom et prénom<input class="text" id="regName" type="text" autocomplete="name" required></label>
+      <label class="field-label">Téléphone<input class="text" id="regPhone" type="tel" autocomplete="tel" required></label>
+      <label class="field-label">Numéro de carte VTC<input class="text" id="regCard" type="text" autocomplete="off" required></label>
+      <label class="field-label">Adresse e-mail<input class="text" id="regEmail" type="email" autocomplete="username" required></label>
+      <label class="field-label">Mot de passe (10 caractères minimum)<input class="text" id="regPassword" type="password" autocomplete="new-password" required></label>
+      <div class="err" id="registerError" role="alert" hidden></div>
+      <button class="btn-primary" type="submit">Créer mon compte</button>
+      <button class="link" id="toLogin" type="button">J'ai déjà un compte</button>
+    </form>
+  </section>
+
+  <section id="accountPending" class="center" hidden>
+    <h2>Compte en cours de validation</h2>
+    <p>Nous vérifions votre carte VTC. Vous pourrez accepter des courses dès que votre compte sera validé.</p>
+  </section>
+
+  <section id="accountSuspended" class="center" hidden>
+    <h2>Compte suspendu</h2>
+    <p>Contactez Hopcab pour plus d'informations.</p>
+  </section>
+
+  <section id="none" class="center" hidden>
+    <h2>Aucune course pour le moment</h2>
+    <p>Les nouvelles courses apparaissent ici automatiquement.</p>
+  </section>
 
   <section id="offer" hidden style="display:flex;flex-direction:column;gap:16px;flex:1">
     <div class="card">
@@ -131,25 +173,31 @@ header{display:flex;align-items:center;justify-content:space-between}
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var sections = ['offer', 'evaluating', 'pending', 'accepted', 'passed', 'taken', 'lost'];
+  var sections = ['auth', 'accountPending', 'accountSuspended', 'none', 'offer', 'evaluating', 'pending', 'accepted', 'passed', 'taken', 'lost'];
   var current = null;
   var ride = null;
+  var driver = null;
+  var tick = 0;
 
-  // Beta : un identifiant par onglet (plusieurs onglets = plusieurs chauffeurs).
-  // Une vraie authentification remplacera cet identifiant.
-  var driverId = (function () {
-    var fromUrl = new URLSearchParams(location.search).get('driver');
-    if (fromUrl && /^[A-Za-z0-9_-]{1,40}$/.test(fromUrl)) { sessionStorage.setItem('driverId', fromUrl); }
-    var id = sessionStorage.getItem('driverId');
-    if (!id) { id = 'chauffeur-' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('driverId', id); }
-    return id;
-  })();
+  var ERRORS = {
+    invalid_email: 'Adresse e-mail invalide.',
+    invalid_password: 'Le mot de passe doit contenir au moins 10 caractères.',
+    invalid_name: 'Indiquez votre nom et prénom.',
+    invalid_phone: 'Numéro de téléphone invalide.',
+    invalid_vtc_card: 'Numéro de carte VTC invalide.',
+    email_taken: 'Un compte existe déjà avec cette adresse e-mail.',
+    invalid_credentials: 'Adresse e-mail ou mot de passe incorrect.',
+    too_many_attempts: 'Trop de tentatives. Réessayez dans quelques minutes.',
+    account_suspended: 'Ce compte est suspendu.'
+  };
 
   function eur(cents) { return (cents / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
 
   function show(name) {
     current = name;
     sections.forEach(function (s) { $(s).hidden = s !== name; });
+    $('who').hidden = !driver;
+    if (name === 'auth') { $('loginForm').hidden = false; $('registerForm').hidden = true; }
   }
 
   function setError(msg) {
@@ -158,15 +206,66 @@ header{display:flex;align-items:center;justify-content:space-between}
     $('bidHint').hidden = !!msg;
   }
 
+  function setFormError(id, msg) { $(id).textContent = msg || ''; $(id).hidden = !msg; }
+
   function call(method, url, body) {
-    var headers = { 'X-Driver-Id': driverId };
-    if (body) headers['Content-Type'] = 'application/json';
-    return fetch(url, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); });
+    return fetch(url, {
+      method: method,
+      headers: method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+      body: method === 'POST' ? JSON.stringify(body || {}) : undefined
+    }).then(function (r) {
+      return r.json().then(function (data) { return { status: r.status, data: data }; });
+    }).then(function (res) {
+      if (res.status === 401 && url.indexOf('/api/auth/') !== 0) { driver = null; show('auth'); }
+      return res;
+    });
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  // ---------- Compte ----------
+  function setDriver(d) {
+    driver = d;
+    $('whoName').textContent = d ? d.name : '';
+  }
+
+  function enter(d) {
+    setDriver(d);
+    current = null;
+    if (d.status === 'pending') { show('accountPending'); return; }
+    if (d.status === 'suspended') { show('accountSuspended'); return; }
+    refresh();
+  }
+
+  $('toRegister').addEventListener('click', function () { $('loginForm').hidden = true; $('registerForm').hidden = false; });
+  $('toLogin').addEventListener('click', function () { $('registerForm').hidden = true; $('loginForm').hidden = false; });
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    setFormError('loginError', '');
+    call('POST', '/api/auth/login', { email: $('loginEmail').value, password: $('loginPassword').value }).then(function (res) {
+      if (res.status === 200) { $('loginPassword').value = ''; enter(res.data.driver); }
+      else setFormError('loginError', ERRORS[res.data.error] || 'Connexion impossible.');
+    });
+  });
+
+  $('registerForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    setFormError('registerError', '');
+    call('POST', '/api/auth/register', {
+      name: $('regName').value, phone: $('regPhone').value, vtcCardNumber: $('regCard').value,
+      email: $('regEmail').value, password: $('regPassword').value
+    }).then(function (res) {
+      if (res.status === 201) { $('regPassword').value = ''; enter(res.data.driver); }
+      else setFormError('registerError', ERRORS[res.data.error] || 'Inscription impossible.');
+    });
+  });
+
+  $('logoutBtn').addEventListener('click', function () {
+    call('POST', '/api/auth/logout').then(function () { setDriver(null); ride = null; show('auth'); });
+  });
+
+  // ---------- Course ----------
   function done(priceCents, viaBid) {
     $('acceptedTitle').textContent = viaBid ? 'Proposition retenue' : 'Course acceptée';
     $('acceptedPrice').textContent = eur(priceCents);
@@ -193,6 +292,7 @@ header{display:flex;align-items:center;justify-content:space-between}
     document.querySelectorAll('.reset').forEach(function (b) { b.hidden = !r.demo; });
     if (current === 'evaluating' || current === 'passed') return;
 
+    if (r.state === 'none') { if (current !== 'none') show('none'); return; }
     if (r.state === 'won') { if (current !== 'accepted') done(r.priceCents, r.myBidCents !== null); return; }
     if (r.state === 'lost') { if (current !== 'lost') show('lost'); return; }
     if (r.state === 'taken') { if (current !== 'taken') show('taken'); return; }
@@ -202,12 +302,19 @@ header{display:flex;align-items:center;justify-content:space-between}
       if (current !== 'pending') show('pending');
       return;
     }
-    // état « open »
     fillOffer(r);
     if (current !== 'offer') { $('amount').value = ''; setError(''); show('offer'); }
   }
 
-  function refresh() { return call('GET', '/api/ride').then(function (res) { if (res.status === 200) apply(res.data); }); }
+  function refresh() {
+    return call('GET', '/api/ride').then(function (res) {
+      if (res.status === 200) apply(res.data);
+      else if (res.status === 403) {
+        setDriver(driver && { id: driver.id, name: driver.name, status: res.data.error === 'account_pending' ? 'pending' : 'suspended' });
+        show(res.data.error === 'account_pending' ? 'accountPending' : 'accountSuspended');
+      }
+    });
+  }
 
   $('acceptBtn').addEventListener('click', function () {
     call('POST', '/api/ride/accept').then(function (res) {
@@ -224,7 +331,7 @@ header{display:flex;align-items:center;justify-content:space-between}
     setError('');
     call('POST', '/api/ride/bid', { amount: amount }).then(function (res) {
       if (res.status === 400) { setError('Saisissez un montant valide, par exemple 38,50.'); return; }
-      if (res.status === 409) { refresh(); return; }
+      if (res.status !== 200) { refresh(); return; }
       var d = res.data;
       if (d.result === 'not_a_bid') {
         setError('Proposez un montant supérieur à ' + eur(d.offerCents) + ', ou acceptez ce prix.');
@@ -251,8 +358,20 @@ header{display:flex;align-items:center;justify-content:space-between}
     });
   });
 
-  refresh();
-  setInterval(function () { if (!document.hidden) refresh(); }, 1000);
+  // ---------- Démarrage ----------
+  call('GET', '/api/auth/me').then(function (res) {
+    if (res.status === 200) enter(res.data.driver); else show('auth');
+  });
+
+  setInterval(function () {
+    if (document.hidden || !driver) return;
+    tick += 1;
+    if (driver.status === 'pending') {
+      if (tick % 5 === 0) call('GET', '/api/auth/me').then(function (res) { if (res.status === 200 && res.data.driver.status !== 'pending') enter(res.data.driver); });
+      return;
+    }
+    if (driver.status === 'approved') refresh();
+  }, 1000);
 })();
 </script>
 </body>
