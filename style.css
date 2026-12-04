@@ -229,3 +229,5 @@ section.green h2 em{font-style:normal;color:var(--green)}
 .badge-green svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.green{background:var(--green);border-color:var(--green);color:#06281c}
 .btn.green:hover{background:#6EE7B7}
+
+.sticker.y b{font-size:19px;line-height:1.15;padding:0 12px;text-align:center}
