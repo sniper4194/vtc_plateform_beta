@@ -7,6 +7,22 @@
  --display:"Rozha One",Georgia,serif;--slab:"Alfa Slab One",Georgia,serif;--cond:"Anton",Impact,sans-serif;--script:"Kaushan Script",cursive}
 html[data-theme="signature"]{--sky:#f5eedd;--sky2:#efe4cc;--on-sky:#0b2a4a;--blue:#0b2a4a;--dblue:#071d35;--red:#ee2a14;--yel:#ee2a14;--cream:#fffaf0;--ink:#0b2a4a;--muted:#5b5f6e;--navy:#0b2a4a}
 html[data-theme="prestige"]{--sky:#18140d;--sky2:#2b2316;--on-sky:#fff5d8;--blue:#d5a83b;--dblue:#f4cd67;--red:#e2b64b;--yel:#f4cd67;--cream:#241e14;--ink:#fff5d8;--muted:#dbcda7;--navy:#0d0b08}
+/* Thèmes tirés des deux versions du logo fourni par l'utilisateur (04/12/2026) : Ambre = doré + ardoise, Menthe = menthe + bleu marine. Police Poppins (OFL, auto-hébergée), proche du lettrage du logo. Noms à confirmer. */
+@font-face{font-family:"Poppins";src:url(fonts/poppins-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/poppins-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/poppins-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+html[data-theme="ambre"]{--sky:#f2f7f3;--sky2:#e9eee6;--on-sky:#353f49;--blue:#c9901f;--dblue:#8a5f0c;--red:#a06c0e;--yel:#d9a43a;--cream:#ffffff;--ink:#353f49;--muted:#5f6a73;--navy:#2f3841;--logo:url(img/logo-mark-ambre.png)}
+html[data-theme="menthe"]{--sky:#f0fbf5;--sky2:#dcf5e8;--on-sky:#14234b;--blue:#14234b;--dblue:#1e7a54;--red:#1e7a54;--yel:#7ee4b5;--cream:#ffffff;--ink:#14234b;--muted:#4a5878;--navy:#14234b;--logo:url(img/logo-mark-menthe.png)}
+html:is([data-theme="ambre"],[data-theme="menthe"]){--display:"Poppins",system-ui,sans-serif;--slab:"Poppins",system-ui,sans-serif;--cond:"Poppins",system-ui,sans-serif;--script:"Poppins",system-ui,sans-serif}
+html:is([data-theme="ambre"],[data-theme="menthe"]) :is(h1,h2,.logo){font-weight:800;letter-spacing:-.02em;text-shadow:none}
+html:is([data-theme="ambre"],[data-theme="menthe"]) h1 em{text-shadow:none}
+html:is([data-theme="ambre"],[data-theme="menthe"]) section.navy h2,html:is([data-theme="ambre"],[data-theme="menthe"]) footer .logo{text-shadow:none}
+html:is([data-theme="ambre"],[data-theme="menthe"]) :is(h3,nav a,.btn,.pill,.kicker,th,.theme-control,details.dev summary){font-weight:700}
+html:is([data-theme="ambre"],[data-theme="menthe"]) .script{font-weight:500;font-size:clamp(20px,2.4vw,26px)}
+html:is([data-theme="ambre"],[data-theme="menthe"]) .kicker,html:is([data-theme="ambre"],[data-theme="menthe"]) .pill{letter-spacing:.08em;font-size:13px}
+html:is([data-theme="ambre"],[data-theme="menthe"]) section.navy .kicker{color:var(--yel)}
+html:is([data-theme="ambre"],[data-theme="menthe"]) header.top .logo{display:flex;align-items:center;gap:10px;font-size:32px}
+html:is([data-theme="ambre"],[data-theme="menthe"]) header.top .logo i{display:block;width:40px;height:49px;background:var(--logo) center/contain no-repeat;color:transparent;font-size:0}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}

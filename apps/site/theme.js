@@ -1,8 +1,11 @@
 (() => {
   const images = {
-    classique: "/img/hopcab-driver-classique.png",
-    signature: "/img/hopcab-driver-signature.png",
-    prestige: "/img/hopcab-driver-prestige.png",
+    classique: "img/hopcab-driver-classique.png",
+    signature: "img/hopcab-driver-signature.png",
+    prestige: "img/hopcab-driver-prestige.png",
+    // Pas encore de capture de l'application dans ces deux thèmes : capture Classique en attendant.
+    ambre: "img/hopcab-driver-classique.png",
+    menthe: "img/hopcab-driver-classique.png",
   };
   // Mêmes 3 thèmes que l'application chauffeur ; anciens choix repris (Nuit → Signature, Aéroport → Classique).
   const former = { nuit: "signature", aeroport: "classique", original: "classique" };
