@@ -85,7 +85,7 @@ h3{font-size:19px;margin:0 0 8px;font-weight:700}
 
 /* Bandeau de confiance */
 .trust{background:var(--bg2);border-block:1px solid var(--line);padding:22px 0}
-.trust ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.trust ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .trust li{display:flex;gap:12px;align-items:center;font-size:15px;font-weight:600;color:var(--mut)}
 .trust svg{flex:none;stroke:var(--amb);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;box-sizing:content-box}
 
