@@ -56,13 +56,80 @@ footer{border-top:1px solid #1E293B;padding:24px 0 40px;font-size:13px;color:#94
  h1{font-size:36px}
  .steps,.rules{grid-template-columns:1fr}
 }
+
+/* ---- animations ---- */
+:root{--ease:cubic-bezier(.22,.8,.2,1)}
+/* chargement : rideau jaune qui se lève */
+.curtain{position:fixed;inset:0;z-index:100;background:#F5B301;display:flex;align-items:center;justify-content:center;transition:transform .9s var(--ease) .35s;pointer-events:none}
+.curtain b{font-size:34px;letter-spacing:-.5px;color:#0F172A;animation:pop .6s var(--ease) both}
+body.ready .curtain{transform:translateY(-100%)}
+body.ready .curtain b{opacity:0;transition:opacity .25s}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+body:not(.ready){overflow:hidden}
+/* entrée du hero */
+.hero .kicker,.hero h1,.hero .lead,.hero .cta,.hero .small,.hero .phone{opacity:0;transform:translateY(22px)}
+body.ready .hero .kicker,body.ready .hero h1,body.ready .hero .lead,body.ready .hero .cta,body.ready .hero .small,body.ready .hero .phone{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+body.ready .hero h1{transition-delay:.9s}body.ready .hero .kicker{transition-delay:.8s}
+body.ready .hero .lead{transition-delay:1s}body.ready .hero .cta{transition-delay:1.1s}
+body.ready .hero .small{transition-delay:1.2s}body.ready .hero .phone{transition-delay:1.05s}
+/* menu rond : le bouton se déploie en plein écran */
+.burger{position:relative;z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid #475569;background:#0F172A;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:border-color .2s}
+.burger:hover{border-color:#F5B301}
+.burger:focus-visible{outline:2px solid #F5B301;outline-offset:3px}
+.burger i{display:block;width:18px;height:2px;background:#F1F5F9;border-radius:2px;transition:transform .4s var(--ease),opacity .2s}
+.menu-open .burger i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-open .burger i:nth-child(2){opacity:0}
+.menu-open .burger i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.overlay{position:fixed;inset:0;z-index:50;background:#F5B301;clip-path:circle(0 at calc(100% - 44px) 44px);transition:clip-path .8s var(--ease);visibility:hidden}
+.menu-open .overlay{clip-path:circle(150% at calc(100% - 44px) 44px);visibility:visible}
+.overlay nav{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 8vw;gap:6px}
+.overlay a{font-size:clamp(30px,6vw,56px);font-weight:700;letter-spacing:-1px;color:#0F172A;text-decoration:none;opacity:0;transform:translateX(-24px);transition:opacity .4s,transform .5s var(--ease);width:max-content}
+.overlay a:hover{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+.menu-open .overlay a{opacity:1;transform:none}
+.menu-open .overlay a:nth-child(1){transition-delay:.25s}.menu-open .overlay a:nth-child(2){transition-delay:.33s}
+.menu-open .overlay a:nth-child(3){transition-delay:.41s}.menu-open .overlay a:nth-child(4){transition-delay:.49s}
+.head-r{display:flex;align-items:center;gap:12px}
+/* apparition au défilement */
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.steps .reveal:nth-child(2),.rules .reveal:nth-child(2){transition-delay:.12s}
+.steps .reveal:nth-child(3),.rules .reveal:nth-child(3){transition-delay:.24s}
+.rules .reveal:nth-child(4){transition-delay:.36s}
+/* cartes : un bloc s'agrandit, les autres s'effacent légèrement */
+.steps:hover .card,.rules:hover .card{opacity:.55}
+.steps .card:hover,.rules .card:hover{opacity:1;transform:translateY(-6px);border-color:#F5B301;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.card{transition:opacity .35s,transform .45s var(--ease),border-color .3s,box-shadow .3s}
+.reveal.card.in{transition:opacity .35s,transform .45s var(--ease),border-color .3s,box-shadow .3s}
+.num{transition:transform .5s var(--ease)}
+.card:hover .num{transform:rotate(360deg) scale(1.1)}
+/* prix qui défile + téléphone qui flotte */
+.phone{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+body.ready .hero .phone{animation:float 6s ease-in-out 2s infinite}
+.btn-primary{position:relative;overflow:hidden;transition:transform .3s var(--ease),background .2s}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn-primary::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%)}
+.btn-primary:hover::after{transform:translateX(120%);transition:transform .7s var(--ease)}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
+ .curtain{display:none}body:not(.ready){overflow:auto}
+ .reveal,.hero .kicker,.hero h1,.hero .lead,.hero .cta,.hero .small,.hero .phone{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
+<div class="curtain" aria-hidden="true"><b>Hopcab</b></div>
+<div class="overlay" id="menu"><nav aria-label="Menu">
+ <a href="#fonctionnement">Comment ça marche</a>
+ <a href="#regles">Les règles</a>
+ <a href="/chauffeur">Espace chauffeur</a>
+ <a href="/chauffeur">Créer mon compte</a>
+</nav></div>
 <div class="wrap">
  <header>
   <a class="logo" href="/">Hopcab</a>
-  <a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
+  <div class="head-r"><a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
  </header>
 
  <div class="hero">
@@ -97,20 +164,20 @@ footer{border-top:1px solid #1E293B;padding:24px 0 40px;font-size:13px;color:#94
   <h2>Comment ça marche</h2>
   <p class="sub">Trois étapes, sans négociation interminable.</p>
   <div class="steps">
-   <div class="card"><div class="num">1</div><h3>Vous voyez la course</h3><p>Trajet, horaire, durée, passagers et rémunération proposée. Rien de caché.</p></div>
-   <div class="card"><div class="num">2</div><h3>Vous choisissez</h3><p>Accepter le prix affiché, ou proposer un montant plus élevé pour cette course.</p></div>
-   <div class="card"><div class="num">3</div><h3>Vous êtes fixé</h3><p>Votre proposition est acceptée ou non. Si elle l'est, vous touchez exactement le prix proposé.</p></div>
+   <div class="card reveal"><div class="num">1</div><h3>Vous voyez la course</h3><p>Trajet, horaire, durée, passagers et rémunération proposée. Rien de caché.</p></div>
+   <div class="card reveal"><div class="num">2</div><h3>Vous choisissez</h3><p>Accepter le prix affiché, ou proposer un montant plus élevé pour cette course.</p></div>
+   <div class="card reveal"><div class="num">3</div><h3>Vous êtes fixé</h3><p>Votre proposition est acceptée ou non. Si elle l'est, vous touchez exactement le prix proposé.</p></div>
   </div>
  </section>
 
- <section>
+ <section id="regles">
   <h2>Des règles simples et équitables</h2>
   <p class="sub">Le même fonctionnement pour tous les chauffeurs.</p>
   <div class="rules">
-   <div class="card"><h3>Premier à accepter, premier servi</h3><p>Si plusieurs chauffeurs voient la course, le premier qui accepte le prix affiché la obtient immédiatement.</p></div>
-   <div class="card"><h3>Sinon, le prix le plus bas gagne</h3><p>Si personne n'accepte, une courte fenêtre s'ouvre pour les propositions. La plus basse est retenue ; à égalité, la plus ancienne.</p></div>
-   <div class="card"><h3>Trois propositions par course</h3><p>Chaque chauffeur peut proposer jusqu'à trois montants pour une même course.</p></div>
-   <div class="card"><h3>Une réponse nette</h3><p>Une proposition est acceptée ou refusée, sans contre-offre. Vous restez maître de votre prix.</p></div>
+   <div class="card reveal"><h3>Premier à accepter, premier servi</h3><p>Si plusieurs chauffeurs voient la course, le premier qui accepte le prix affiché la obtient immédiatement.</p></div>
+   <div class="card reveal"><h3>Sinon, le prix le plus bas gagne</h3><p>Si personne n'accepte, une courte fenêtre s'ouvre pour les propositions. La plus basse est retenue ; à égalité, la plus ancienne.</p></div>
+   <div class="card reveal"><h3>Trois propositions par course</h3><p>Chaque chauffeur peut proposer jusqu'à trois montants pour une même course.</p></div>
+   <div class="card reveal"><h3>Une réponse nette</h3><p>Une proposition est acceptée ou refusée, sans contre-offre. Vous restez maître de votre prix.</p></div>
   </div>
  </section>
 
@@ -122,5 +189,23 @@ footer{border-top:1px solid #1E293B;padding:24px 0 40px;font-size:13px;color:#94
 
  <footer><span>© Hopcab</span><a href="/chauffeur">Espace chauffeur</a></footer>
 </div>
+<script>
+(function(){
+ var b=document.body;
+ function go(){b.classList.add('ready')}
+ if(document.readyState==='complete')setTimeout(go,350);else addEventListener('load',function(){setTimeout(go,350)});
+ setTimeout(go,2500);
+ var btn=document.getElementById('burger');
+ function toggle(open){b.classList.toggle('menu-open',open);btn.setAttribute('aria-expanded',open);b.style.overflow=open?'hidden':''}
+ btn.addEventListener('click',function(){toggle(!b.classList.contains('menu-open'))});
+ document.querySelectorAll('#menu a').forEach(function(a){a.addEventListener('click',function(){toggle(false)})});
+ addEventListener('keydown',function(e){if(e.key==='Escape')toggle(false)});
+ var els=document.querySelectorAll('.reveal');
+ if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
+  els.forEach(function(el){io.observe(el)});
+ }else els.forEach(function(el){el.classList.add('in')});
+})();
+</script>
 </body>
 </html>
