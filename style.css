@@ -175,6 +175,26 @@ details.dev pre{margin-top:20px}
 .card.reveal{transition:opacity .7s var(--ease),transform .7s var(--ease),border-color .3s,box-shadow .3s}
 .card.reveal.in{transition:opacity .35s,transform .45s var(--ease),border-color .3s,box-shadow .3s}
 
+/* Test de capacité */
+form.test{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:28px}
+fieldset.q{margin:0;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px 20px;display:flex;flex-direction:column;gap:6px;transition:border-color .3s}
+fieldset.q:has(input:checked){border-color:var(--line2)}
+fieldset.q legend{font-weight:700;font-size:17px;padding:0 6px;margin-left:-6px}
+fieldset.q .hint{margin:0 0 6px;font-size:14px;color:var(--dim)}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--mut);transition:border-color .2s,background .2s}
+.opt:hover{border-color:var(--dim)}
+.opt:has(input:checked){border-color:var(--amb);background:rgba(245,179,1,.1);color:var(--tx)}
+.opt input{accent-color:var(--amb);width:18px;height:18px}
+form.test .btns{grid-column:1/-1;margin-top:8px}
+form.test button.btn{cursor:pointer}
+.result{margin-top:28px;border-radius:20px;padding:26px;border:1px solid var(--line);background:var(--card)}
+.result.ok{border-color:var(--ok)}
+.result.warn{border-color:var(--amb)}
+.result h3{font-size:22px}
+.result p{color:var(--mut);margin:0}
+.result .ticks{margin-bottom:14px}
+@media (max-width:960px){form.test{grid-template-columns:1fr}}
+
 @media (max-width:960px){
   .hero,.split{grid-template-columns:1fr}
   .g3,.g4,.g2{grid-template-columns:1fr}
@@ -191,3 +211,4 @@ details.dev pre{margin-top:20px}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
   .curtain{display:none}.reveal{opacity:1;transform:none}
 }
+ul.ticks.miss li::before{background:transparent;border:2px solid var(--amb)}
