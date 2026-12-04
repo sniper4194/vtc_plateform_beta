@@ -494,6 +494,12 @@ header{display:flex;align-items:center;justify-content:space-between}
     if (selectedId) refreshRide();
     else if (current === 'list') refreshList();
   }, 1000);
+
+  // Maintien en éveil : tant qu'un chauffeur est connecté, un signal léger part toutes les 60 s,
+  // même onglet masqué, pour que l'hébergeur ne mette pas l'application en veille (arrêt après 5 min sans visite).
+  setInterval(function () {
+    if (driver) fetch('/healthz', { cache: 'no-store' }).catch(function () {});
+  }, 60000);
 })();
 </script>
 </body>
