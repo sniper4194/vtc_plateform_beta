@@ -2,9 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://hopcab.fr/</loc></url>
   <url><loc>https://hopcab.fr/partenaires.html</loc></url>
+  <url><loc>https://hopcab.fr/vehicules.html</loc></url>
   <url><loc>https://hopcab.fr/chauffeurs.html</loc></url>
-  <url><loc>https://hopcab.fr/green.html</loc></url>
-  <url><loc>https://hopcab.fr/devenir-chauffeur.html</loc></url>
+  <url><loc>https://hopcab.fr/developpeurs.html</loc></url>
+  <url><loc>https://hopcab.fr/cgu.html</loc></url>
   <url><loc>https://hopcab.fr/mentions-legales.html</loc></url>
   <url><loc>https://hopcab.fr/confidentialite.html</loc></url>
 </urlset>

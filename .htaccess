@@ -13,6 +13,10 @@ RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 # 3. Aucun accès aux fichiers et dossiers cachés (sauf .well-known, pour security.txt)
 RewriteRule (^|/)\.(?!well-known/) - [F,L]
+# 4. Anciennes pages de la première version du site (déjà en ligne) : renvoyées vers leur équivalent, pour ne pas casser les liens partagés.
+RewriteRule ^devenir-chauffeur\.html$ /chauffeurs.html [L,R=301]
+RewriteRule ^green\.html$ /vehicules.html [L,R=301]
+RewriteRule ^favicon\.svg$ /favicon.png [L,R=301]
 </IfModule>
 
 # Fichiers qui n'ont rien à faire sur un site public : archives de déploiement, sauvegardes, configuration, journaux.
@@ -31,7 +35,7 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 Header always set Cross-Origin-Opener-Policy "same-origin"
 Header always set Cross-Origin-Resource-Policy "same-origin"
-# Politique de sécurité du contenu : le site n'utilise que ses propres fichiers, y compris le sélecteur de thème local.
+# Politique de sécurité du contenu : le site n'utilise que ses propres fichiers, y compris l'écran d'ouverture (splash.js).
 Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
 Header always unset X-Powered-By
 </IfModule>
