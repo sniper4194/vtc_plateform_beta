@@ -157,10 +157,13 @@ test('contact : demande enregistrée, champs contrôlés, piège anti-robot, lim
     assert.equal(contacts[0].email, 'j@agence.fr');
     for (let i = 0; i < 4; i++) await post(ok);
     assert.equal((await post(ok)).status, 429);
-    for (const p of ['/', '/chauffeurs', '/partenaires', '/societes', '/site.css', '/site.js']) {
+    for (const p of ['/', '/chauffeurs', '/partenaires', '/site.css', '/site.js']) {
       const r = await fetch(base + p);
       assert.equal(r.status, 200, p);
     }
+    const old = await fetch(`${base}/societes`, { redirect: 'manual' });
+    assert.equal(old.status, 301);
+    assert.equal(old.headers.get('location'), '/chauffeurs');
     assert.match((await fetch(`${base}/site.css`)).headers.get('content-type'), /text\/css/);
   } finally { server.close(); }
 });

@@ -477,7 +477,8 @@ function createServer({
       return;
     }
     if (req.method === 'GET' && pathname === '/') return sendFile(res, 'accueil.html');
-    const PAGES = { '/chauffeurs': 'chauffeurs.html', '/partenaires': 'partenaires.html', '/societes': 'societes.html', '/site.css': 'site.css', '/site.js': 'site.js' };
+    const PAGES = { '/chauffeurs': 'chauffeurs.html', '/partenaires': 'partenaires.html', '/site.css': 'site.css', '/site.js': 'site.js' };
+    if (req.method === 'GET' && pathname === '/societes') { res.writeHead(301, { Location: '/chauffeurs' }); return res.end(); }
     if (req.method === 'GET' && PAGES[pathname]) return sendFile(res, PAGES[pathname]);
     if (req.method === 'GET' && (pathname === '/chauffeur' || pathname === '/index.html')) return sendFile(res, 'index.html');
     if (demo && req.method === 'GET' && pathname === '/admin') return sendFile(res, 'admin.html');

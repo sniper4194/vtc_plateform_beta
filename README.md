@@ -41,7 +41,7 @@ npm run driver -- suspend karim@example.com
 ## Back-office
 
 Avec `ADMIN_TOKEN` défini, la page `/gestion` permet, sans ligne de commande, de valider ou suspendre les chauffeurs,
-créer et révoquer les clés des donneurs d'ordre, importer un fichier CSV et suivre les courses (attribution, marge) et lire les demandes de contact envoyées depuis les pages Partenaires et Sociétés.
+créer et révoquer les clés des donneurs d'ordre, importer un fichier CSV et suivre les courses (attribution, marge) et lire les demandes de contact envoyées depuis les pages Partenaires et Chauffeurs/sociétés.
 `/healthz` répond `{"ok":true}` pour la supervision. Sauvegarde manuelle : `npm run backup`.
 
 Mise en ligne sur Hostinger : voir [DEPLOY.md](DEPLOY.md).
@@ -134,7 +134,7 @@ les marges et le gagnant.
 - `src/db.js` : base SQLite et migrations ; `src/repo.js` : accès aux données
 - `src/importer.js` et `src/csv.js` : import et contrôle des courses des donneurs d'ordre
 - `src/server.js` : démarrage ; `src/app.js` : API et pages ; `src/backup.js` : sauvegardes ; `scripts/` : chauffeurs, donneurs d'ordre, import CSV, sauvegarde
-- `public/accueil.html`, `chauffeurs.html`, `partenaires.html`, `societes.html` (+ `site.css`, `site.js`) : site vitrine (`/`, `/chauffeurs`, `/partenaires`, `/societes`) ; `public/index.html` : espace chauffeur (`/chauffeur`) ; `public/admin.html` : coulisses (démo uniquement) ; `public/gestion.html` : back-office
+- `public/accueil.html`, `chauffeurs.html`, `partenaires.html`, (+ `site.css`, `site.js`) : site vitrine (`/`, `/chauffeurs` pour chauffeurs et sociétés de VTC, `/partenaires`) ; `public/index.html` : espace chauffeur (`/chauffeur`) ; `public/admin.html` : coulisses (démo uniquement) ; `public/gestion.html` : back-office
 - `tests/` : tests du calcul, de l'attribution, des comptes, de la base et de l'API
 
 ## État de la beta

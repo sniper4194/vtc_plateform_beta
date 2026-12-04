@@ -166,7 +166,7 @@ button:disabled{opacity:.5;cursor:default}
       var body = $('contacts'); body.textContent = '';
       res.data.contacts.forEach(function (c) {
         var tr = el('tr');
-        td(tr, when(c.createdAt)); td(tr, c.kind === 'partenaire' ? 'Partenaire' : 'Société'); td(tr, c.name); td(tr, c.company);
+        td(tr, when(c.createdAt)); td(tr, c.kind === 'partenaire' ? 'Partenaire' : 'Société VTC'); td(tr, c.name); td(tr, c.company);
         td(tr, c.email); td(tr, c.phone); td(tr, c.message);
         body.appendChild(tr);
       });

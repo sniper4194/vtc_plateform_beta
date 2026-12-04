@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hopcab – Courses VTC : chauffeurs, partenaires, sociétés</title>
-<meta name="description" content="Hopcab met en relation donneurs d'ordre, sociétés et chauffeurs VTC professionnels.">
+<title>Hopcab – Courses VTC : chauffeurs, sociétés, partenaires</title>
+<meta name="description" content="Hopcab met en relation donneurs d'ordre et professionnels du VTC.">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body class="home">
 <div class="curtain" aria-hidden="true"><b>Hopcab</b></div>
 <div class="overlay" id="menu"><nav aria-label="Menu">
- <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a><a href="/chauffeur">Espace chauffeur</a>
+ <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs et sociétés</a><a href="/partenaires">Partenaires</a><a href="/chauffeur">Espace chauffeur</a>
 </nav></div>
 <div class="wrap">
  <header>
   <a class="logo" href="/">Hopcab</a>
-  <nav class="nav-links" aria-label="Navigation"><a href="/" aria-current="page">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a></nav>
+  <nav class="nav-links" aria-label="Navigation"><a href="/" aria-current="page">Accueil</a><a href="/chauffeurs">Chauffeurs et sociétés</a><a href="/partenaires">Partenaires</a></nav>
   <div class="head-r"><a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
  </header>
@@ -24,10 +24,10 @@
   <div>
    <div class="kicker">La plateforme de courses VTC</div>
    <h1>Des courses réservées, des prix qui se discutent.</h1>
-   <p class="lead">Hopcab met en relation les donneurs d'ordre, les entreprises et les chauffeurs VTC professionnels. Chaque course est affichée avec une rémunération claire : le chauffeur l'accepte, ou propose son propre prix.</p>
+   <p class="lead">Hopcab met en relation les donneurs d'ordre et les professionnels du VTC, chauffeurs indépendants comme sociétés. Chaque course est affichée avec une rémunération claire : le chauffeur l'accepte, ou propose son propre prix.</p>
    <div class="cta">
-    <a class="btn btn-primary" href="/chauffeurs">Je suis chauffeur</a>
-    <a class="btn btn-outline" href="#profils">Voir les autres profils</a>
+    <a class="btn btn-primary" href="/chauffeurs">Je suis chauffeur ou société VTC</a>
+    <a class="btn btn-outline" href="#profils">Voir les profils</a>
    </div>
    <div class="small">Chaque compte chauffeur est validé avant l'accès aux courses.</div>
   </div>
@@ -47,10 +47,9 @@
  <section id="profils">
   <h2>Un espace pour chacun</h2>
   <p class="sub">Choisissez le vôtre.</p>
-  <div class="audiences">
-   <a class="card aud reveal" href="/chauffeurs"><div class="ico">🚗</div><h3>Chauffeurs</h3><p>Recevez des courses, acceptez le prix affiché ou proposez le vôtre.</p><span class="go">Découvrir →</span></a>
+  <div class="audiences" style="grid-template-columns:repeat(2,1fr)">
+   <a class="card aud reveal" href="/chauffeurs"><div class="ico">🚗</div><h3>Chauffeurs et sociétés de VTC</h3><p>Indépendant ou à la tête d'une société : recevez des courses, acceptez le prix affiché ou proposez le vôtre.</p><span class="go">Découvrir →</span></a>
    <a class="card aud reveal" href="/partenaires"><div class="ico">🤝</div><h3>Partenaires</h3><p>Donneurs d'ordre : confiez-nous vos courses par fichier ou par API.</p><span class="go">Découvrir →</span></a>
-   <a class="card aud reveal" href="/societes"><div class="ico">🏢</div><h3>Sociétés</h3><p>Des trajets pour vos salariés ou vos clients, assurés par des chauffeurs professionnels.</p><span class="go">Découvrir →</span></a>
   </div>
  </section>
 
@@ -58,13 +57,13 @@
   <h2>Le principe</h2>
   <p class="sub">Simple pour tous, transparent pour les chauffeurs.</p>
   <div class="steps">
-   <div class="card reveal"><div class="num">1</div><h3>La course arrive</h3><p>Un donneur d'ordre ou une société confie un trajet à Hopcab.</p></div>
+   <div class="card reveal"><div class="num">1</div><h3>La course arrive</h3><p>Un donneur d'ordre confie un trajet à Hopcab.</p></div>
    <div class="card reveal"><div class="num">2</div><h3>Les chauffeurs choisissent</h3><p>Ils acceptent la rémunération affichée ou proposent un montant plus élevé.</p></div>
    <div class="card reveal"><div class="num">3</div><h3>La course est attribuée</h3><p>Le premier à accepter l'emporte ; sinon, la proposition la plus basse est retenue.</p></div>
   </div>
  </section>
 
- <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs</a> · <a href="/partenaires">Partenaires</a> · <a href="/societes">Sociétés</a></span></footer>
+ <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs et sociétés</a> · <a href="/partenaires">Partenaires</a> · </span></footer>
 </div>
 <script src="/site.js"></script>
 </body>

@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hopcab – Chauffeurs VTC</title>
-<meta name="description" content="Acceptez le prix affiché ou proposez le vôtre : des courses VTC réservées pour les chauffeurs professionnels.">
+<title>Hopcab – Chauffeurs et sociétés de VTC</title>
+<meta name="description" content="Chauffeurs VTC et sociétés de VTC : acceptez le prix affiché ou proposez le vôtre sur des courses réservées.">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
 <div class="overlay" id="menu"><nav aria-label="Menu">
- <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a><a href="/chauffeur">Espace chauffeur</a>
+ <a href="/">Accueil</a><a href="/chauffeurs">Chauffeurs et sociétés</a><a href="/partenaires">Partenaires</a><a href="/chauffeur">Espace chauffeur</a>
 </nav></div>
 <div class="wrap">
  <header>
   <a class="logo" href="/">Hopcab</a>
-  <nav class="nav-links" aria-label="Navigation"><a href="/">Accueil</a><a href="/chauffeurs" aria-current="page">Chauffeurs</a><a href="/partenaires">Partenaires</a><a href="/societes">Sociétés</a></nav>
+  <nav class="nav-links" aria-label="Navigation"><a href="/">Accueil</a><a href="/chauffeurs" aria-current="page">Chauffeurs et sociétés</a><a href="/partenaires">Partenaires</a></nav>
   <div class="head-r"><a class="btn btn-outline" href="/chauffeur">Espace chauffeur</a>
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
  </header>
 <div class="hero">
   <div>
-   <div class="kicker">Pour les chauffeurs VTC</div>
+   <div class="kicker">Chauffeurs et sociétés de VTC</div>
    <h1>Des courses réservées, au prix que vous proposez.</h1>
    <p class="lead">Hopcab affiche chaque course avec une rémunération claire. Vous l'acceptez, ou vous proposez un montant plus élevé. Vous touchez le prix que vous avez proposé.</p>
    <div class="cta">
     <a class="btn btn-primary" href="/chauffeur">Créer mon compte chauffeur</a>
     <a class="btn btn-outline" href="#fonctionnement">Comment ça marche</a>
    </div>
-   <div class="small">Réservé aux chauffeurs professionnels. Chaque compte est validé avant l'accès aux courses.</div>
+   <div class="small">Réservé aux professionnels du VTC. Chaque compte est validé avant l'accès aux courses.</div>
   </div>
 
   <div class="phone" aria-hidden="true">
@@ -67,6 +67,21 @@
   </div>
  </section>
 
+
+ <section id="societes">
+  <h2>Vous dirigez une société de VTC ?</h2>
+  <p class="sub">Chaque chauffeur de votre société crée son propre compte et reçoit les courses de la même façon. Vous avez une flotte ou des questions particulières ? Écrivez-nous.</p>
+  <form class="contact reveal" id="contactForm" data-kind="societe" novalidate>
+   <label>Votre nom<input name="name" autocomplete="name" maxlength="80" required></label>
+   <label>Votre société<input name="company" autocomplete="organization" maxlength="100"></label>
+   <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+   <label>Téléphone (facultatif)<input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+   <label class="full">Votre message<textarea name="message" maxlength="1000" required></textarea></label>
+   <label class="hp" aria-hidden="true">Ne pas remplir<input name="website" tabindex="-1" autocomplete="off"></label>
+   <div class="full" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Envoyer ma demande</button><span id="contactMsg" role="status"></span></div>
+  </form>
+ </section>
+
  <section class="final">
   <h2>Prêt à recevoir des courses ?</h2>
   <p class="sub">Créez votre compte. Nous le validons, puis vous accédez aux courses disponibles.</p>
@@ -74,7 +89,7 @@
  </section>
 
 
- <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs</a> · <a href="/partenaires">Partenaires</a> · <a href="/societes">Sociétés</a></span></footer>
+ <footer><span>© Hopcab</span><span><a href="/chauffeurs">Chauffeurs et sociétés</a> · <a href="/partenaires">Partenaires</a> · </span></footer>
 </div>
 <script src="/site.js"></script>
 </body>
