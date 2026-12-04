@@ -1,4 +1,4 @@
-# Captures réelles de l'accueil (carte) dans les 3 thèmes, pour le site hopcab.fr.
+# Captures réelles de l'accueil (carte) dans les 4 thèmes, pour le site hopcab.fr.
 # Lancé après le parcours no-show : le chauffeur est déjà connecté (session conservée).
 # Étapes écrites en entier (sans sous-parcours) : les variables passées à un sous-parcours n'étaient pas remplacées.
 appId: com.hopcab.driver
@@ -8,6 +8,19 @@ appId: com.hopcab.driver
 - extendedWaitUntil:
     visible: "(?i)(en ligne|hors ligne)"
     timeout: 30000
+- tapOn: "Compte"
+- scrollUntilVisible:
+    element: "Changer de thème"
+    direction: DOWN
+- tapOn: "Changer de thème"
+- tapOn: "Bleu nuit"
+- waitForAnimationToEnd
+- tapOn: "Accueil"
+# Laisse le temps aux tuiles OpenStreetMap de s'afficher.
+- extendedWaitUntil:
+    notVisible: "(?i)xxxxxxxx-jamais-affiche"
+    timeout: 10000
+- takeScreenshot: site-hopcab
 - tapOn: "Compte"
 - scrollUntilVisible:
     element: "Changer de thème"

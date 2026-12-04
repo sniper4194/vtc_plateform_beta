@@ -46,13 +46,25 @@ describe("styles d'affichage", () => {
   });
 });
 
-it.each(["signature", "prestige"] as const)("restaure le style %s dans les deux modes", style => {
+it.each(["signature", "prestige", "hopcab"] as const)("restaure le style %s dans les deux modes", style => {
   try {
     expect(parseThemeStyle(style)).toBe(style);
     applyTheme("light", style);
     const light = c.sky;
     applyTheme("dark", style);
     expect(c.sky).not.toBe(light);
+  } finally {
+    applyTheme("light", "classic");
+  }
+});
+
+it("Bleu nuit reprend la charte du site : fond ardoise, cartes plus claires, boutons jaunes", () => {
+  try {
+    applyTheme("light", "hopcab");
+    expect(c.sky).toBe("#0f172a");
+    expect(c.cream).toBe("#1e293b");
+    expect(c.blue).toBe("#f4b301");
+    expect(c.ink).toBe("#f8fafc");
   } finally {
     applyTheme("light", "classic");
   }

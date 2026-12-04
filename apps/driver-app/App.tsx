@@ -252,7 +252,7 @@ const TABS: { key: Tab; label: string; glyph: string }[] = [
 
 function Root() {
   const [mode, setMode] = useState<ThemeMode>("light");
-  // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature ou Prestige en option.
+  // Style d'affichage choisi par le chauffeur : Classique par défaut, Signature, Prestige ou Bleu nuit (charte du site) en option.
   const [style, setStyle] = useState<ThemeStyle>("classic");
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [ready, setReady] = useState(false);
@@ -314,7 +314,7 @@ function Root() {
   );
   const themeKey = `${style}:${mode}`;
   // Texte de la barre d'état : sombre seulement sur un fond clair (Classique et Signature en mode clair).
-  const barStyle = !dark && style !== "prestige" ? "dark" : "light";
+  const barStyle = !dark && style !== "prestige" && style !== "hopcab" ? "dark" : "light";
 
   useEffect(() => {
     if (!authed) return;
@@ -404,13 +404,13 @@ function Root() {
         {toast.node}
         <SpotPrompt notify={toast.show} />
       </View>
-      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: "#d8e0e6", paddingTop: 9, paddingBottom: 8 }}>
+      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: c.tabLine, paddingTop: 9, paddingBottom: 8 }}>
         {TABS.map((t) => (
           <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 3 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
-            <View style={{ minWidth: 56, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: tab === t.key ? "#bff4fa" : "transparent", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: tab === t.key ? c.ink : "#64717c", fontSize: 24, fontWeight: "900" }}>{t.glyph}</Text>
+            <View style={{ minWidth: 56, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: tab === t.key ? c.tabActive : "transparent", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: tab === t.key ? c.ink : c.tabIdle, fontSize: 24, fontWeight: "900" }}>{t.glyph}</Text>
             </View>
-            <Text style={{ color: tab === t.key ? "#067995" : "#596671", fontSize: 12, fontWeight: tab === t.key ? "800" : "600" }}>{t.label}</Text>
+            <Text style={{ color: tab === t.key ? c.tabActiveText : c.tabIdle, fontSize: 12, fontWeight: tab === t.key ? "800" : "600" }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>

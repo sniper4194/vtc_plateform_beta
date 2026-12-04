@@ -68,13 +68,13 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
     try { await api("/driver/availability", { availability: online ? "SUSPENDED" : "AVAILABLE" }); await me.reload(); notify(online ? "Vous êtes hors ligne" : "Vous êtes en ligne", "ok"); }
     catch (e: any) { notify(e.message); if (e.code === "IDENTITY_CHECK_REQUIRED") setShowId(true); if (e.code === "DOCUMENTS_EXPIRED") setShowDl(true); } finally { setBusy(false); }
   }
-  if (me.loading) return <View style={{ flex: 1, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color="#57e3f2" /></View>;
+  if (me.loading) return <View style={{ flex: 1, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={c.accent} /></View>;
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink }}>
-      <View style={{ minHeight: 116, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
+    <View style={{ flex: 1, backgroundColor: c.homeBar }}>
+      <View style={{ minHeight: 116, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: c.homeBar, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "baseline" }} accessibilityLabel="HopCab">
-          <Text style={{ color: c.cream, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Hop</Text>
-          <Text style={{ color: "#57e3f2", fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cab</Text>
+          <Text style={{ color: c.onFrame, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Hop</Text>
+          <Text style={{ color: c.accent, fontSize: 33, fontWeight: "900", letterSpacing: -1.5 }}>Cab</Text>
         </View>
         <Pressable
           testID="driver-availability-toggle"
@@ -85,11 +85,11 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
           accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
           accessibilityHint={active ? undefined : "Compte non validé : affiche la raison"}
           accessibilityState={{ checked: online, disabled: busy }}
-          style={{ minWidth: 190, minHeight: 58, paddingHorizontal: 20, borderRadius: 30, borderWidth: 2, borderColor: "#57e3f2", backgroundColor: "rgba(255,255,255,.04)", opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center" }}
+          style={{ minWidth: 190, minHeight: 58, paddingHorizontal: 20, borderRadius: 30, borderWidth: 2, borderColor: c.accent, backgroundColor: "rgba(255,255,255,.04)", opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center" }}
         >
-          {busy ? <ActivityIndicator color="#57e3f2" /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          {busy ? <ActivityIndicator color={c.accent} /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: online ? "#39ef75" : "#8a98a6" }} />
-            <Text style={{ color: c.cream, fontSize: 18, fontWeight: "900" }}>{online ? "EN LIGNE" : "HORS LIGNE"}</Text>
+            <Text style={{ color: c.onFrame, fontSize: 18, fontWeight: "900" }}>{online ? "EN LIGNE" : "HORS LIGNE"}</Text>
           </View>}
         </Pressable>
       </View>
@@ -98,9 +98,9 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
         <DriverHomeMap />
         <View style={{ position: "absolute", left: 20, right: 20, bottom: 18, minHeight: 62, paddingHorizontal: 18, borderRadius: 22, backgroundColor: "rgba(11,42,74,.92)", flexDirection: "row", alignItems: "center", gap: 14 }}>
           <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: online ? "#39ef75" : "#8a98a6", alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: c.ink, fontSize: 18, fontWeight: "900" }}>{online ? "✓" : "—"}</Text>
+            <Text style={{ color: c.homeBar, fontSize: 18, fontWeight: "900" }}>{online ? "✓" : "—"}</Text>
           </View>
-          <Text style={{ flex: 1, color: c.cream, fontSize: 15, fontWeight: "800" }}>{online ? "Vous recevez les propositions de courses" : "Passez en ligne pour recevoir des courses"}</Text>
+          <Text style={{ flex: 1, color: c.onFrame, fontSize: 15, fontWeight: "800" }}>{online ? "Vous recevez les propositions de courses" : "Passez en ligne pour recevoir des courses"}</Text>
         </View>
       </View>
       {home.data?.liveRideId && (
