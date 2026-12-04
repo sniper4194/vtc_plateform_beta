@@ -11,7 +11,7 @@ Cibles : chauffeurs et sociétés VTC, partenaires (agences, plateformes), voyag
 
 1. **Le produit doit être joignable.** Aujourd'hui l'API n'est pas encore déployée sur le VPS et l'application chauffeur n'existe qu'en APK à installer à la main. Tant que c'est le cas, l'appel à l'action est **« Me faire connaître » (contact@hopcab.fr)**, pas « Téléchargez l'app ». Ne promettez rien d'autre.
 2. **Créer la boîte `contact@hopcab.fr`** (elle figure sur le site et dans `security.txt`) et répondre sous 48 h : c'est la première impression.
-3. **Marque :** la disponibilité de « HopCab » n'a pas été vérifiée (INPI, EUIPO, domaines, stores). À faire avant d'imprimer des flyers.
+3. **Marque :** « HopCab » déposée par le fondateur (annoncé le 04/12/2026 ; office, classes et numéro à noter ici). Attendre la fin du délai d'opposition avant de gros tirages de flyers ; vérifier aussi les boutiques d'applications.
 4. **Mentions légales** du site à compléter (éditeur, SIREN, etc.).
 5. **Barème de pénalités** : texte « provisoire, phase pilote » ; à faire valider par un juriste avant de le mettre en avant. Les visuels ne citent aucun montant.
 6. **Captures d'écran** : elles viennent de la version de démonstration (données fictives). Les visuels le disent. Ne les présentez jamais comme de vrais gains.
