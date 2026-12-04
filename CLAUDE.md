@@ -108,4 +108,4 @@ Incitations chauffeurs (sans système de points, abandonné pour ressemblance av
 Plan court → tests d'abord (API) → code → relecture → contrôle sécurité si données personnelles ou authentification → tests + typecheck → envoi → **CI vérifiée** → compte rendu honnête (fait / vérifié / non vérifié).
 
 ## Hébergement
-Hostinger : site hopcab.fr (hébergement web, déploiement par archive zip via le connecteur) ; VPS KVM 2 (`76.13.255.155`, Ubuntu) pour l'API, le back-office et le suivi (sous-domaines `api`, `admin`, `suivi`). Pas de terminal sur le VPS : tout passe par le gestionnaire Docker de hPanel.
+Hostinger : site hopcab.fr (hébergement web ; **mise à jour automatique depuis la branche `deploy/hopcab-site`** : son contenu = `apps/site` à la racine ; publier = commit par-dessus, jamais de réécriture d'historique ; publié le 04/12/2026 à la demande de l'utilisateur « publie tous ») ; VPS KVM 2 (`76.13.255.155`, Ubuntu) pour l'API, le back-office et le suivi (sous-domaines `api`, `admin`, `suivi`). Pas de terminal sur le VPS : tout passe par le gestionnaire Docker de hPanel.
