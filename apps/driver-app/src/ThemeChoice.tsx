@@ -3,7 +3,7 @@ import { Pressable, SafeAreaView, ScrollView, Text, View } from "react-native";
 import type { ThemeStyle } from "./theme";
 
 const styles = [
-  { id: "classic", label: "Classique", background: "#151827", surface: "#fdf7e8", ink: "#142239", blue: "#1552a0", yellow: "#f9ae00", weight: "700" },
+  { id: "classic", label: "Classique", background: "#f4f3ef", surface: "#ffffff", ink: "#13263b", blue: "#0b2a4a", yellow: "#f7b30a", weight: "700" },
   { id: "signature", label: "Signature", background: "#0b2a4a", surface: "#fffaf0", ink: "#0b2a4a", blue: "#b52216", yellow: "#ee2a14", weight: "700" },
   { id: "hopcab", label: "Bleu nuit", background: "#0f172a", surface: "#1e293b", ink: "#f8fafc", blue: "#f4b301", yellow: "#f4b301", weight: "700" },
   { id: "prestige", label: "Prestige", background: "#0d0b08", surface: "#211a0d", ink: "#fff5d8", blue: "#e1b54a", yellow: "#f4cd67", weight: "700" },
@@ -15,11 +15,11 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
   onClose?: () => void;
 }) {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#151827" }}>
-      <StatusBar style="light" backgroundColor="#151827" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0b2a4a" }}>
+      <StatusBar style="light" backgroundColor="#0b2a4a" />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 12 }}>
-        <View style={{ backgroundColor: "#fdf7e8", borderRadius: 26, padding: 24, gap: 18 }}>
-          <Text accessibilityRole="header" style={{ color: "#142239", fontSize: 26, fontWeight: "700" }}>Choisir un thème</Text>
+        <View style={{ backgroundColor: "#ffffff", borderRadius: 26, padding: 24, gap: 18 }}>
+          <Text accessibilityRole="header" style={{ color: "#13263b", fontSize: 26, fontWeight: "700" }}>Choisir un thème</Text>
           {styles.map((style) => (
             <Pressable key={style.id} accessibilityRole="button" accessibilityLabel={style.label} accessibilityState={{ selected: selected === style.id }}
               onPress={() => onSelect(style.id)}

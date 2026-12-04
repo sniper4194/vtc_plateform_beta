@@ -1,15 +1,17 @@
-:root { --ink: #14172b; --muted: #5b5f7a; --line: #e4e6ee; --bg: #f4f5f9; --card: #ffffff; --navy: #0b2a4a; --blue: #1a66c2; --yel: #f7b30a; --ok: #0a8f5b; --bad: #c0392b; }
+/* Charte « Classique » HopCab (choix de l'utilisateur du 04/12/2026 : la même partout). */
+:root { --ink: #13263b; --muted: #536579; --line: #d6dde3; --bg: #f4f3ef; --card: #ffffff; --navy: #0b2a4a; --blue: #1552a0; --yel: #f7b30a; --ok: #197a53; --bad: #b52833; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
 .brand { font-weight: 800; letter-spacing: .14em; font-size: 14px; color: var(--navy); padding: 6px 0 14px; }
-.brand::before { content: "★ "; color: var(--yel); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand::before { content: ""; width: 22px; height: 24px; flex: none; background: url(/logo-hopcab-symbole-clair.png) center / contain no-repeat; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 12px; box-shadow: 0 12px 40px #102d4c0c; }
 h1 { font-size: 26px; line-height: 1.15; margin: 0 0 6px; font-weight: 800; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; font-weight: 700; }
 .muted { color: var(--muted); font-size: 15px; line-height: 1.4; }
 .hero { background: var(--navy); color: #fff; border-radius: 16px; padding: 20px; margin-bottom: 12px; }
-.hero .muted { color: #c8d6e8; }
+.hero .muted { color: #c3d5e5; }
 .hero h1 { color: #fff; }
 .steps { display: flex; gap: 4px; margin-top: 18px; }
 .steps i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); }

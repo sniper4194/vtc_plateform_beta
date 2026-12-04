@@ -463,7 +463,7 @@ export default function CompanyPortal() {
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [tab, setTab] = useState<Tab>("perf");
-  const [theme, changeTheme] = useSiteTheme();
+  const [theme, changeTheme] = useSiteTheme("classique");
   const me = useLoad<any>("/company/me", 60000);
   const drivers = useLoad<any[]>("/company/drivers", 30000);
   useEffect(() => { setAuthed(Boolean(getCompanyKey())); setReady(true); }, []);

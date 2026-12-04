@@ -73,12 +73,12 @@
         "backgroundColor": "#0b2a4a"
       },
       "splash": {
-        "backgroundColor": "#0f172a"
+        "backgroundColor": "#0b2a4a"
       }
     },
     "icon": "./assets/icon.png",
     "splash": {
-      "backgroundColor": "#0f172a",
+      "backgroundColor": "#0b2a4a",
       "resizeMode": "contain"
     }
   }

@@ -13,7 +13,7 @@ export const viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" data-theme="original" suppressHydrationWarning>
+    <html lang="fr" data-theme="classique" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body suppressHydrationWarning>{children}<ThemeSwitch /></body>
     </html>

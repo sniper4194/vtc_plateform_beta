@@ -1,7 +1,7 @@
 // Écran d'ouverture « La course » : calculs sans affichage, partagés avec le site (apps/site/splash.js, style.css).
-// Mêmes couleurs que le site (choix de l'utilisateur), mêmes temps que le site (rythme ralenti, avion jaune).
+// Mêmes couleurs que le site (charte Classique : bleu nuit, jaune), mêmes temps que le site (rythme ralenti, avion jaune).
 
-export const SPLASH_COLORS = { bg: "#0f172a", primary: "#f4b301", ink: "#f8fafc", muted: "#cbd5e1", road: "#475569" } as const;
+export const SPLASH_COLORS = { bg: "#0b2a4a", primary: "#f7b30a", ink: "#ffffff", muted: "#b6c8d8", road: "#46607d" } as const;
 
 // Temps en millisecondes depuis l'ouverture. Rythme ralenti à la demande de l'utilisateur (04/12/2026 : « trop rapide »),
 // identique au site (apps/site/style.css, splash.js).

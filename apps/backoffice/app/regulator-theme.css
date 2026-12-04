@@ -38,17 +38,19 @@ body:has(.regulator[data-theme="classique"])::after {
   display: none;
 }
 
+/* Charte « Classique » (choix de l'utilisateur du 04/12/2026 : la même partout, site, application, tour de contrôle) :
+   fond beige très clair, cartes blanches, texte encre, bleu nuit, bleu des liens, touche jaune. */
 .regulator[data-theme="classique"] {
-  --sky: #eaf1f8;
-  --on-sky: #151827;
+  --sky: #f4f3ef;
+  --on-sky: #13263b;
   --blue: #1552a0;
-  --dblue: #123e70;
-  --red: #a52f35;
-  --yel: #f9ae00;
-  --cream: #fdf7e8;
-  --ink: #151827;
-  --muted: #4d566b;
-  --border: #d6dce5;
+  --dblue: #0b2a4a;
+  --red: #b52833;
+  --yel: #f7b30a;
+  --cream: #ffffff;
+  --ink: #13263b;
+  --muted: #536579;
+  --border: #d6dde3;
   --display: system-ui, sans-serif;
   --slab: system-ui, sans-serif;
   --cond: system-ui, sans-serif;
@@ -62,7 +64,7 @@ body:has(.regulator[data-theme="classique"])::after {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--ink);
+  background: var(--dblue);
 }
 
 .regulator[data-theme="classique"] .regulator-login {
@@ -70,15 +72,15 @@ body:has(.regulator[data-theme="classique"])::after {
   max-width: 460px;
   margin: 0;
   padding: 38px 36px 26px;
-  border-radius: 26px;
+  border-radius: 18px;
   background: var(--cream);
-  box-shadow: 0 24px 55px #070b1780;
+  box-shadow: 0 24px 55px #00000040;
 }
 
 .regulator[data-theme="classique"] .regulator-login .brand {
   margin: 0 0 25px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #ddd9d0;
+  border-bottom: 1px solid var(--border);
   font-size: 42px;
   text-align: center;
 }
@@ -154,19 +156,19 @@ body:has(.regulator[data-theme="classique"])::after {
 .regulator[data-theme="classique"] > header {
   gap: 14px;
   padding-block: 18px;
-  background: var(--ink);
-  color: var(--cream);
-  box-shadow: 0 3px 12px #12203926;
+  background: var(--dblue);
+  color: #ffffff;
+  box-shadow: 0 3px 12px #0b2a4a26;
 }
 
 .regulator[data-theme="classique"] > header .brand {
-  color: #9fc8ff;
+  color: #ffffff;
   white-space: nowrap;
 }
 
 .regulator[data-theme="classique"] > header .brand small,
 .regulator[data-theme="classique"] > header .regulator-theme-picker {
-  color: #e2ebf8;
+  color: #b6c8d8;
 }
 
 .regulator[data-theme="classique"] nav {
@@ -178,13 +180,13 @@ body:has(.regulator[data-theme="classique"])::after {
   border-radius: 8px;
   background: transparent;
   box-shadow: none;
-  color: var(--cream);
+  color: #ffffff;
   font-weight: 650;
 }
 
 .regulator[data-theme="classique"] nav button:hover,
 .regulator[data-theme="classique"] nav button:focus-visible {
-  background: #2c3854;
+  background: #ffffff14;
 }
 
 .regulator[data-theme="classique"] nav button.on {
@@ -204,8 +206,8 @@ body:has(.regulator[data-theme="classique"])::after {
 
 .regulator[data-theme="classique"] .card {
   border: 1px solid var(--border);
-  border-radius: 13px;
-  box-shadow: 0 4px 16px #18243c12;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px #102d4c0c;
 }
 
 .regulator[data-theme="classique"] .card.yel {
@@ -311,7 +313,7 @@ body:has(.regulator[data-theme="classique"])::after {
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 12px;
   font: 500 14px/1.4 system-ui, sans-serif;
 }
 
@@ -325,6 +327,16 @@ body:has(.regulator[data-theme="classique"])::after {
   border-color: transparent;
 }
 
+/* Bouton principal de la charte : bleu nuit à texte blanc sur fond clair ; il reste jaune sur l'en-tête bleu nuit. */
+.regulator[data-theme="classique"] button.btn.primary {
+  background: var(--dblue);
+  color: #ffffff;
+}
+.regulator[data-theme="classique"] > header button.btn.primary {
+  background: var(--yel);
+  color: var(--ink);
+}
+
 .regulator[data-theme="classique"] button.btn:active {
   transform: translateY(1px);
 }
@@ -335,7 +347,7 @@ body:has(.regulator[data-theme="classique"])::after {
 }
 
 .regulator[data-theme="classique"] > header :is(button, select, a):focus-visible {
-  outline-color: #9fc8ff;
+  outline-color: #f7b30a;
 }
 
 .regulator[data-theme="classique"] :is(th, td) {
@@ -385,4 +397,18 @@ body:has(.regulator[data-theme="classique"])::after {
   .regulator[data-theme="classique"] .sticker {
     min-width: 0;
   }
+}
+
+/* Logo HopCab devant le nom : version claire sur l'en-tête bleu nuit, version bleu nuit sur la carte de connexion. */
+.regulator[data-theme="classique"] .brand::before {
+  content: "";
+  display: inline-block;
+  width: 30px;
+  height: 33px;
+  margin-right: 10px;
+  vertical-align: -5px;
+  background: url(/logo-hopcab-symbole-clair.png) center / contain no-repeat;
+}
+.regulator[data-theme="classique"] > header .brand::before {
+  background-image: url(/logo-hopcab-symbole.png);
 }

@@ -11,11 +11,11 @@ describe("thème clair / sombre", () => {
   it("applyTheme change le fond et le texte, mais pas les couleurs de marque", () => {
     const { yel, red, cream, ink } = c;
     applyTheme("dark");
-    expect(c.sky).toBe("#151827");
-    expect(c.onSky).toBe(cream);
+    expect(c.sky).toBe("#0b1d33");
+    expect(c.onSky).toBe("#f4f3ef");
     expect({ yel: c.yel, red: c.red, cream: c.cream, ink: c.ink }).toEqual({ yel, red, cream, ink });
     applyTheme("light");
-    expect(c.sky).toBe("#f1ede5");
+    expect(c.sky).toBe("#f4f3ef");
   });
 });
 
@@ -32,11 +32,11 @@ describe("styles d'affichage", () => {
     const original = { ...c };
     try {
       applyTheme("light", "classic");
-      expect(c.cream).toBe("#fdf7e8");
+      expect(c.cream).toBe("#ffffff");
       expect(font.slab).toBeUndefined();
       applyTheme("dark", "classic");
-      expect(c.sky).toBe("#151827");
-      expect(c.cream).toBe("#fdf7e8");
+      expect(c.sky).toBe("#0b1d33");
+      expect(c.cream).toBe("#ffffff");
       applyTheme("light", "classic");
       expect(c).toEqual(original);
       expect(font.slab).toBeUndefined();
@@ -65,6 +65,25 @@ it("Bleu nuit reprend la charte du site : fond ardoise, cartes plus claires, bou
     expect(c.cream).toBe("#1e293b");
     expect(c.blue).toBe("#f4b301");
     expect(c.ink).toBe("#f8fafc");
+  } finally {
+    applyTheme("light", "classic");
+  }
+});
+
+it("Classique reprend la charte du site : fond beige clair, cartes blanches, bleu nuit et touche jaune", () => {
+  applyTheme("light", "classic");
+  expect(c.sky).toBe("#f4f3ef");
+  expect(c.cream).toBe("#ffffff");
+  expect(c.ink).toBe("#13263b");
+  expect(c.homeBar).toBe("#0b2a4a");
+  expect(c.accent).toBe("#f7b30a");
+});
+
+it("le passage à Classique ne change pas les autres thèmes (Signature garde son accent cyan d'origine)", () => {
+  try {
+    applyTheme("light", "signature");
+    expect(c.accent).toBe("#57e3f2");
+    expect(c.tabActiveText).toBe("#067995");
   } finally {
     applyTheme("light", "classic");
   }
