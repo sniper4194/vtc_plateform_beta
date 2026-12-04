@@ -213,3 +213,19 @@ form.test button.btn{cursor:pointer}
 }
 ul.ticks.miss li::before{background:transparent;border:2px solid var(--amb)}
 section[id]{scroll-margin-top:84px}
+
+/* Écologie : gamme Green */
+:root{--green:#34D399}
+.pill.green,.kicker.green{color:var(--green)}
+.pill.green{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
+section.green{background:linear-gradient(180deg,rgba(52,211,153,.10),rgba(52,211,153,.02));border-top:1px solid rgba(52,211,153,.35)}
+section.green h2 em{font-style:normal;color:var(--green)}
+.card.gcard{border-color:rgba(52,211,153,.35)}
+.card.gcard .ico{background:rgba(52,211,153,.14)}
+.card.gcard .ico svg{stroke:var(--green)}
+.grid>.card.gcard:hover{border-color:var(--green)}
+.trust li.g svg{stroke:var(--green)}
+.badge-green{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.5);color:var(--green);font-weight:700;font-size:14px;margin-top:22px}
+.badge-green svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.green{background:var(--green);border-color:var(--green);color:#06281c}
+.btn.green:hover{background:#6EE7B7}
