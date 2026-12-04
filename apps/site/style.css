@@ -205,3 +205,49 @@ header.top .logo img{height:40px;width:auto}
 header.top .logo img.mot{height:30px}
 footer .logo img{width:150px;height:auto}
 @media (max-width:640px){header.top .logo img{height:34px}header.top .logo img.mot{height:26px}}
+
+/* Écran d'ouverture « La course » (document de l'utilisateur v1.0, couleurs du site retenues par l'utilisateur).
+   Affiché seulement si splash.js a ajouté la classe hc-splash-on (accueil, une fois par session, sans « mouvement réduit »).
+   Sans JavaScript, il reste caché : la page s'affiche normalement. */
+@property --hc-r{syntax:"<length>";inherits:false;initial-value:0px}
+:root{--hc-splash-bg:var(--bg);--hc-primary:var(--yel);--hc-ink:var(--text);--hc-t-out:600ms;--hc-t-morph:300ms;--hc-stagger:60ms;
+  --hc-in:cubic-bezier(.22,1,.36,1);--hc-morph:cubic-bezier(.65,0,.35,1);--hc-exit:cubic-bezier(.86,0,.07,1)}
+.hc-splash{display:none}
+html.hc-splash-on{overflow:hidden}
+html.hc-splash-on .hc-splash{display:flex;position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;background:var(--hc-splash-bg);cursor:pointer;
+  /* Filet de sécurité : même si le script s'arrête, l'écran disparaît. */
+  animation:hc-failsafe 0s linear 4.5s forwards}
+@keyframes hc-failsafe{to{visibility:hidden;opacity:0;pointer-events:none}}
+.hc-stage{position:relative;width:300px;height:230px}
+.hc-breath{position:absolute;inset:0;animation:hc-breath 300ms ease-in-out 1500ms}
+@keyframes hc-breath{50%{transform:scale(1.02)}}
+.hc-road{position:absolute;inset:0;width:300px;height:230px;overflow:visible;animation:hc-fade-out var(--hc-t-morph) var(--hc-morph) 950ms forwards}
+.hc-road path{fill:none;stroke:var(--line2);stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:hc-draw 400ms var(--hc-in) 150ms forwards}
+@keyframes hc-draw{to{stroke-dashoffset:0}}
+@keyframes hc-fade-out{to{opacity:0}}
+.hc-pill{position:absolute;left:0;top:0;width:40px;height:16px;border-radius:999px;background:var(--hc-primary);box-shadow:0 0 18px 4px rgba(244,179,1,.45),-14px 0 22px -4px rgba(244,179,1,.35);
+  offset-path:path("M -10 200 C 70 205, 110 120, 150 60");offset-distance:0%;offset-rotate:auto;opacity:0;
+  animation:hc-drive 700ms var(--hc-in) 250ms forwards,hc-pill-morph var(--hc-t-morph) var(--hc-morph) 950ms forwards}
+@keyframes hc-drive{0%{opacity:1;offset-distance:0%}100%{opacity:1;offset-distance:100%}}
+@keyframes hc-pill-morph{0%{opacity:1;offset-distance:100%;offset-rotate:0deg;border-radius:999px}100%{opacity:0;offset-distance:100%;offset-rotate:0deg;border-radius:6px;transform:scale(1.8,5)}}
+.hc-symbol{position:absolute;left:114px;top:20px;width:72px;height:80px;opacity:0;transform:scale(.5);animation:hc-symbol var(--hc-t-morph) var(--hc-morph) 950ms forwards}
+@keyframes hc-symbol{to{opacity:1;transform:none}}
+.hc-word{position:absolute;left:76px;top:118px;height:40px;display:flex}
+.hc-word span{display:block;height:40px;background:url(img/logo-hopcab-mot.png) no-repeat;background-size:148px 40px;opacity:0;transform:translateY(12px);
+  animation:hc-letter 380ms var(--hc-in) forwards}
+/* Découpe du logo « hopcab » en 6 lettres (coupes mesurées sur l'image de 444 px, ramenées à 148 px). */
+.hc-word span:nth-child(1){width:25.33px;background-position:0 0;animation-delay:1000ms}
+.hc-word span:nth-child(2){width:24.34px;background-position:-25.33px 0;animation-delay:calc(1000ms + var(--hc-stagger))}
+.hc-word span:nth-child(3){width:27px;background-position:-49.67px 0;animation-delay:calc(1000ms + 2 * var(--hc-stagger))}
+.hc-word span:nth-child(4){width:22.33px;background-position:-76.67px 0;animation-delay:calc(1000ms + 3 * var(--hc-stagger))}
+.hc-word span:nth-child(5){width:25.33px;background-position:-99px 0;animation-delay:calc(1000ms + 4 * var(--hc-stagger))}
+.hc-word span:nth-child(6){width:23.67px;background-position:-124.33px 0;animation-delay:calc(1000ms + 5 * var(--hc-stagger))}
+@keyframes hc-letter{to{opacity:1;transform:none}}
+.hc-tag{position:absolute;left:0;right:0;top:176px;margin:0;text-align:center;color:var(--muted);font-size:15px;opacity:0;animation:hc-tag 300ms ease-out 1500ms forwards}
+@keyframes hc-tag{to{opacity:1}}
+/* Sortie : un cercle s'ouvre depuis le logo et laisse voir la page (masque animé ; sans prise en charge, simple fondu). */
+html.hc-splash-on .hc-splash.hc-out{--hc-r:0px;
+  -webkit-mask:radial-gradient(circle at 50% calc(50% - 55px),transparent var(--hc-r),#000 calc(var(--hc-r) + 1px));
+          mask:radial-gradient(circle at 50% calc(50% - 55px),transparent var(--hc-r),#000 calc(var(--hc-r) + 1px));
+  animation:hc-reveal var(--hc-t-out) var(--hc-exit) forwards,hc-failsafe 0s linear 4.5s forwards}
+@keyframes hc-reveal{0%{--hc-r:0px}85%{opacity:1}100%{--hc-r:150vmax;opacity:0}}
