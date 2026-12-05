@@ -84,5 +84,9 @@ export function applyTheme(mode: ThemeMode, style: ThemeStyle = DEFAULT_STYLE) {
   });
 }
 export const parseTheme = (v: unknown): ThemeMode => (v === "dark" ? "dark" : "light");
+/**
+ * L'interface publique ne propose plus que Classique et Menthe.
+ * Les anciens choix enregistrés sont migrés vers Classique sans casser le démarrage de l'application.
+ */
 export const parseThemeStyle = (v: unknown): ThemeStyle | null =>
-  v === "original" ? "classic" : v === "nuit" ? "signature" : typeof v === "string" && Object.prototype.hasOwnProperty.call(styles, v) ? v as ThemeStyle : null;
+  v === "menthe" ? "menthe" : typeof v === "string" ? "classic" : null;
