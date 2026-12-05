@@ -14,8 +14,8 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
   const shell = HOPCAB_THEMES[active];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: shell.colors.brand }}>
-      <StatusBar style="light" backgroundColor={shell.colors.brand} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: shell.colors.primary }}>
+      <StatusBar style="light" backgroundColor={shell.colors.primary} />
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
@@ -26,7 +26,7 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
         <View
           style={{
             backgroundColor: shell.colors.surface,
-            borderRadius: shell.radius.modal,
+            borderRadius: shell.radii.sheet,
             padding: spacing.xl,
             gap: spacing.lg,
           }}
@@ -72,9 +72,9 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
                 style={{
                   minHeight: sizing.touchTarget,
                   backgroundColor: theme.colors.background,
-                  borderRadius: theme.radius.card,
+                  borderRadius: theme.radii.card,
                   borderWidth: isSelected ? 2 : 1,
-                  borderColor: isSelected ? theme.colors.interactive : theme.colors.border,
+                  borderColor: isSelected ? theme.colors.focus : theme.colors.border,
                   padding: spacing.sm,
                 }}
               >
@@ -82,7 +82,7 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
                   style={{
                     minHeight: 72,
                     backgroundColor: theme.colors.surface,
-                    borderRadius: theme.radius.control,
+                    borderRadius: theme.radii.button,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -113,7 +113,7 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
                   </View>
 
                   <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-                    <View style={{ backgroundColor: theme.colors.brand, width: 18, height: 18, borderRadius: 9 }} />
+                    <View style={{ backgroundColor: theme.colors.primary, width: 18, height: 18, borderRadius: 9 }} />
                     <View style={{ backgroundColor: theme.colors.accent, width: 18, height: 18, borderRadius: 9 }} />
                     {isSelected && (
                       <View
@@ -123,12 +123,12 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
                           width: 24,
                           height: 24,
                           borderRadius: 12,
-                          backgroundColor: theme.colors.interactive,
+                          backgroundColor: theme.colors.focus,
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        <Text style={{ color: theme.colors.onInteractive, fontWeight: "700" }}>✓</Text>
+                        <Text style={{ color: theme.colors.onPrimary, fontWeight: "700" }}>✓</Text>
                       </View>
                     )}
                   </View>
@@ -148,7 +148,7 @@ export function ThemeChoice({ selected, onSelect, onClose }: {
                 paddingHorizontal: spacing.md,
               }}
             >
-              <Text style={{ color: shell.colors.interactive, fontSize: 16, fontWeight: "700" }}>
+              <Text style={{ color: shell.colors.focus, fontSize: 16, fontWeight: "700" }}>
                 Fermer
               </Text>
             </Pressable>
