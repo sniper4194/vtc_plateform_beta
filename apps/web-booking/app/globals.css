@@ -51,6 +51,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .wrap.wide { max-width: 1120px; }
 .hotel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .hotel-head h1 { margin: 0; }
+.hotel-head > .link { white-space: nowrap; }
 .hotel-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
 @media (min-width: 900px) { .hotel-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .hotel-month { display: flex; justify-content: space-between; align-items: center; }
@@ -98,3 +99,20 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .test-ko { color: var(--bad); font-weight: 600; }
 .test-review.bad { border-left: 4px solid var(--bad); padding-left: 10px; }
 .test-review.good { border-left: 4px solid var(--ok); padding-left: 10px; }
+
+/* Espace chauffeur web : choisir ses courses sur ordinateur. */
+.ds-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ds-tabs button[role=tab] { font: inherit; font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.ds-tabs button[role=tab].on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ds-tabs .link { margin-left: auto; }
+.ds-note { background: #e2f1e9; color: var(--ok); font-weight: 600; border-radius: 12px; padding: 10px 14px; }
+.ds-ride { display: flex; flex-direction: column; }
+.ds-ride.ds-now { border-left: 5px solid var(--yel); }
+.ds-route { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 4px; font-weight: 600; line-height: 1.35; }
+.ds-route span[aria-hidden] { color: var(--muted); font-weight: 400; }
+.ds-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ds-tags .hotel-chip { white-space: normal; }
+.ds-instr { margin: 4px 0; padding-left: 18px; }
+.ds-price { margin-top: 8px; }
+.ds-price b { font-size: 24px; color: var(--navy); }
+.ds-bid { border-top: 1px solid var(--line); margin-top: 12px; }
