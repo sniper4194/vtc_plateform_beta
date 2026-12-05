@@ -16,6 +16,7 @@ export function ThemeSwitch() {
         <span>Thème</span>
         <select aria-label="Thème d'affichage" value={theme} onChange={(e) => change(parseSiteTheme(e.target.value))}>
           <option value="classique">Classique</option>
+          <option value="menthe">Menthe</option>
           <option value="original">Original</option>
         </select>
       </label>

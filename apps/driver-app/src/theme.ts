@@ -2,7 +2,7 @@
 export const BRAND = process.env.EXPO_PUBLIC_HOPCAB_TEST === "1" ? "HopCab TEST" : "HopCab";
 
 export type ThemeMode = "light" | "dark";
-export type ThemeStyle = "classic" | "signature" | "prestige" | "hopcab";
+export type ThemeStyle = "classic" | "menthe" | "signature" | "prestige" | "hopcab";
 
 export const PALETTES: Record<ThemeMode, { sky: string; onSky: string }> = {
   light: { sky: "#96d3ed", onSky: "#19172a" }, // fond bleu ciel + texte encre posé dessus
@@ -30,8 +30,20 @@ const classic = {
   homeBar: "#0b2a4a", onFrame: "#ffffff", accent: "#f7b30a", tabActive: "#e9edf0", tabActiveText: "#1552a0", tabIdle: "#536579", tabLine: "#d6dde3",
 };
 
+// Menthe : couleurs du deuxième logo HopCab (vert menthe #82e4b6, bleu marine #13244f, fond #f0fbf5), au choix du chauffeur
+// (demande de l'utilisateur du 05/12/2026 : « les deux thèmes partout, à la personne de choisir »). Même mise en page que
+// Classique ; le menthe remplace le jaune (texte marine posé dessus, contraste 10:1), liens en menthe foncé (6:1).
+const menthe = {
+  blue: "#1d6b4c", dblue: "#13244f",
+  red: "#b52833", yel: "#82e4b6", org: "#eb941c",
+  cream: "#ffffff", ink: "#13244f", white: "#ffffff", muted: "#4a5b78", ok: "#1d7a52",
+  line: "#cbe6da", frame: "#13244f",
+  homeBar: "#13244f", onFrame: "#ffffff", accent: "#82e4b6", tabActive: "#e1f5ec", tabActiveText: "#1d6b4c", tabIdle: "#4a5b78", tabLine: "#cbe6da",
+};
+
 const styles = {
   classic: { colors: classic, light: { sky: "#f4f3ef", onSky: classic.ink }, dark: { sky: "#0b1d33", onSky: "#f4f3ef" } },
+  menthe: { colors: menthe, light: { sky: "#f0fbf5", onSky: menthe.ink }, dark: { sky: "#0d1b3a", onSky: "#f0fbf5" } },
   signature: {
     colors: { ...legacy, blue: "#0b2a4a", dblue: "#071d35", red: "#b52216", cream: "#fffaf0", ink: "#0b2a4a", line: "#cfc4af", frame: "#0b2a4a", yel: "#ee2a14", homeBar: "#0b2a4a", onFrame: "#fffaf0" },
     light: { sky: "#f5eedd", onSky: "#0b2a4a" }, dark: { sky: "#0b2a4a", onSky: "#f5eedd" },

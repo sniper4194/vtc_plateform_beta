@@ -23,6 +23,8 @@ describe("thème clair / sombre", () => {
     expect(c.sky).toBe("#f4f3ef");
     applyTheme("light", "hopcab");
     expect(c.sky).toBe("#0f172a");
+    applyTheme("light", "menthe");
+    expect({ sky: c.sky, yel: c.yel, ink: c.ink }).toEqual({ sky: "#f0fbf5", yel: "#82e4b6", ink: "#13244f" });
     applyTheme("light"); // sans style : le thème par défaut, Classique
     expect(c.sky).toBe("#f4f3ef");
   });
@@ -56,7 +58,7 @@ describe("styles d'affichage", () => {
   });
 });
 
-it.each(["signature", "prestige", "hopcab"] as const)("restaure le style %s dans les deux modes", style => {
+it.each(["menthe", "signature", "prestige", "hopcab"] as const)("restaure le style %s dans les deux modes", style => {
   try {
     expect(parseThemeStyle(style)).toBe(style);
     applyTheme("light", style);

@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from "reac
 import { capi, clearCompanyKey, companyBlobUrl, downloadCompanyFile, dt, eur, getCompanyKey, setCompanyKey } from "../../lib/api";
 import { PerformanceView } from "../perf";
 import "../regulator-theme.css";
-import { ThemePicker, useSiteTheme } from "../theme";
+import { ThemePicker, themeAttrs, useSiteTheme } from "../theme";
 import { useServices } from "../services";
 import { docLabel } from "../../lib/documents";
 import { Fleet } from "./fleet";
@@ -471,11 +471,11 @@ export default function CompanyPortal() {
   const loadPerf = useCallback((qs: string) => capi(`/company/performance?${qs}`), []);
   if (!ready) return null;
   const picker = <ThemePicker theme={theme} onTheme={changeTheme} label="Thème de l'espace société" />;
-  if (!authed) return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={() => setAuthed(true)} picker={picker} /></div>;
+  if (!authed) return <div className="regulator regulator-signed-out" {...themeAttrs(theme)}><Login onOk={() => setAuthed(true)} picker={picker} /></div>;
   // Mise en commun entre sociétés : figée pendant le recentrage HopCab Trip (le serveur la refuse aussi).
   const tabs: [Tab, string][] = [["perf", "Performance"], ["fleet", "Courses"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ...(services.MARKETPLACE ? [["pool", "Mise en commun"] as [Tab, string]] : []), ["payments", "Paiements"]];
   return (
-    <div className="regulator" data-theme={theme}>
+    <div className="regulator" {...themeAttrs(theme)}>
       <header>
         <div className="brand">HopCab<small>{me.data?.name ?? "espace société"}</small></div>
         <nav>{tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>

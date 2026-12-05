@@ -29,7 +29,7 @@ import { Payments } from "./payments";
 import { FlightAwareCard } from "./flightaware";
 import { QueuesCard } from "./queues";
 import { ChannelSelect, ContractEditor, DeficitAlerts } from "./channels";
-import { ThemePicker as SharedThemePicker, useSiteTheme, type SiteTheme } from "./theme";
+import { ThemePicker as SharedThemePicker, themeAttrs, useSiteTheme, type SiteTheme } from "./theme";
 
 type Tab = "rides" | "live" | "imports" | "alerts" | "perf" | "drivers" | "lost" | "recruitment" | "meeting" | "companies" | "partners" | "payments" | "crm" | "support" | "team" | "account";
 type RegulatorTheme = SiteTheme;
@@ -128,15 +128,15 @@ function Login({ onOk, theme, onTheme }: { onOk: () => void; theme: RegulatorThe
   }
   return (
     <main className="regulator-login">
-      <div className="brand">HopCab<small>{theme === "classique" ? "Espace régulateur" : "tour de contrôle"}</small></div>
+      <div className="brand">HopCab<small>{theme !== "original" ? "Espace régulateur" : "tour de contrôle"}</small></div>
       <form className="card" onSubmit={submit}>
-        {theme === "classique" && <h1>Bon retour !</h1>}
+        {theme !== "original" && <h1>Bon retour !</h1>}
         <label className="cond muted" htmlFor="regulator-email">E-mail</label>
         <input id="regulator-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={theme === "original"} />
         <label className="cond muted" htmlFor="regulator-password">Mot de passe</label>
         <input id="regulator-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {err && <div role="alert" className="err">{err}</div>}
-        <button className="btn primary" disabled={!email || !password || busy}>{busy ? "Connexion…" : theme === "classique" ? "Se connecter" : "Entrer"}</button>
+        <button className="btn primary" disabled={!email || !password || busy}>{busy ? "Connexion…" : theme !== "original" ? "Se connecter" : "Entrer"}</button>
       </form>
       <ThemePicker theme={theme} onTheme={onTheme} />
     </main>
@@ -1006,7 +1006,7 @@ export default function Home() {
   }, []);
   if (!ready) return null;
   if (!authed) {
-    return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={sync} theme={theme} onTheme={changeTheme} /></div>;
+    return <div className="regulator regulator-signed-out" {...themeAttrs(theme)}><Login onOk={sync} theme={theme} onTheme={changeTheme} /></div>;
   }
   const isAdmin = user?.role === "ADMIN";
   // Financier : la comptabilité seulement (le serveur refuse tout le reste de toute façon).
@@ -1019,7 +1019,7 @@ export default function Home() {
   ];
   const nAlerts = (alerts.data?.length ?? 0) + (rescues.data?.length ?? 0) + (pendingIds.data?.length ?? 0) + (openInc.data?.length ?? 0);
   return (
-    <div className="regulator" data-theme={theme}>
+    <div className="regulator" {...themeAttrs(theme)}>
       <header>
         <div className="brand">HopCab<small>tour de contrôle</small></div>
         <nav>

@@ -412,3 +412,19 @@ body:has(.regulator[data-theme="classique"])::after {
 .regulator[data-theme="classique"] > header .brand::before {
   background-image: url(/logo-hopcab-symbole.png);
 }
+
+/* Thème « Menthe » (demande de l'utilisateur du 05/12/2026 : « les deux thèmes partout, à la personne de choisir ») :
+   toutes les règles Classique ci-dessus s'appliquent (data-theme="classique"), seule la palette change : couleurs du
+   deuxième logo HopCab, vert menthe #82e4b6 et bleu marine #13244f. Placé après Classique pour l'emporter. */
+.regulator[data-palette="menthe"] {
+  --sky: #f0fbf5;
+  --on-sky: #13244f;
+  --blue: #1d6b4c;
+  --dblue: #13244f;
+  --yel: #82e4b6;
+  --ink: #13244f;
+  --muted: #4a5b78;
+  --border: #cbe6da;
+}
+.regulator[data-palette="menthe"] .card.yel { background: #e1f5ec; border-color: #b9e6d0; }
+.regulator[data-palette="menthe"] > header :is(button, select, a):focus-visible { outline-color: #82e4b6; }

@@ -116,3 +116,8 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .ds-price { margin-top: 8px; }
 .ds-price b { font-size: 24px; color: var(--navy); }
 .ds-bid { border-top: 1px solid var(--line); margin-top: 12px; }
+
+/* Thème « Menthe » au choix du visiteur (demande de l'utilisateur du 05/12/2026 : « les deux thèmes partout, à la
+   personne de choisir ») : mise en page Classique, couleurs du deuxième logo HopCab (menthe #82e4b6, marine #13244f). */
+html[data-theme="menthe"] { --ink: #13244f; --muted: #4a5b78; --line: #cbe6da; --bg: #f0fbf5; --navy: #13244f; --blue: #1d6b4c; --yel: #82e4b6; --ok: #1d7a52; }
+html[data-theme="menthe"] .brand::before { background-image: url(/logo-hopcab-menthe-symbole.png); }

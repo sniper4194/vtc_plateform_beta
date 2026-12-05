@@ -374,3 +374,35 @@ ul.ticks.eco li::before{background-color:var(--green);background-image:url("data
 .quiz-corr.bad p:nth-child(2){color:#b52833}
 @media (max-width:640px){.quiz-bar{top:0}.quiz-nav .btn{width:auto;flex:1}}
 .card .quiz-q{color:var(--ink)}
+
+/* Thème « Menthe » au choix du visiteur (demande de l'utilisateur du 05/12/2026 : « les deux thèmes partout, à la personne
+   de choisir ») : mêmes pages, couleurs du deuxième logo (vert menthe #82e4b6, bleu marine #13244f, fond #f0fbf5).
+   Activé par theme.js (html[data-theme="menthe"]) ; Classique reste le thème par défaut. */
+html[data-theme="menthe"]{
+  --bg:#f0fbf5;        /* fond du logo */
+  --surface:#ffffff;
+  --soft:#e1f5ec;      /* sections alternées, menthe très clair */
+  --ink:#13244f;       /* bleu marine du logo (contraste 14:1 sur le fond) */
+  --muted:#4a5b78;
+  --line:#cbe6da;
+  --navy:#13244f;      /* boutons principaux, sections sombres */
+  --navy2:#1f3670;
+  --blue:#1d6b4c;      /* liens et petits titres : menthe foncé, lisible (6:1) */
+  --yel:#82e4b6;       /* l'accent devient le vert menthe du logo */
+  --yel2:#9cecc8;
+  --on-yel:#13244f;    /* texte marine sur menthe (10:1) */
+  --green:#1d7a52;
+  --green2:#155e3f;
+  --green-soft:#dcf4e8;
+  --on-dark:#c9eedd;
+  --shadow:0 12px 40px #13244f10;
+  --hc-splash-bg:#13244f;
+}
+html[data-theme="menthe"] .map-glow{background:radial-gradient(circle,#82e4b62e 0,#82e4b612 55%,transparent 72%)}
+html[data-theme="menthe"] .quiz-choice.on{background:#e6f7ef}
+
+/* Bouton de choix du thème, ajouté au menu par theme.js : la pastille montre les couleurs du thème proposé. */
+.theme-switch{display:inline-flex;align-items:center;gap:7px;font:650 14px/1 var(--font);color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+.theme-switch:hover{border-color:var(--blue);color:var(--blue)}
+.theme-switch .sw{width:14px;height:14px;border-radius:50%;border:1px solid #13263b40;background:linear-gradient(135deg,#82e4b6 50%,#13244f 50%)}
+.theme-switch[data-target="classique"] .sw{background:linear-gradient(135deg,#f7b30a 50%,#0b2a4a 50%)}
