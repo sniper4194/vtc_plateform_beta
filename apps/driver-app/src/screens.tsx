@@ -710,9 +710,16 @@ export function Messages({ onClose, notify, openMission }: { onClose: () => void
   const items = box.data?.items ?? [];
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 18, gap: 14 }}>
-        <Pressable onPress={onClose} accessibilityLabel="Retour"><Sticker size={46} color={c.cream}><Slab size={20} color={c.ink} shadow={null}>←</Slab></Sticker></Pressable>
-        <Display size={40} shadow={c.red}>Messages</Display>
+      <View style={{ minHeight: 72, flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, gap: 12 }}>
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Retour"
+          style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.cream, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: c.ink, fontSize: 22, fontWeight: "600" }}>←</Text>
+        </Pressable>
+        <Display size={32}>Messages</Display>
       </View>
       <View style={{ paddingHorizontal: 20, paddingVertical: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Cond size={13} color={c.onSky}>{box.data?.unread ? `${box.data.unread} non lu(s)` : "Tout est lu"}</Cond>
@@ -720,10 +727,10 @@ export function Messages({ onClose, notify, openMission }: { onClose: () => void
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 18 }} refreshControl={<RefreshControl refreshing={false} onRefresh={box.reload} tintColor={c.onSky} />}>
         {items.map((m) => (
-          <Card key={m.id} color={m.readAt ? c.cream : c.yel} onPress={() => !m.readAt && read([m.id])}>
+          <Card key={m.id} color={m.readAt ? c.cream : c.tabActive} onPress={() => !m.readAt && read([m.id])}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
               <View style={{ flex: 1 }}><Slab size={16} color={c.ink} shadow={null}>{m.title}</Slab></View>
-              {!m.readAt && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.red, borderWidth: 2, borderColor: c.ink, marginTop: 4 }} />}
+              {!m.readAt && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.red, marginTop: 5 }} />}
             </View>
             <Cond size={11} color={c.muted}>{new Date(m.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</Cond>
             <Text style={{ color: c.ink, marginTop: 6, lineHeight: 20 }}>{m.body}</Text>
@@ -731,7 +738,7 @@ export function Messages({ onClose, notify, openMission }: { onClose: () => void
             
           </Card>
         ))}
-        {!items.length && <View style={{ alignItems: "center", marginTop: 40 }}><Script size={30}>{box.error || "Aucun message"}</Script></View>}
+        {!items.length && <View style={{ alignItems: "center", marginTop: 40 }}><Text style={{ color: c.muted, fontSize: 15, fontWeight: "600" }}>{box.error || "Aucun message"}</Text></View>}
       </ScrollView>
     </View>
   );
