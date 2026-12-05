@@ -1,42 +1,156 @@
 import { StatusBar } from "expo-status-bar";
 import { Pressable, SafeAreaView, ScrollView, Text, View } from "react-native";
+import { HOPCAB_THEMES, sizing, spacing, typography, type HopCabThemeName } from "./designSystem";
 import type { ThemeStyle } from "./theme";
 
-const styles = [
-  { id: "hopcab", label: "Bleu nuit", background: "#0f172a", surface: "#1e293b", ink: "#f8fafc", blue: "#f4b301", yellow: "#f4b301", weight: "700" },
-  { id: "classic", label: "Classique", background: "#f4f3ef", surface: "#ffffff", ink: "#13263b", blue: "#0b2a4a", yellow: "#f7b30a", weight: "700" },
-  { id: "menthe", label: "Menthe", background: "#f0fbf5", surface: "#ffffff", ink: "#13244f", blue: "#13244f", yellow: "#82e4b6", weight: "700" },
-  { id: "signature", label: "Signature", background: "#0b2a4a", surface: "#fffaf0", ink: "#0b2a4a", blue: "#b52216", yellow: "#ee2a14", weight: "700" },
-  { id: "prestige", label: "Prestige", background: "#0d0b08", surface: "#211a0d", ink: "#fff5d8", blue: "#e1b54a", yellow: "#f4cd67", weight: "700" },
-] as const;
+const choices: HopCabThemeName[] = ["classic", "menthe"];
 
 export function ThemeChoice({ selected, onSelect, onClose }: {
   selected: ThemeStyle | null;
   onSelect: (style: ThemeStyle) => void;
   onClose?: () => void;
 }) {
+  const active = selected === "menthe" ? "menthe" : "classic";
+  const shell = HOPCAB_THEMES[active];
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0b2a4a" }}>
-      <StatusBar style="light" backgroundColor="#0b2a4a" />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 12 }}>
-        <View style={{ backgroundColor: "#ffffff", borderRadius: 26, padding: 24, gap: 18 }}>
-          <Text accessibilityRole="header" style={{ color: "#13263b", fontSize: 26, fontWeight: "700" }}>Choisir un thème</Text>
-          {styles.map((style) => (
-            <Pressable key={style.id} accessibilityRole="button" accessibilityLabel={style.label} accessibilityState={{ selected: selected === style.id }}
-              onPress={() => onSelect(style.id)}
-              style={{ backgroundColor: style.background, borderRadius: 16, borderWidth: selected === style.id ? 3 : 1, borderColor: selected === style.id ? style.blue : "#a5a9b0", padding: 7 }}>
-              <View style={{ backgroundColor: style.surface, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14 }}>
-                <Text style={{ fontSize: 18, color: style.ink, fontWeight: style.weight }}>{style.label}</Text>
-                <View style={{ flexDirection: "row", gap: 7 }}>
-                  <View style={{ backgroundColor: style.blue, width: 16, height: 16, borderRadius: 8 }} />
-                  <View style={{ backgroundColor: style.yellow, width: 16, height: 16, borderRadius: 8 }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: shell.colors.brand }}>
+      <StatusBar style="light" backgroundColor={shell.colors.brand} />
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: "center",
+          padding: spacing.lg,
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: shell.colors.surface,
+            borderRadius: shell.radius.modal,
+            padding: spacing.xl,
+            gap: spacing.lg,
+          }}
+        >
+          <View style={{ gap: spacing.xs }}>
+            <Text
+              accessibilityRole="header"
+              style={{
+                color: shell.colors.text,
+                fontSize: typography.pageTitle.fontSize,
+                lineHeight: typography.pageTitle.lineHeight,
+                fontWeight: typography.pageTitle.fontWeight,
+              }}
+            >
+              Apparence
+            </Text>
+            <Text
+              style={{
+                color: shell.colors.textMuted,
+                fontSize: typography.body.fontSize,
+                lineHeight: typography.body.lineHeight,
+              }}
+            >
+              Deux ambiances HopCab, une navigation identique.
+            </Text>
+          </View>
+
+          {choices.map((name) => {
+            const theme = HOPCAB_THEMES[name];
+            const isSelected = active === name;
+            const label = name === "classic" ? "Classique" : "Menthe";
+            const description = name === "classic"
+              ? "Sobre, lumineux et professionnel"
+              : "Doux, frais et apaisant";
+
+            return (
+              <Pressable
+                key={name}
+                accessibilityRole="radio"
+                accessibilityLabel={`${label}. ${description}`}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => onSelect(name)}
+                style={{
+                  minHeight: sizing.touchTarget,
+                  backgroundColor: theme.colors.background,
+                  borderRadius: theme.radius.card,
+                  borderWidth: isSelected ? 2 : 1,
+                  borderColor: isSelected ? theme.colors.interactive : theme.colors.border,
+                  padding: spacing.sm,
+                }}
+              >
+                <View
+                  style={{
+                    minHeight: 72,
+                    backgroundColor: theme.colors.surface,
+                    borderRadius: theme.radius.control,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm,
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text
+                      style={{
+                        color: theme.colors.text,
+                        fontSize: typography.sectionTitle.fontSize,
+                        lineHeight: typography.sectionTitle.lineHeight,
+                        fontWeight: typography.sectionTitle.fontWeight,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.textMuted,
+                        fontSize: typography.caption.fontSize,
+                        lineHeight: typography.caption.lineHeight,
+                      }}
+                    >
+                      {description}
+                    </Text>
+                  </View>
+
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+                    <View style={{ backgroundColor: theme.colors.brand, width: 18, height: 18, borderRadius: 9 }} />
+                    <View style={{ backgroundColor: theme.colors.accent, width: 18, height: 18, borderRadius: 9 }} />
+                    {isSelected && (
+                      <View
+                        accessibilityLabel="Thème sélectionné"
+                        style={{
+                          marginLeft: spacing.xs,
+                          width: 24,
+                          height: 24,
+                          borderRadius: 12,
+                          backgroundColor: theme.colors.interactive,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Text style={{ color: theme.colors.onInteractive, fontWeight: "700" }}>✓</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
-              </View>
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
+
           {onClose && (
-            <Pressable onPress={onClose} accessibilityRole="button" style={{ alignSelf: "center", padding: 12 }}>
-              <Text style={{ color: "#1552a0", fontWeight: "700" }}>Fermer</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              style={{
+                minHeight: sizing.touchTarget,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: spacing.md,
+              }}
+            >
+              <Text style={{ color: shell.colors.interactive, fontSize: 16, fontWeight: "700" }}>
+                Fermer
+              </Text>
             </Pressable>
           )}
         </View>
