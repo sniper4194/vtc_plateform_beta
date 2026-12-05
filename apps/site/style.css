@@ -222,7 +222,9 @@ a.veh:hover{border-color:var(--blue)}
 .sticker.y{background:var(--yel);color:var(--on-yel);top:-3%;left:-4%}
 .sticker.r{background:var(--navy);border:2px solid var(--yel);color:#fff;bottom:-4%;right:-4%}
 .sticker.r b{font-size:17px;padding-inline:10px}
-@media (max-width:640px){.sticker{width:94px;height:94px}.sticker b{font-size:22px}.sticker.r b{font-size:14px}}
+/* Pastille en mots (« Votre prix / Nous proposons, vous négociez ») : titre plus petit que le « 9 € » d'origine. */
+.sticker.sticker-text b{font-size:17px;padding-inline:8px}
+@media (max-width:640px){.sticker{width:94px;height:94px}.sticker b{font-size:22px}.sticker.r b{font-size:14px}.sticker.sticker-text b{font-size:14px}.sticker.sticker-text span{font-size:10.5px;padding-inline:8px}}
 
 /* Logo HopCab de l'utilisateur : version claire (parties blanches remplacées par le bleu nuit #0b2a4a) pour le fond clair */
 header.top .logo{display:flex;align-items:center;gap:10px}

@@ -428,3 +428,7 @@ body:has(.regulator[data-theme="classique"])::after {
 }
 .regulator[data-palette="menthe"] .card.yel { background: #e1f5ec; border-color: #b9e6d0; }
 .regulator[data-palette="menthe"] > header :is(button, select, a):focus-visible { outline-color: #82e4b6; }
+/* Logo menthe dans la tour en thème Menthe (demande de l'utilisateur du 05/12/2026) : version d'origine sur la carte de
+   connexion claire, version aux parties marine passées en blanc sur l'en-tête marine (sinon elles disparaissent). */
+.regulator[data-palette="menthe"] .brand::before { background-image: url(/logo-hopcab-menthe-symbole.png); }
+.regulator[data-palette="menthe"] > header .brand::before { background-image: url(/logo-hopcab-menthe-symbole-blanc.png); }
