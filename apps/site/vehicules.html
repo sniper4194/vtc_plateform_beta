@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nos véhicules : HopCab</title>
-<meta name="description" content="Berline, Business, Van, Prestige : les quatre gammes de véhicules des transferts privés HopCab.">
+<meta name="description" content="Berline, Business, Van, Prestige et Green (électrique) : les gammes de véhicules des transferts privés HopCab.">
 <link rel="canonical" href="https://hopcab.fr/vehicules.html">
 <link rel="alternate" hreflang="fr" href="https://hopcab.fr/vehicules.html">
 <link rel="alternate" hreflang="x-default" href="https://hopcab.fr/vehicules.html">
@@ -12,10 +12,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nos véhicules : HopCab">
-<meta property="og:description" content="Berline, Business, Van, Prestige : les quatre gammes de véhicules des transferts privés HopCab.">
+<meta property="og:description" content="Berline, Business, Van, Prestige et Green (électrique) : les gammes de véhicules des transferts privés HopCab.">
 <meta property="og:locale" content="fr_FR">
 <meta name="theme-color" content="#f4f3ef">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -23,8 +23,11 @@
   <a class="logo" href="index.html" aria-label="HopCab, accueil"><img src="img/logo-hopcab-symbole-clair.png" alt="" width="36" height="40"><img class="mot" src="img/logo-hopcab-mot-clair.png" alt="" width="133" height="36"></a>
   <nav aria-label="Navigation principale"><ul>
     <li><a href="partenaires.html">Partenaires</a></li>
-    <li><a href="vehicules.html" aria-current="page">Véhicules</a></li>
-    <li><a href="chauffeurs.html">Chauffeurs et sociétés</a></li>
+    <li class="has-sub"><details><summary>Chauffeurs</summary><ul class="sub">
+      <li><a href="chauffeurs.html">Devenir chauffeur</a></li>
+      <li><a href="espace-chauffeur.html">Espace chauffeur</a></li>
+    </ul></details></li>
+    <li><a class="green" href="green.html">Green</a></li>
     <li><a class="cta" href="mailto:contact@hopcab.fr">Nous écrire</a></li>
   </ul></nav>
 </div></header>
@@ -34,17 +37,18 @@
  <div class="wrap">
   <p class="kicker">Nos véhicules</p>
   <h1>Le bon véhicule pour chaque voyage.</h1>
-  <p class="lead">Quatre gammes, choisies à la réservation. Chaque véhicule est rangé dans sa gamme d’après son modèle et son âge, et une personne de notre équipe tranche en cas de doute.</p>
+  <p class="lead">Cinq gammes, choisies à la réservation. Chaque véhicule est rangé dans sa gamme d’après son modèle et son âge, et une personne de notre équipe tranche en cas de doute.</p>
  </div>
 </section>
 
 <section class="tight">
  <div class="wrap">
-  <div class="grid g4 fleet">
+  <div class="grid g5 fleet">
    <div class="card veh" id="berline"><img class="veh-photo" src="img/vehicule-berline.jpg" alt="Berline noire devant un terminal d’aéroport, chauffeur ouvrant la portière au voyageur" width="960" height="536" loading="lazy"><h3>Berline</h3><p><strong>Confort et efficacité pour les transferts individuels.</strong></p><p>Pour un voyageur seul ou un petit groupe avec bagages raisonnables : la gamme de référence pour les trajets aéroport et gare.</p></div>
    <div class="card veh" id="business"><img class="veh-photo" src="img/vehicule-business.jpg" alt="Berline grise devant un immeuble de bureaux, chauffeur ouvrant la portière à un client d’affaires" width="960" height="536" loading="lazy"><h3>Business</h3><p><strong>Une gamme adaptée aux déplacements professionnels.</strong></p><p>Des véhicules de catégorie supérieure, pour les clients d’affaires et les transferts où l’image compte.</p></div>
    <div class="card veh" id="van"><img class="veh-photo" src="img/vehicule-van.jpg" alt="Van gris à l’aéroport, chauffeur chargeant les bagages de deux voyageurs" width="960" height="536" loading="lazy"><h3>Van</h3><p><strong>Voyage en groupe et bagages, selon la capacité réelle.</strong></p><p>Familles, groupes, bagages volumineux : la course est confiée à un véhicule dont le nombre de places convient réellement au nombre de passagers.</p></div>
    <div class="card veh" id="prestige"><img class="veh-photo" src="img/vehicule-prestige.jpg" alt="Berline haut de gamme noire devant un hôtel, chauffeur en gants blancs ouvrant la portière" width="960" height="536" loading="lazy"><h3>Prestige</h3><p><strong>Une sélection haut de gamme, selon les conditions convenues.</strong></p><p>Pour les demandes les plus exigeantes, selon les conditions convenues avec le partenaire.</p></div>
+   <div class="card veh" id="green"><div class="veh-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5.5C7 9 8 8 9.5 8h5c1.5 0 2.5 1 3 2.5L19 16"/><rect x="3.5" y="13" width="17" height="5" rx="1.5"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/><path d="M12 3.5v2.5M10.5 5l1.5-1.5L13.5 5"/></svg></div><h3>Green</h3><p><strong>Des transferts en véhicule 100 % électrique.</strong></p><p>Ouverture aux réservations après la phase pilote. <a href="green.html">En savoir plus →</a></p></div>
   </div>
   <p class="note">Photos d’illustration : les véhicules des chauffeurs partenaires peuvent différer (modèle, couleur, équipements).</p>
  </div>
@@ -62,7 +66,7 @@
 <footer><div class="wrap cols">
   <div><a class="logo" href="index.html"><img src="img/logo-hopcab-clair.png" alt="HopCab : Hop, votre chauffeur arrive." width="150" height="156" loading="lazy"></a>
     <p>Transferts privés avec des chauffeurs partenaires vérifiés et un suivi de bout en bout.</p></div>
-  <div><strong>Découvrir</strong><br><a href="partenaires.html">Pour les partenaires</a><br><a href="vehicules.html">Nos véhicules</a><br><a href="chauffeurs.html">Pour les chauffeurs et sociétés</a><br><a href="developpeurs.html">Développeurs</a></div>
+  <div><strong>Découvrir</strong><br><a href="partenaires.html">Pour les partenaires</a><br><a href="vehicules.html">Nos véhicules</a><br><a href="chauffeurs.html">Devenir chauffeur</a><br><a href="espace-chauffeur.html">Espace chauffeur</a><br><a href="green.html">Gamme Green</a><br><a href="developpeurs.html">Développeurs</a></div>
   <div><strong>Contact</strong><br><a href="mailto:contact@hopcab.fr">contact@hopcab.fr</a><br><br><a href="mentions-legales.html">Mentions légales</a><br><a href="cgu.html">Conditions générales</a><br><a href="confidentialite.html">Confidentialité</a></div>
 </div></footer>
 </body>
