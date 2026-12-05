@@ -264,8 +264,8 @@ function VisitBanner() {
 
 function Root({ onReady }: { onReady: () => void }) {
   const [mode, setMode] = useState<ThemeMode>("light");
-  // Style d'affichage choisi par le chauffeur : Bleu nuit par défaut (choix de l'utilisateur du 04/12/2026, maquettes de la
-  // règle de prix), Classique, Signature ou Prestige en option. Un choix déjà mémorisé sur le téléphone est gardé.
+  // Style d'affichage choisi par le chauffeur : Classique par défaut, la charte du site (choix de l'utilisateur du 05/12/2026),
+  // Bleu nuit, Signature ou Prestige en option. Un choix déjà mémorisé sur le téléphone est gardé.
   const [style, setStyle] = useState<ThemeStyle>(DEFAULT_STYLE);
   const [choosingTheme, setChoosingTheme] = useState(false);
   const [ready, setReady] = useState(false);

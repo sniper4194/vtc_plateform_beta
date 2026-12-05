@@ -49,11 +49,14 @@ const styles = {
   },
 } satisfies Record<ThemeStyle, { colors: typeof legacy; light: typeof PALETTES.light; dark: typeof PALETTES.dark }>;
 
-/** Thème par défaut de l'application chauffeur : Bleu nuit (choix de l'utilisateur du 04/12/2026). */
-export const DEFAULT_STYLE: ThemeStyle = "hopcab";
+/**
+ * Thème par défaut de l'application chauffeur : Classique, la charte principale du site hopcab.fr (choix de l'utilisateur
+ * du 05/12/2026 ; remplace Bleu nuit, choisi le 04/12/2026). Un thème déjà choisi sur le téléphone est gardé.
+ */
+export const DEFAULT_STYLE: ThemeStyle = "classic";
 
 /** Les écrans lisent la palette active à chaque rendu. */
-export const c = { ...styles.hopcab.colors, ...styles.hopcab.light };
+export const c = { ...styles.classic.colors, ...styles.classic.light };
 export let currentStyle: ThemeStyle = DEFAULT_STYLE;
 
 export const font: Record<"display" | "slab" | "cond" | "script", string | undefined> = {

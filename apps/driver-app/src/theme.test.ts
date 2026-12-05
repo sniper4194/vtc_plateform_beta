@@ -8,9 +8,9 @@ describe("thème clair / sombre", () => {
     expect(parseTheme(null)).toBe("light");
     expect(parseTheme("bleu")).toBe("light");
   });
-  it("Bleu nuit par défaut (choix de l'utilisateur du 04/12/2026), avant tout choix du chauffeur", () => {
-    expect(DEFAULT_STYLE).toBe("hopcab");
-    expect({ sky: c.sky, cream: c.cream, yel: c.yel }).toEqual({ sky: "#0f172a", cream: "#1e293b", yel: "#f4b301" });
+  it("Classique par défaut, la charte du site (choix de l'utilisateur du 05/12/2026), avant tout choix du chauffeur", () => {
+    expect(DEFAULT_STYLE).toBe("classic");
+    expect({ sky: c.sky, cream: c.cream, yel: c.yel }).toEqual({ sky: "#f4f3ef", cream: "#ffffff", yel: "#f7b30a" });
   });
   it("applyTheme change le fond et le texte, mais pas les couleurs de marque", () => {
     applyTheme("light", "classic");
@@ -21,8 +21,10 @@ describe("thème clair / sombre", () => {
     expect({ yel: c.yel, red: c.red, cream: c.cream, ink: c.ink }).toEqual({ yel, red, cream, ink });
     applyTheme("light", "classic");
     expect(c.sky).toBe("#f4f3ef");
-    applyTheme("light");
+    applyTheme("light", "hopcab");
     expect(c.sky).toBe("#0f172a");
+    applyTheme("light"); // sans style : le thème par défaut, Classique
+    expect(c.sky).toBe("#f4f3ef");
   });
 });
 
