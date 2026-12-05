@@ -1,4 +1,5 @@
 import { HttpException, Inject, Injectable } from "@nestjs/common";
+import { holdAfterHandover } from "./company-fleet";
 import { EvaluationService } from "./evaluation.service";
 import { evalConfig } from "./evaluation";
 import { effectivePickup } from "./metrics";
@@ -193,7 +194,7 @@ export class RescueService {
       if (claimed.count !== 1) throw new HttpException("Appel déjà pris en charge", 409);
       const moved = await tx.ride.updateMany({
         where: { id: r.rideId, driverId: r.requesterId, status: { in: [...RESCUABLE] } },
-        data: { status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: new Date(), version: { increment: 1 }, driverNetCents: r.ride.driverNetCents + r.bonusCents, commissionCents: r.ride.commissionCents - r.bonusCents },
+        data: { ...(await holdAfterHandover(tx, r.ride.heldByCompanyId, driverId)), status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: new Date(), version: { increment: 1 }, driverNetCents: r.ride.driverNetCents + r.bonusCents, commissionCents: r.ride.commissionCents - r.bonusCents },
       });
       if (moved.count !== 1) throw new HttpException("La mission a changé entre-temps", 409);
       // Le délai se mesure à la DEMANDE (moment où le chauffeur a su qu'il ne pourrait pas), pas à l'acceptation : attendre ne réduit pas la pénalité.

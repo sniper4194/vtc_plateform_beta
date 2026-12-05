@@ -6,8 +6,9 @@ import "../regulator-theme.css";
 import { ThemePicker, useSiteTheme } from "../theme";
 import { useServices } from "../services";
 import { docLabel } from "../../lib/documents";
+import { Fleet } from "./fleet";
 
-type Tab = "perf" | "drivers" | "vehicles" | "rides" | "pool" | "payments";
+type Tab = "perf" | "fleet" | "drivers" | "vehicles" | "rides" | "pool" | "payments";
 
 function useLoad<T>(path: string, every = 8000) {
   const [data, setData] = useState<T | null>(null);
@@ -472,7 +473,7 @@ export default function CompanyPortal() {
   const picker = <ThemePicker theme={theme} onTheme={changeTheme} label="Thème de l'espace société" />;
   if (!authed) return <div className="regulator regulator-signed-out" data-theme={theme}><Login onOk={() => setAuthed(true)} picker={picker} /></div>;
   // Mise en commun entre sociétés : figée pendant le recentrage HopCab Trip (le serveur la refuse aussi).
-  const tabs: [Tab, string][] = [["perf", "Performance"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ...(services.MARKETPLACE ? [["pool", "Mise en commun"] as [Tab, string]] : []), ["payments", "Paiements"]];
+  const tabs: [Tab, string][] = [["perf", "Performance"], ["fleet", "Courses"], ["drivers", "Chauffeurs"], ["vehicles", "Véhicules"], ["rides", "Missions"], ...(services.MARKETPLACE ? [["pool", "Mise en commun"] as [Tab, string]] : []), ["payments", "Paiements"]];
   return (
     <div className="regulator" data-theme={theme}>
       <header>
@@ -483,6 +484,7 @@ export default function CompanyPortal() {
       </header>
       <main>
         {tab === "perf" && <PerformanceView load={loadPerf} drivers={(drivers.data ?? []).map((d) => ({ id: d.id, label: `${d.firstName} ${d.lastName}` }))} vehicles={(drivers.data ?? []).flatMap((d) => d.vehicles.map((v: any) => ({ id: v.id, label: `${v.plate} · ${d.firstName}` })))} />}
+        {tab === "fleet" && <Fleet />}
         {tab === "drivers" && <Drivers />}
         {tab === "vehicles" && <Vehicles />}
         {tab === "rides" && <Rides drivers={drivers.data ?? []} />}

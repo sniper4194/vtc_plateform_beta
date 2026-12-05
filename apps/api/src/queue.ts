@@ -87,7 +87,7 @@ export class QueueService {
     const win = immediateWindowMin();
     if (!win) return 0;
     const rides = await this.prisma.ride.findMany({
-      where: { status: "DISPATCHING", driverId: null, pickupAt: { lte: new Date(now.getTime() + win * 60_000), gt: new Date(now.getTime() - 15 * 60_000) }, events: { none: { type: "queue.done" } } },
+      where: { status: "DISPATCHING", driverId: null, heldByCompanyId: null, pickupAt: { lte: new Date(now.getTime() + win * 60_000), gt: new Date(now.getTime() - 15 * 60_000) }, events: { none: { type: "queue.done" } } },
     });
     let offered = 0;
     for (const ride of rides) {

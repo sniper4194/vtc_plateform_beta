@@ -159,6 +159,8 @@ model Company {
   /// Mise en commun : la société accepte de confier et de recevoir des missions d'autres sociétés partenaires
   poolOptIn            Boolean                @default(false)
   poolsGiven           RidePool[]             @relation("PoolFrom")
+  heldRides            Ride[]                 @relation("RideHeld")
+  rideBids             RideBid[]
   poolsTaken           RidePool[]             @relation("PoolTo")
   drivers              Driver[]
   vehicles             Vehicle[]
@@ -441,8 +443,17 @@ model Ride {
   externalCover  ExternalCover?
   evaluation     RideEvaluation?
 
+  /// Gérant de flotte (demande de l'utilisateur du 05/12/2026) : course prise par une société, qui choisit ensuite le chauffeur.
+  /// Tant qu'aucun chauffeur n'est désigné, la course reste « à attribuer » (DISPATCHING) mais réservée à cette société.
+  heldByCompanyId String?
+  heldByCompany   Company?  @relation("RideHeld", fields: [heldByCompanyId], references: [id], onDelete: SetNull)
+  heldAt          DateTime?
+  /// Prix chauffeur retenu au moment où la société a pris la course (prix du moment ou proposition HopCab Trip acceptée).
+  heldPriceCents  Int?
+
   @@index([status, pickupAt])
   @@index([driverId, pickupAt])
+  @@index([heldByCompanyId])
 }
 
 /// Course honorée par un transport extérieur (Uber, Bolt, taxi…) commandé par la tour : coût réel, surcoût, part imputée au
@@ -501,13 +512,17 @@ model RideBid {
   id          String   @id @default(uuid())
   rideId      String
   ride        Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
-  driverId    String
-  driver      Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  /// Proposition d'un chauffeur, ou d'une société (gérant de flotte) : un seul des deux est rempli.
+  driverId    String?
+  driver      Driver?  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
   amountCents Int
   accepted    Boolean
   createdAt   DateTime @default(now())
 
   @@index([rideId, driverId])
+  @@index([rideId, companyId])
 }
 
 model Rating {

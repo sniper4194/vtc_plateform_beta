@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpException, Inject, Injectable, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { holdAfterHandover } from "./company-fleet";
 import { z } from "zod";
 import { ecoBonusCents } from "./eco";
 import { parse } from "./http";
@@ -101,7 +102,7 @@ export class PoolService {
       const eco = ecoBonusCents(vehicle.fuel, ride.priceCents, ride.priceCents - base);
       const moved = await tx.ride.updateMany({
         where: { id: ride.id, status: "ASSIGNED", driverId: p.fromDriverId },
-        data: { driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: null, driverNetCents: base - share + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
+        data: { ...(await holdAfterHandover(tx, ride.heldByCompanyId, driverId)), driverId, vehicleId: vehicle.id, swapOfferedAt: null, driverAckAt: null, driverNetCents: base - share + eco, ecoBonusCents: eco, commissionCents: ride.priceCents - base - eco, version: { increment: 1 } },
       });
       if (moved.count !== 1) throw new HttpException("La mission a changé entre-temps", 409);
       const done = await tx.ridePool.updateMany({ where: { id, status: "OPEN" }, data: { status: "TAKEN", toCompanyId: companyId, toDriverId: driverId, shareCents: share, takenAt: now } });

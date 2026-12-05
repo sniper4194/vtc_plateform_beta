@@ -272,7 +272,7 @@ export class AdminController {
   rides(@Query("status") status?: string) {
     return this.prisma.ride.findMany({
       where: status ? { status: status as any } : {},
-      include: { booking: { include: { partner: true } }, driver: true, vehicle: true, offers: true, trackingDeliveries: { select: { channel: true, status: true } } },
+      include: { booking: { include: { partner: true } }, driver: true, vehicle: true, offers: true, trackingDeliveries: { select: { channel: true, status: true } }, heldByCompany: { select: { id: true, name: true } } },
       orderBy: { pickupAt: "asc" },
       take: 200,
     });
@@ -322,6 +322,14 @@ export class AdminController {
   async assign(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
     await this.dispatch.adminAssign(id, req.admin, parse(AssignSchema, body));
     return { status: "ASSIGNED" };
+  }
+
+  /** Gérant de flotte : lever la réservation d'une société sur une course sans chauffeur (motif obligatoire, tracé). */
+  @Post("rides/:id/release-hold")
+  async releaseHold(@Req() req: { admin: AdminIdentity }, @Param("id") id: string, @Body() body: unknown) {
+    const { reason } = parse(z.object({ reason: z.string().trim().min(3).max(300) }).strict(), body);
+    await this.dispatch.adminReleaseHold(id, req.admin, reason);
+    return { ok: true };
   }
 
   /** Courses sans chauffeur après tous les tours de dispatch : à traiter par un opérateur. */
@@ -375,7 +383,7 @@ export class AdminController {
     // Missions à risque : sans chauffeur à l'approche de la prise en charge (et pas encore épuisées : sinon déjà listées ci-dessus).
     const atRisk = await this.prisma.ride.findMany({
       where: { status: "DISPATCHING", AND: [{ events: { some: { type: "dispatch.at_risk" } } }, { events: { none: { type: "dispatch.exhausted" } } }] },
-      include: { booking: { include: { partner: true } } },
+      include: { booking: { include: { partner: true } }, heldByCompany: { select: { name: true } } },
       orderBy: { pickupAt: "asc" },
     });
     // Courses payées à bord non encaissées (signalées par le chauffeur) : la tour décide (relance, facturation au donneur d'ordre…).
@@ -388,7 +396,8 @@ export class AdminController {
     const shield = await this.shield.alerts();
     return [
       ...unpaid.map((r) => ({ reason: "UNPAID_ON_BOARD", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, amountCents: r.priceCents, issue: r.onBoardPaymentReason, note: r.onBoardPaymentNote, driver: r.driver ? `${r.driver.firstName} ${r.driver.lastName}` : null })),
-      ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
+      // Course prise par une société sans chauffeur désigné : la tour voit laquelle (et peut lever la réservation).
+      ...atRisk.map((r) => ({ reason: "AT_RISK", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, heldBy: r.heldByCompany?.name ?? null })),
       ...rides.map((r) => ({ reason: "NO_DRIVER", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name })),
       ...cancelledFlights.map((r) => ({ reason: "FLIGHT_CANCELLED", rideId: r.id, ref: r.ref, pickupAt: r.pickupAt, pickup: r.pickupAddress, partner: r.booking.partner?.name, flight: r.booking.flightNumber })),
       // HopCab Shield : mission jamais vue par le chauffeur, ou chauffeur pas en route à l'approche du rendez-vous.

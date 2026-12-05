@@ -143,7 +143,7 @@ export class DispatchService {
    * refusée ou rendue. Même règle pour le dispatch, la liste « À attribuer » du Radar et l'alerte « course immédiate ».
    * onlyDriverId : limite le calcul à un chauffeur (liste de son Radar).
    */
-  async eligibleDrivers(ride: Ride, opts: { requireAvailable: boolean; onlyDriverId?: string }) {
+  async eligibleDrivers(ride: Ride, opts: { requireAvailable: boolean; onlyDriverId?: string; companyId?: string }) {
     const rideId = ride.id;
     // Exclus : ceux qui ont refusé, et ceux qui ont rendu cette mission après l'avoir acceptée.
     const refused = (await this.prisma.dispatchOffer.findMany({ where: { rideId, status: "DECLINED" }, select: { driverId: true } })).map((o) => o.driverId);
@@ -152,7 +152,7 @@ export class DispatchService {
     const declined = [...refused, ...gaveBack];
     const candidates = await this.prisma.driver.findMany({
       where: {
-        status: "ACTIVE", ...(opts.requireAvailable ? { availability: "AVAILABLE" as const } : {}),
+        status: "ACTIVE", ...(opts.requireAvailable ? { availability: "AVAILABLE" as const } : {}), ...(opts.companyId ? { companyId: opts.companyId } : {}),
         id: opts.onlyDriverId ? { equals: opts.onlyDriverId, notIn: declined } : { notIn: declined },
         vehicles: { some: { active: true, category: ride.category } },
       },
@@ -177,6 +177,8 @@ export class DispatchService {
   async round(rideId: string): Promise<number> {
     const ride = await this.prisma.ride.findUnique({ where: { id: rideId } });
     if (!ride || ride.status !== "DISPATCHING") return 0;
+    // Course prise par une société (gérant de flotte) : c'est elle qui choisit le chauffeur, pas d'offre aux autres.
+    if (ride.heldByCompanyId) return 0;
     const done = await this.roundsDone(rideId);
     if (done >= DISPATCH.maxRounds) return 0;
     // Départ d'un aéroport dans moins de 30 min : la file d'attente a la priorité (QueueService), pas de tour d'offres.
@@ -212,7 +214,7 @@ export class DispatchService {
     await this.penalties.sweep(now);
     await this.prisma.dispatchOffer.updateMany({ where: { status: "PENDING", expiresAt: { lte: now } }, data: { status: "EXPIRED" } });
     const stalled = await this.prisma.ride.findMany({
-      where: { status: "DISPATCHING", offers: { none: { status: "PENDING" } } },
+      where: { status: "DISPATCHING", heldByCompanyId: null, offers: { none: { status: "PENDING" } } },
     });
     for (const ride of stalled) {
       const done = await this.roundsDone(ride.id);
@@ -252,7 +254,7 @@ export class DispatchService {
    */
   async openRidesFor(driverId: string, now = new Date()) {
     const rides = await this.prisma.ride.findMany({
-      where: { status: "DISPATCHING", driverId: null, pickupAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
+      where: { status: "DISPATCHING", driverId: null, heldByCompanyId: null, pickupAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
       include: { booking: { include: { partner: true } }, offers: { where: { driverId, status: "PENDING", expiresAt: { gt: now } }, select: { id: true, expiresAt: true } } },
       orderBy: { pickupAt: "asc" },
       take: OPEN_RIDES_SCAN,
@@ -369,7 +371,7 @@ export class DispatchService {
     if (!win) return 0;
     const rides = await this.prisma.ride.findMany({
       where: {
-        status: "DISPATCHING", driverId: null,
+        status: "DISPATCHING", driverId: null, heldByCompanyId: null,
         pickupAt: { lte: new Date(now.getTime() + win * 60_000), gt: new Date(now.getTime() - 15 * 60_000) },
         events: { none: { type: "dispatch.immediate" } },
       },
@@ -389,13 +391,173 @@ export class DispatchService {
     return rang;
   }
 
+  // ---------- gérant de flotte (société) ----------
+  /**
+   * Courses « à attribuer » qu'au moins un chauffeur de la société peut faire (même règle que le Radar : véhicule, badge,
+   * terminal, planning, repos). Les courses réservées à la file d'attente de l'aéroport n'y sont pas.
+   */
+  async openRidesForCompany(companyId: string, now = new Date()) {
+    const rides = await this.prisma.ride.findMany({
+      where: { status: "DISPATCHING", driverId: null, heldByCompanyId: null, pickupAt: { gt: now } },
+      include: { booking: { include: { partner: true } } },
+      orderBy: { pickupAt: "asc" },
+      take: OPEN_RIDES_SCAN,
+    });
+    const out: { ride: (typeof rides)[number]; drivers: number }[] = [];
+    for (const ride of rides) {
+      if (await queueHolds(this.prisma, ride, now)) continue;
+      const { rested } = await this.eligibleDrivers(ride, { requireAvailable: false, companyId });
+      if (rested.length) out.push({ ride, drivers: rested.length });
+    }
+    return out;
+  }
+
+  /** Chauffeurs de la société qui peuvent faire cette course maintenant (pour la liste « Attribuer à »). */
+  async companyCandidates(ride: Ride, companyId: string) {
+    const { rested } = await this.eligibleDrivers(ride, { requireAvailable: false, companyId });
+    return rested.map((d) => ({ id: d.id, name: `${d.firstName} ${d.lastName}` }));
+  }
+
+  /** Contrôles communs avant qu'une société prenne une course (verrou de la course pris par l'appelant). */
+  private async assertCompanyCanTake(tx: Tx, companyId: string, rideId: string) {
+    await tx.$queryRaw`SELECT id FROM "Ride" WHERE id = ${rideId} FOR UPDATE`;
+    const ride = await tx.ride.findUnique({ where: { id: rideId } });
+    if (!ride) throw new HttpException("Course introuvable", 404);
+    if (ride.status !== "DISPATCHING" || ride.driverId || ride.heldByCompanyId) throw new HttpException("Course déjà prise", 409);
+    if (ride.pickupAt <= new Date()) throw new HttpException("L'heure de prise en charge est passée", 409);
+    if (await queueHolds(tx, ride)) throw new HttpException("Cette course est d'abord proposée à la file d'attente de l'aéroport", 409);
+    const { rested } = await this.eligibleDrivers(ride, { requireAvailable: false, companyId });
+    if (!rested.length) throw new HttpException("Aucun de vos chauffeurs ne peut faire cette course (véhicule, équipements, planning)", 409);
+    return ride;
+  }
+
+  private async hold(tx: Tx, ride: Ride, companyId: string, priceCents: number, actor: string) {
+    const res = await tx.ride.updateMany({
+      where: { id: ride.id, status: "DISPATCHING", driverId: null, heldByCompanyId: null },
+      data: { heldByCompanyId: companyId, heldAt: new Date(), heldPriceCents: priceCents, version: { increment: 1 } },
+    });
+    if (res.count !== 1) throw new HttpException("Course déjà prise", 409);
+    // Les offres en cours aux autres chauffeurs sont retirées : la course n'est plus disponible pour eux.
+    await tx.dispatchOffer.updateMany({ where: { rideId: ride.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+    await this.event(tx, ride.id, "company.took", actor, { companyId, priceCents });
+  }
+
+  /** « Prendre » : la société réserve la course au prix du moment ; elle choisira le chauffeur ensuite. */
+  async companyTake(companyId: string, rideId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const ride = await this.assertCompanyCanTake(tx, companyId, rideId);
+      const price = driverPriceNow(ride, new Date());
+      await this.hold(tx, ride, companyId, price, `company:${companyId}`);
+      return { priceCents: price };
+    });
+  }
+
+  /** Proposition de prix HopCab Trip par la société : même règle que pour un chauffeur (3 essais, marge minimale). */
+  async companyBid(companyId: string, rideId: string, amountCents: number) {
+    const cfg = tripPricingConfig();
+    return this.prisma.$transaction(async (tx) => {
+      const ride = await this.assertCompanyCanTake(tx, companyId, rideId);
+      if (!tripRuleApplies(ride, cfg)) throw new HttpException("Les propositions de prix ne sont ouvertes que sur les courses HopCab Trip", 409);
+      const used = await tx.rideBid.count({ where: { rideId, companyId } });
+      if (used >= cfg.maxBids) throw new HttpException(`Vous avez déjà fait vos ${cfg.maxBids} propositions. Vous pouvez encore accepter le prix affiché.`, 409);
+      const prices = tripPrices(ride.priceCents, cfg);
+      const check = checkBid(amountCents, prices);
+      if (check.kind === "too_low") throw new HttpException("Proposez un montant supérieur au prix affiché, ou acceptez-le.", 422);
+      const accepted = check.kind === "accepted";
+      await tx.rideBid.create({ data: { rideId, companyId, amountCents, accepted } });
+      await this.event(tx, rideId, accepted ? "ride.bid_accepted" : "ride.bid_refused", `company:${companyId}`, { amountCents, startCents: prices.startCents, capCents: prices.capCents });
+      if (accepted) await this.hold(tx, ride, companyId, amountCents, `company:${companyId}`);
+      return { accepted, remaining: cfg.maxBids - used - 1 };
+    });
+  }
+
+  async companyBidsUsed(companyId: string, rideIds: string[]) {
+    if (!rideIds.length) return new Map<string, number>();
+    const rows = await this.prisma.rideBid.groupBy({ by: ["rideId"], where: { companyId, rideId: { in: rideIds } }, _count: { _all: true } });
+    return new Map(rows.map((r) => [r.rideId, r._count._all]));
+  }
+
+  /**
+   * Attribuer (ou changer de chauffeur) : la société désigne un de SES chauffeurs. Mêmes contrôles que toute attribution
+   * (véhicule conforme et équipé, badge, terminal, planning, repos). Changement possible tant que la mission n'a pas commencé
+   * (« attribuée ») ; l'ancien chauffeur est prévenu. Prix : celui retenu quand la société a pris la course.
+   */
+  async companyAssign(companyId: string, rideId: string, driverId: string) {
+    const actor = `company:${companyId}`;
+    let previous: string | null = null;
+    let ref = 0;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Ride" WHERE id = ${rideId} FOR UPDATE`;
+      let ride = await tx.ride.findUnique({ where: { id: rideId } });
+      if (!ride || ride.heldByCompanyId !== companyId) throw new HttpException("Course introuvable", 404);
+      ref = ride.ref;
+      const driver = await tx.driver.findUnique({ where: { id: driverId }, select: { companyId: true, status: true } });
+      if (!driver || driver.companyId !== companyId) throw new HttpException("Chauffeur introuvable", 404);
+      if (driver.status !== "ACTIVE") throw new HttpException("Ce chauffeur n'est pas actif", 409);
+      if (ride.driverId === driverId) throw new HttpException("Ce chauffeur a déjà la mission", 409);
+      const gaveBack = await tx.rideEvent.findFirst({ where: { rideId, type: "driver.cancelled", actor: `driver:${driverId}` }, select: { id: true } });
+      if (gaveBack) throw new HttpException("Ce chauffeur a rendu cette mission : choisissez-en un autre", 409);
+      if (ride.status === "ASSIGNED" && ride.driverId) {
+        // Changement de chauffeur entre les siens, avant le départ : la mission repasse par « à attribuer » dans la même transaction.
+        previous = ride.driverId;
+        const res = await tx.ride.updateMany({
+          where: { id: rideId, status: "ASSIGNED", driverId: previous },
+          data: { status: "DISPATCHING", driverId: null, vehicleId: null, swapOfferedAt: null, driverAckAt: null, version: { increment: 1 } },
+        });
+        if (res.count !== 1) throw new HttpException("La mission vient de changer, réessayez", 409);
+        await this.event(tx, rideId, "company.unassigned", actor, { driverId: previous });
+        ride = await tx.ride.findUniqueOrThrow({ where: { id: rideId } });
+      } else if (ride.status !== "DISPATCHING" || ride.driverId) {
+        throw new HttpException("Mission déjà commencée : le chauffeur ne peut plus être changé", 409);
+      }
+      await this.claim(tx, ride, driverId, actor, ride.heldPriceCents ?? driverPriceNow(ride, new Date()), { company: companyId });
+    });
+    if (previous) await this.notif.toDriver(previous, { type: "RIDE_CANCELLED", title: `Mission R-${ref} retirée`, body: "Votre société a confié cette mission à un autre chauffeur.", data: { rideId, ref } }, { email: true });
+    await this.confirmToDriver(driverId, rideId, true);
+  }
+
+  /** Rendre une course prise et pas encore attribuée : elle repart vers tous les chauffeurs (Radar et offres). */
+  async companyRelease(companyId: string, rideId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.ride.updateMany({
+        where: { id: rideId, heldByCompanyId: companyId, status: "DISPATCHING", driverId: null },
+        data: { heldByCompanyId: null, heldAt: null, heldPriceCents: null, version: { increment: 1 } },
+      });
+      if (res.count !== 1) throw new HttpException("Course introuvable, ou déjà attribuée à un de vos chauffeurs (il doit la rendre depuis l'application)", 409);
+      await this.event(tx, rideId, "company.released", `company:${companyId}`);
+      await this.event(tx, rideId, "dispatch.reset", "system", { reason: "rendue par la société" });
+    });
+    await this.round(rideId);
+  }
+
+  /** La tour lève la réservation d'une société (course à risque, société injoignable…) : motif obligatoire, décision humaine. */
+  async adminReleaseHold(rideId: string, admin: AdminIdentity, reason: string) {
+    if (!admin.id) throw new HttpException("Compte nominatif requis", 403);
+    await this.prisma.$transaction(async (tx) => {
+      const ride = await tx.ride.findUnique({ where: { id: rideId } });
+      if (!ride?.heldByCompanyId) throw new HttpException("Cette course n'est pas réservée par une société", 409);
+      if (ride.status !== "DISPATCHING" || ride.driverId) throw new HttpException("Course déjà attribuée à un chauffeur : utilisez la réattribution", 409);
+      await tx.ride.update({ where: { id: rideId }, data: { heldByCompanyId: null, heldAt: null, heldPriceCents: null, version: { increment: 1 } } });
+      await this.event(tx, rideId, "company.hold_lifted", admin.actor, { companyId: ride.heldByCompanyId, reason });
+      await this.event(tx, rideId, "dispatch.reset", "system", { reason: "réservation de la société levée par la tour" });
+    });
+    await this.round(rideId);
+  }
+
   // ---------- attribution ----------
   /** Plafond de rémunération d'une mission (les missions antérieures à l'échelle de prix n'ont que leur prix net). */
   private capOf(ride: Pick<Ride, "driverCapCents" | "driverNetCents">) {
     return ride.driverCapCents > 0 ? ride.driverCapCents : ride.driverNetCents;
   }
 
-  private async claim(tx: Tx, ride: Ride, driverId: string, actor: string, priceOverride?: number) {
+  /**
+   * hold : course prise par une société (gérant de flotte). « company » = la société attribue à un de ses chauffeurs
+   * (la course reste marquée comme prise par elle) ; « override » = la tour attribue quand même (décision humaine) :
+   * la réservation de la société est levée si le chauffeur n'est pas des siens. Sans hold, une course tenue est refusée.
+   */
+  private async claim(tx: Tx, ride: Ride, driverId: string, actor: string, priceOverride?: number, hold?: { company: string } | "override") {
+    if (ride.heldByCompanyId && !hold) throw new HttpException("Course déjà prise par une société", 409);
+    if (hold && hold !== "override" && ride.heldByCompanyId !== hold.company) throw new HttpException("Course introuvable", 404);
     // Sérialise les attributions concurrentes à un même chauffeur avant le contrôle du planning.
     await tx.$queryRaw`SELECT id FROM "Driver" WHERE id = ${driverId} FOR UPDATE`;
     const vehicle = firstCompliant(await tx.vehicle.findMany({ where: { driverId, active: true, category: ride.category } }), ride.category, ride.needs, await tx.driver.findUnique({ where: { id: driverId } }), ride.passengers);
@@ -411,16 +573,20 @@ export class DispatchService {
     const price = priceOverride ?? driverPriceNow(ride, new Date());
     // Prime écologique : véhicule électrique, prélevée sur la commission restante (jamais sur le prix client).
     const eco = ecoBonusCents(vehicle.fuel, ride.priceCents, ride.priceCents - price);
+    // Tour qui attribue une course tenue à un chauffeur d'une autre société : la réservation de la société est levée.
+    const liftHold = hold === "override" && ride.heldByCompanyId != null
+      && (await tx.driver.findUnique({ where: { id: driverId }, select: { companyId: true } }))?.companyId !== ride.heldByCompanyId;
     const res = await tx.ride.updateMany({
-      where: { id: ride.id, status: "DISPATCHING", driverId: null },
-      data: { status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, version: { increment: 1 }, driverAckAt: actor.startsWith("driver:") ? new Date() : null, driverCapCents: cap, driverNetCents: price + eco, commissionCents: ride.priceCents - price - eco, ecoBonusCents: eco },
+      where: { id: ride.id, status: "DISPATCHING", driverId: null, heldByCompanyId: hold === "override" ? ride.heldByCompanyId : hold ? hold.company : null },
+      data: { ...(liftHold ? { heldByCompanyId: null, heldAt: null, heldPriceCents: null } : {}), status: "ASSIGNED", driverId, vehicleId: vehicle.id, swapOfferedAt: null, version: { increment: 1 }, driverAckAt: actor.startsWith("driver:") ? new Date() : null, driverCapCents: cap, driverNetCents: price + eco, commissionCents: ride.priceCents - price - eco, ecoBonusCents: eco },
     });
     if (res.count !== 1) throw new HttpException("Course déjà attribuée", 409);
     await tx.dispatchOffer.updateMany({ where: { rideId: ride.id, driverId }, data: { status: "ACCEPTED" } });
     // Course prise : le chauffeur quitte la file d'attente où il se trouvait.
     await tx.queueEntry.deleteMany({ where: { driverId } });
     await tx.dispatchOffer.updateMany({ where: { rideId: ride.id, status: "PENDING" }, data: { status: "CANCELLED" } });
-    await this.event(tx, ride.id, "ride.assigned", actor, { driverId, capCents: cap, acceptedCents: price, ecoBonusCents: eco });
+    if (liftHold) await this.event(tx, ride.id, "company.hold_lifted", actor, { companyId: ride.heldByCompanyId, reason: "attribuée par la tour à un autre chauffeur" });
+    await this.event(tx, ride.id, "ride.assigned", actor, { driverId, capCents: cap, acceptedCents: price, ecoBonusCents: eco, ...(ride.heldByCompanyId && !liftHold ? { companyId: ride.heldByCompanyId } : {}) });
     await this.webhooks.enqueue(tx, ride.id, "driver.assigned");
     return { ecoBonusCents: eco, driverNetCents: price + eco };
   }
@@ -468,7 +634,7 @@ export class DispatchService {
       if (priceCents > this.capOf(ride)) {
         throw new HttpException({ errors: { priceCents: [`ne peut pas dépasser le plafond de la mission (${this.capOf(ride)} centimes)`] } }, 422);
       }
-      const payment = await this.claim(tx, ride, driverId, actor, priceCents);
+      const payment = await this.claim(tx, ride, driverId, actor, priceCents, "override");
       await this.event(tx, ride.id, "ride.assignment_consent_declared", actor, {
         dispatcherId,
         driverId,
@@ -497,6 +663,8 @@ export class DispatchService {
       });
       if (res.count !== 1) throw new HttpException("Conflit, réessayez", 409);
       const d = await tx.driver.findUniqueOrThrow({ where: { id: driverId } });
+      // Course prise par sa société : elle revient à la société, qui choisit un autre de ses chauffeurs (pas de retour au Radar).
+      if (ride.heldByCompanyId && ride.heldByCompanyId !== d.companyId) await tx.ride.update({ where: { id: rideId }, data: { heldByCompanyId: null, heldAt: null, heldPriceCents: null } });
       await tx.driver.update({ where: { id: driverId }, data: { reliability: Math.max(0, d.reliability - 0.05) } });
       await this.event(tx, rideId, "driver.cancelled", `driver:${driverId}`);
       await this.event(tx, rideId, "dispatch.reset", "system");
