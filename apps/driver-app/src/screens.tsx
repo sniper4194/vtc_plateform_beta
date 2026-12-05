@@ -310,7 +310,7 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <Text style={{ flex: 1, color: c.ink, fontSize: 15, fontWeight: "650" }}>{t.label}</Text>
+                <Text style={{ flex: 1, color: c.ink, fontSize: 15, fontWeight: "600" }}>{t.label}</Text>
                 {badge[t.key] ? (
                   <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
                     <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "800" }}>{badge[t.key]}</Text>
