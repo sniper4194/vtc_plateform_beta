@@ -408,3 +408,7 @@ html[data-theme="menthe"] .quiz-choice.on{background:#e6f7ef}
 .theme-switch:hover{border-color:var(--blue);color:var(--blue)}
 .theme-switch .sw{width:14px;height:14px;border-radius:50%;border:1px solid #13263b40;background:linear-gradient(135deg,#82e4b6 50%,#13244f 50%)}
 .theme-switch[data-target="classique"] .sw{background:linear-gradient(135deg,#f7b30a 50%,#0b2a4a 50%)}
+
+/* Chiffres du marché (accueil) */
+.figs .card{text-align:left}.figs .fig{display:block;font-size:40px;line-height:1;font-weight:800;color:var(--blue);letter-spacing:-.02em;margin-bottom:12px}.figs h3{margin:0 0 4px}.figs p{margin:0;color:var(--muted)}
+@media (max-width:640px){.figs .fig{font-size:32px}}
