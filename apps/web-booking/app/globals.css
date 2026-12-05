@@ -90,3 +90,11 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .test-grid button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 .test-grid button.here { outline: 3px solid var(--yel); outline-offset: 1px; }
 .test-confirm { margin-top: 12px; }
+.test-review { border-top: 1px solid var(--line); padding: 12px 0; }
+.test-review:first-of-type { border-top: 0; }
+.test-review-q { font-weight: 700; margin: 4px 0; line-height: 1.35; }
+.test-review p { margin: 4px 0; }
+.test-ok { color: var(--ok); font-weight: 600; }
+.test-ko { color: var(--bad); font-weight: 600; }
+.test-review.bad { border-left: 4px solid var(--bad); padding-left: 10px; }
+.test-review.good { border-left: 4px solid var(--ok); padding-left: 10px; }

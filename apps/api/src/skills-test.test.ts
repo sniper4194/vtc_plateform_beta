@@ -61,6 +61,11 @@ describe("test de candidature : règles pures", () => {
     expect(skillsTestConfig({ SKILLS_TEST_COUNTS: "anglais:3,metier:2", SKILLS_TEST_MINUTES: "3" })).toMatchObject({ minutes: 5, counts: { ANGLAIS: 3, METIER: 2, CODE: 6 } });
   });
 
+  it("chaque question par défaut a son explication, gardée au tirage", () => {
+    expect(DEFAULT_BANK.every((q) => (q.why ?? "").length > 10)).toBe(true);
+    expect(drawTest(DEFAULT_BANK, cfg.counts).every((q) => q.why)).toBe(true);
+  });
+
   it("refuse une banque mal formée", () => {
     expect(BankSchema.safeParse([{ id: "X", section: "CODE", text: "Question ?", choices: ["a", "b"], answer: 2 }]).success).toBe(false);
     expect(BankSchema.safeParse([DEFAULT_BANK[0], DEFAULT_BANK[0]]).success).toBe(false);
@@ -130,7 +135,13 @@ describe("test de candidature : parcours par l'API", () => {
     expect((await call("/apply/test/answer", { body: { token, index: 99, choice: 0 } })).status).toBe(422);
     const fin = await call("/apply/test/finish", { body: { token } });
     expect(fin.json.status).toBe("FINISHED");
-    expect(fin.json.result).toMatchObject({ percent: 80, answered: 25, total: 25 });
+    expect(fin.json.result).toMatchObject({ percent: 80, correct: 20, answered: 25, total: 25 });
+    // Transparence après le test (choix de l'utilisateur) : chaque question avec sa réponse, la bonne réponse et l'explication.
+    expect(fin.json.review).toHaveLength(25);
+    expect(fin.json.review.filter((x: any) => x.ok)).toHaveLength(20);
+    const wrong = fin.json.review.find((x: any) => !x.ok);
+    expect(wrong.given).not.toBe(wrong.correct);
+    expect(wrong.why).toBeTruthy();
     expect((await call("/apply/test/answer", { body: { token, index: 0, choice: 0 } })).status).toBe(409);
 
     const view = (await call(`/admin/applications/${id}`, { admin: true })).json;

@@ -3,7 +3,7 @@ import { PrismaService } from "./prisma";
 import { open, seal } from "./secret-box";
 import { DEFAULT_BANK } from "./skills-test-bank";
 import {
-  BankSchema, DrawnItem, SECTION_LABEL, SECTIONS, drawTest, hashToken, newTestToken, publicItems, scoreTest, skillsTestConfig, type BankQuestion,
+  BankSchema, DrawnItem, SECTION_LABEL, SECTIONS, drawTest, hashToken, newTestToken, publicItems, reviewItems, scoreTest, skillsTestConfig, type BankQuestion,
 } from "./skills-test";
 
 /** Banque privée importée par la tour, chiffrée (le dépôt étant public, la banque par défaut est lisible par tous). */
@@ -96,8 +96,12 @@ export class SkillsTestService {
     const base = { firstName: t.application?.firstName ?? null, minutes: cfg.minutes, sections: SECTIONS.filter((s) => cfg.counts[s] > 0).map((s) => ({ key: s, label: SECTION_LABEL[s], count: cfg.counts[s] })), questionCount: total };
     if (t.finishedAt) {
       const s = t.scores as ReturnType<typeof scoreTest>;
-      // Le candidat voit ses pourcentages par partie, jamais les bonnes réponses (la banque reste réutilisable).
-      return { ...base, status: "FINISHED", finishedAt: t.finishedAt, result: { percent: s.percent, answered: s.answered, total: s.total, sections: SECTIONS.filter((k) => s.sections[k]).map((k) => ({ key: k, label: SECTION_LABEL[k], percent: s.sections[k]!.percent })) } };
+      // Transparence (choix de l'utilisateur) : note, erreurs et corrections, pour progresser.
+      return {
+        ...base, status: "FINISHED", finishedAt: t.finishedAt,
+        result: { percent: s.percent, correct: s.correct, answered: s.answered, total: s.total, sections: SECTIONS.filter((k) => s.sections[k]).map((k) => ({ key: k, label: SECTION_LABEL[k], ...s.sections[k]! })), englishLevel: s.suggested.englishLevel },
+        review: reviewItems((t.items ?? []) as DrawnItem[], (t.answers ?? {}) as Record<string, number>),
+      };
     }
     if (t.startedAt) {
       const remainingSec = Math.max(0, Math.floor((t.deadlineAt.getTime() - Date.now()) / 1000));

@@ -10,7 +10,8 @@ type State = {
   status: "NOT_STARTED" | "IN_PROGRESS" | "FINISHED";
   firstName: string | null; minutes: number; questionCount: number; sections: Section[];
   expiresAt?: string; remainingSec?: number; questions?: Question[]; answers?: Record<string, number>;
-  result?: { percent: number; answered: number; total: number; sections: Section[] };
+  result?: { percent: number; correct: number; answered: number; total: number; sections: (Section & { correct?: number; total?: number })[]; englishLevel?: string | null };
+  review?: { index: number; section: string; text: string; choices: string[]; given: number | null; correct: number; ok: boolean; why: string | null }[];
 };
 
 /**
@@ -97,6 +98,7 @@ export default function SkillsTest() {
         <li>Une seule tentative. Le chrono démarre au clic et ne s'arrête pas.</li>
         <li>Chaque réponse est enregistrée dès que vous la choisissez. Vous pouvez revenir en arrière et changer d'avis.</li>
         <li>Les questions sont tirées au hasard : chaque candidat a sa propre série.</li>
+        <li>À la fin, vous voyez votre note, vos erreurs et la correction de chaque question, pour progresser.</li>
         <li>Seul, au calme, sans aide. Ce test aide l'équipe à préparer l'entretien : il ne décide pas seul de votre candidature.</li>
       </ul>
       {st.expiresAt && <p className="small">À commencer avant le {new Date(st.expiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>}
@@ -105,15 +107,34 @@ export default function SkillsTest() {
     </div>,
   );
 
-  if (st.status === "FINISHED" && st.result) return shell(
-    <div className="card">
-      <h1>Test terminé, merci</h1>
-      <p className="muted">Vous avez répondu à {st.result.answered} question{st.result.answered > 1 ? "s" : ""} sur {st.result.total}. Résultat global : <b>{st.result.percent} %</b>.</p>
-      <ul className="test-parts">{st.result.sections.map((s) => <li key={s.key}><b>{s.label}</b><span>{s.percent} %</span></li>)}</ul>
-      <p className="muted">Ces résultats sont transmis à l'équipe. La suite : vérification de votre carte professionnelle et de votre permis, test de français, puis un entretien. Nous répondons à chaque candidat, y compris en cas de refus.</p>
-      <p className="small">Les bonnes réponses ne sont pas affichées : la même banque de questions sert à d'autres candidats.</p>
-    </div>,
-  );
+  if (st.status === "FINISHED" && st.result) {
+    const res = st.result;
+    const label = (k: string) => st.sections.find((x) => x.key === k)?.label ?? k;
+    return shell(<>
+      <div className="card">
+        <h1>Test terminé : {res.correct} / {res.total}</h1>
+        <p className="muted">Résultat global : <b>{res.percent} %</b> · {res.answered} réponse{res.answered > 1 ? "s" : ""} donnée{res.answered > 1 ? "s" : ""} sur {res.total}{res.englishLevel ? ` · niveau d'anglais indicatif : ${res.englishLevel}` : ""}.</p>
+        <ul className="test-parts">{res.sections.map((x) => <li key={x.key}><b>{x.label}</b><span>{x.correct ?? "?"} / {x.total ?? "?"} ({x.percent} %)</span></li>)}</ul>
+        <p className="muted">Vos résultats sont transmis à l'équipe. Ils préparent l'entretien et ne décident pas seuls de votre candidature. La suite : vérification de votre carte professionnelle et de votre permis, test de français, puis un entretien.</p>
+      </div>
+      {st.review && st.review.length > 0 && <div className="card">
+        <h2>Vos réponses et la correction</h2>
+        {st.review.map((x) => (
+          <div key={x.index} className={`test-review ${x.ok ? "good" : "bad"}`}>
+            <div className="small">{x.index + 1}. {label(x.section)}</div>
+            <p className="test-review-q">{x.text}</p>
+            {x.ok
+              ? <p className="test-ok">✓ Bonne réponse : {x.choices[x.correct]}</p>
+              : <>
+                  <p className="test-ko">✗ {x.given === null ? "Sans réponse" : `Votre réponse : ${x.choices[x.given]}`}</p>
+                  <p className="test-ok">Bonne réponse : {x.choices[x.correct]}</p>
+                </>}
+            {x.why && <p className="small">{x.why}</p>}
+          </div>
+        ))}
+      </div>}
+    </>);
+  }
 
   const qs = st.questions ?? [];
   const answers = st.answers ?? {};

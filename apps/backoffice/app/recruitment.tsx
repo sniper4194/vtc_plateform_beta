@@ -172,8 +172,8 @@ function TestBank() {
     <div className="card">
       <h3>Banque de questions du test en ligne</h3>
       <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
-        Chaque test tire ses questions au hasard dans cette banque et mélange les réponses. Le dépôt du code étant public, la banque par défaut est lisible par tous :
-        importez votre propre banque (gardée chiffrée sur le serveur) pour limiter la triche. Format : téléchargez le modèle, modifiez-le, réimportez-le.
+        Chaque test tire ses questions au hasard dans cette banque et mélange les réponses. À la fin, le candidat voit sa note, ses erreurs et la correction (avec l'explication « why ») :
+        plus la banque est grande, moins un candidat retrouve les mêmes questions. La banque par défaut est publique (dépôt public) : importez la vôtre (gardée chiffrée). Format : téléchargez le modèle, modifiez-le, réimportez-le.
       </div>
       {d && <>
         <div className="chips">

@@ -4,7 +4,8 @@ import { z } from "zod";
 /**
  * Test de candidature en ligne (choix de l'utilisateur du 05/12/2026) : 25 minutes, quatre parties (métier, code de la
  * route, éthique, anglais), questions tirées au hasard dans la banque et réponses mélangées à chaque session (contre la
- * triche). Le serveur garde les bonnes réponses et le chronomètre ; le candidat ne voit que les questions.
+ * triche). Le serveur garde les bonnes réponses et le chronomètre ; pendant le test, le candidat ne voit que les questions ;
+ * à la fin, il voit sa note, ses erreurs et la correction expliquée (transparence voulue par l'utilisateur).
  * Le résultat est une INFORMATION pour l'équipe : il ne refuse ni n'accepte personne. Un humain reporte les notes
  * dans la candidature s'il le juge bon (règle du dépôt : aucune décision automatique sur une personne).
  */
@@ -18,13 +19,15 @@ export const BankQuestionSchema = z.object({
   text: z.string().trim().min(5).max(400),
   choices: z.array(z.string().trim().min(1).max(200)).min(2).max(6),
   answer: z.number().int().min(0),
+  /** Explication montrée au candidat avec la correction (facultative). */
+  why: z.string().trim().max(500).optional(),
 }).refine((q) => q.answer < q.choices.length, { message: "La bonne réponse doit être l'un des choix" });
 export type BankQuestion = z.infer<typeof BankQuestionSchema>;
 export const BankSchema = z.array(BankQuestionSchema).min(1).max(1000)
   .refine((b) => new Set(b.map((q) => q.id)).size === b.length, { message: "Deux questions ont le même identifiant" });
 
 /** Une question telle que tirée pour une session : copie figée (si la banque change, la note ne bouge pas). */
-export interface DrawnItem { id: string; section: Section; text: string; choices: string[]; answer: number }
+export interface DrawnItem { id: string; section: Section; text: string; choices: string[]; answer: number; why?: string }
 
 export function skillsTestConfig(env: NodeJS.ProcessEnv = process.env) {
   const n = (v: string | undefined, d: number, min: number, max: number) => {
@@ -64,13 +67,22 @@ export function drawTest(bank: BankQuestion[], counts: Record<Section, number>, 
   for (const s of SECTIONS) {
     for (const q of shuffle(bank.filter((x) => x.section === s), rnd).slice(0, counts[s])) {
       const order = shuffle(q.choices.map((_, i) => i), rnd);
-      out.push({ id: q.id, section: s, text: q.text, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) });
+      out.push({ id: q.id, section: s, text: q.text, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer), ...(q.why ? { why: q.why } : {}) });
     }
   }
   return out;
 }
 
-/** Ce que le candidat reçoit : jamais la bonne réponse. */
+/**
+ * Correction montrée au candidat UNE FOIS LE TEST TERMINÉ (choix de l'utilisateur du 05/12/2026 : « transparent,
+ * avec ses erreurs et la correction ; le but est d'aider à améliorer le niveau »). Jamais pendant le test.
+ */
+export const reviewItems = (items: DrawnItem[], answers: Record<string, number>) => items.map((q, i) => {
+  const given = answers[String(i)];
+  return { index: i, section: q.section, text: q.text, choices: q.choices, given: given ?? null, correct: q.answer, ok: given === q.answer, why: q.why ?? null };
+});
+
+/** Ce que le candidat reçoit PENDANT le test : jamais la bonne réponse. */
 export const publicItems = (items: DrawnItem[]) => items.map((q, i) => ({ index: i, section: q.section, text: q.text, choices: q.choices }));
 
 export function englishLevel(percent: number, cfg = skillsTestConfig()): string {
