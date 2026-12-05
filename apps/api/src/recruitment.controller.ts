@@ -4,6 +4,7 @@ import { SlidingLimiter } from "./hardening";
 import { parse } from "./http";
 import { LEVELS } from "./recruitment";
 import { RecruitmentService } from "./recruitment.service";
+import { SkillsTestService } from "./skills-test.service";
 import { phoneField } from "./schemas";
 import { AdminGuard, AdminOnly, DriverGuard } from "./security";
 import { RequireService } from "./services";
@@ -21,8 +22,22 @@ const ApplySchema = z.object({
 @Controller("apply")
 @RequireService("DRIVER_OPEN_SIGNUP", { writesOnly: true })
 export class ApplyController {
-  constructor(@Inject(RecruitmentService) private svc: RecruitmentService) {}
+  constructor(@Inject(RecruitmentService) private svc: RecruitmentService, @Inject(SkillsTestService) private skills: SkillsTestService) {}
   private limiter = new SlidingLimiter();
+  private testLimiter = new SlidingLimiter();
+  /** Test en ligne : jeton dans le corps (pas dans l'adresse, donc pas dans les journaux). Limite large : ~30 appels par test. */
+  private test(req: any, body: unknown) {
+    if (!this.testLimiter.allow(req.ip ?? "?", Number(process.env.SKILLS_TEST_IP_PER_HOUR) || 300, 3_600_000)) throw new HttpException("Trop de requêtes, réessayez plus tard", 429);
+    return parse(z.object({ token: z.string().trim().min(20).max(64) }).passthrough(), body);
+  }
+  @Post("test/state") testState(@Req() req: any, @Body() body: unknown) { return this.skills.state(this.test(req, body).token); }
+  @Post("test/start") testStart(@Req() req: any, @Body() body: unknown) { return this.skills.start(this.test(req, body).token); }
+  @Post("test/answer") testAnswer(@Req() req: any, @Body() body: unknown) {
+    this.test(req, body);
+    const b = parse(z.object({ token: z.string().trim().min(20).max(64), index: z.number().int().min(0).max(999), choice: z.number().int().min(0).max(9) }), body);
+    return this.skills.answer(b.token, b.index, b.choice);
+  }
+  @Post("test/finish") testFinish(@Req() req: any, @Body() body: unknown) { return this.skills.finish(this.test(req, body).token); }
   @Post()
   apply(@Req() req: any, @Body() body: unknown) {
     const max = Number(process.env.APPLY_IP_PER_HOUR) || 5;
@@ -45,7 +60,12 @@ const TestsSchema = z.object({
 @UseGuards(AdminGuard)
 @AdminOnly() // données personnelles : réservé aux administrateurs
 export class AdminRecruitmentController {
-  constructor(@Inject(RecruitmentService) private svc: RecruitmentService) {}
+  constructor(@Inject(RecruitmentService) private svc: RecruitmentService, @Inject(SkillsTestService) private skills: SkillsTestService) {}
+  // Banque de questions du test (avant « :id » : sinon « test-bank » serait pris pour un identifiant).
+  @Get("test-bank") bankInfo() { return this.skills.bankInfo(); }
+  @Get("test-bank/template") bankTemplate() { return this.skills.template(); }
+  @Post("test-bank") bankImport(@Req() req: any, @Body() body: unknown) { return this.skills.importBank((body as any)?.questions ?? body, req.admin.actor); }
+  @Post("test-bank/reset") bankReset(@Req() req: any) { return this.skills.resetBank(req.admin.actor); }
   @Get() list(@Query("status") status?: string) { return this.svc.list(status); }
   @Get("codes") codes() { return this.svc.adminCodes(); }
   @Get("tree") tree() { return this.svc.tree(); }
@@ -57,6 +77,7 @@ export class AdminRecruitmentController {
   @Get(":id") get(@Param("id") id: string) { return this.svc.get(id); }
   @Post(":id/checks") checks(@Req() req: any, @Param("id") id: string, @Body() body: unknown) { return this.svc.setChecks(id, req.admin.actor, parse(ChecksSchema, body)); }
   @Post(":id/tests") tests(@Req() req: any, @Param("id") id: string, @Body() body: unknown) { return this.svc.setTests(id, req.admin.actor, parse(TestsSchema, body)); }
+  @Post(":id/skill-test/renew") renewTest(@Req() req: any, @Param("id") id: string) { return this.svc.renewSkillTest(id, req.admin.actor); }
   @Post(":id/interview") interview(@Req() req: any, @Param("id") id: string, @Body() body: unknown) {
     return this.svc.setInterview(id, req.admin.actor, parse(z.object({ notes: z.string().trim().min(3).max(2000) }), body).notes);
   }

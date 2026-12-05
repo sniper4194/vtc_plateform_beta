@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, dt } from "../lib/api";
 
 const STATUS: Record<string, string> = { SUBMITTED: "Reçue", IN_REVIEW: "En cours", ACCEPTED: "Acceptée", REJECTED: "Refusée", WITHDRAWN: "Retirée" };
@@ -7,7 +7,7 @@ const tone = (s: string) => (s === "ACCEPTED" ? "ok" : s === "REJECTED" || s ===
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const ACTION: Record<string, string> = {
   "application.submitted": "Candidature déposée", "application.checks": "Vérifications mises à jour", "application.tests": "Résultats des tests saisis",
-  "application.interview": "Entretien enregistré", "application.accepted": "Acceptée", "application.rejected": "Refusée", "application.anonymized": "Données rendues anonymes",
+  "application.interview": "Entretien enregistré", "application.skill_test_started": "Test en ligne commencé", "application.skill_test_finished": "Test en ligne terminé", "application.skill_test_renewed": "Nouveau lien de test envoyé", "application.accepted": "Acceptée", "application.rejected": "Refusée", "application.anonymized": "Données rendues anonymes",
 };
 
 function useLoad<T>(path: string, every = 8000) {
@@ -85,6 +85,8 @@ function Application({ id, onChanged }: { id: string; onChanged: () => void }) {
           </div>
           <div>
             <div className="cond">2 · Tests (mises en situation)</div>
+            <SkillTestBox st={a.skillTest} closed={closed} onReport={(sg) => act(`/admin/applications/${id}/tests`, { ...(sg.ethicsScore != null ? { ethicsScore: sg.ethicsScore } : {}), ...(sg.englishLevel ? { englishLevel: sg.englishLevel } : {}) })}
+              onRenew={() => confirm("Envoyer un nouveau lien de test au candidat ? Les réponses actuelles seront effacées et il aura d'autres questions.") && act(`/admin/applications/${id}/skill-test/renew`, {})} />
             <div className="muted" style={{ fontSize: 12, margin: "4px 0" }}>Minimums : français {t.minFrench}/100 · anglais {t.minEnglish} · éthique {t.minEthics}/100.</div>
             <div className="row">
               <input type="number" min={0} max={100} placeholder="Français /100" value={fr} onChange={(e) => setFr(e.target.value)} style={{ width: 130 }} />
@@ -120,6 +122,79 @@ function Application({ id, onChanged }: { id: string; onChanged: () => void }) {
         {a.history.map((h: any, i: number) => <div key={i} className="muted" style={{ fontSize: 13 }}>{dt(h.at)} · {h.actor} · {ACTION[h.action] ?? h.action}{h.data?.reason ? ` : ${h.data.reason}` : ""}</div>)}
       </details>
       {closed && a.status !== "ACCEPTED" && <button className="btn" style={{ marginTop: 10 }} onClick={() => confirm("Rendre cette candidature anonyme (irréversible) ?") && act(`/admin/applications/${id}/anonymize`, {})}>Effacer les données du candidat</button>}
+    </div>
+  );
+}
+
+const TEST_STATUS: Record<string, string> = { NOT_STARTED: "Pas encore commencé", IN_PROGRESS: "En cours", TIME_UP: "Temps écoulé", FINISHED: "Terminé", EXPIRED: "Lien expiré" };
+
+/** Résultat du test en ligne : une information, jamais une décision. L'équipe reporte les notes si elle le juge bon. */
+function SkillTestBox({ st, closed, onReport, onRenew }: { st: any; closed: boolean; onReport: (s: { ethicsScore: number | null; englishLevel: string | null }) => void; onRenew: () => void }) {
+  if (!st) return <div className="muted" style={{ fontSize: 12, margin: "4px 0" }}>Test en ligne : aucun (candidature antérieure au test). {!closed && <button className="btn" onClick={onRenew}>Envoyer un lien de test</button>}</div>;
+  const r = st.result;
+  return (
+    <div style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 10, margin: "6px 0 10px" }}>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <b>Test en ligne</b>
+        <span className={`chip ${st.status === "FINISHED" ? "ok" : st.status === "EXPIRED" ? "bad" : "blue"}`}>{TEST_STATUS[st.status] ?? st.status}</span>
+      </div>
+      {r ? (<>
+        <div className="chips">
+          <span className="chip blue">Global {r.percent} %</span>
+          {r.sections.map((x: any) => <span key={x.key} className="chip">{x.label} {x.correct}/{x.total} ({x.percent} %)</span>)}
+        </div>
+        <div className="muted" style={{ fontSize: 12, margin: "4px 0" }}>{r.answered}/{r.total} réponses{st.durationSec != null ? ` en ${Math.floor(st.durationSec / 60)} min ${st.durationSec % 60} s` : ""}. Niveau d'anglais indicatif : {r.suggested.englishLevel ?? "—"}.</div>
+        {!closed && <button className="btn" onClick={() => onReport(r.suggested)}>Reporter ces notes (éthique {r.suggested.ethicsScore ?? "—"}/100, anglais {r.suggested.englishLevel ?? "—"})</button>}
+      </>) : <div className="muted" style={{ fontSize: 12, margin: "4px 0" }}>{st.status === "NOT_STARTED" ? `À commencer avant le ${new Date(st.expiresAt).toLocaleDateString("fr-FR")}.` : st.status === "IN_PROGRESS" ? "Le candidat passe le test en ce moment." : ""}</div>}
+      {!closed && (st.status === "EXPIRED" || st.status === "FINISHED" || st.status === "TIME_UP") && <button className="btn" style={{ marginLeft: 8 }} onClick={onRenew}>Nouveau lien</button>}
+    </div>
+  );
+}
+
+function TestBank() {
+  const info = useLoad<any>("/admin/applications/test-bank", 60000);
+  const [msg, setMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  async function download() {
+    const data = await api<any[]>("/admin/applications/test-bank/template");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a"); link.href = url; link.download = "banque-questions-hopcab.json"; link.click(); URL.revokeObjectURL(url);
+  }
+  async function upload(file: File) {
+    try {
+      const json = JSON.parse(await file.text());
+      await api("/admin/applications/test-bank", { questions: json }); setMsg("Banque importée : les prochains tests l'utiliseront.");
+    } catch (e: any) { setMsg(e.body?.errors ? `${e.message} : ${e.body.errors.join(" · ")}` : e instanceof SyntaxError ? "Fichier illisible : ce n'est pas un JSON valide." : e.message); }
+    info.reload();
+  }
+  const d = info.data;
+  return (
+    <div className="card">
+      <h3>Banque de questions du test en ligne</h3>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+        Chaque test tire ses questions au hasard dans cette banque et mélange les réponses. Le dépôt du code étant public, la banque par défaut est lisible par tous :
+        importez votre propre banque (gardée chiffrée sur le serveur) pour limiter la triche. Format : téléchargez le modèle, modifiez-le, réimportez-le.
+      </div>
+      {d && <>
+        <div className="chips">
+          <span className={`chip ${d.source === "private" ? "ok" : "bad"}`}>{d.source === "private" ? `Banque privée (${d.total} questions)` : `Banque par défaut, publique (${d.total} questions)`}</span>
+          {d.unreadable && <span className="chip bad">Banque privée illisible (TOKEN_SECRET changé ?)</span>}
+          <span className="chip">{d.minutes} min</span>
+        </div>
+        <table style={{ marginTop: 8 }}>
+          <thead><tr><th>Partie</th><th>Questions disponibles</th><th>Tirées par test</th></tr></thead>
+          <tbody>{Object.entries(d.perSection).map(([k, v]: any) => <tr key={k}><td>{v.label}</td><td>{v.available}</td><td>{v.drawn}</td></tr>)}</tbody>
+        </table>
+        {d.updatedAt && <div className="muted" style={{ fontSize: 12 }}>Importée le {dt(d.updatedAt)} par {d.updatedBy}.</div>}
+      </>}
+      <div className="row" style={{ marginTop: 10 }}>
+        <button className="btn" onClick={download}>Télécharger le modèle (JSON)</button>
+        <button className="btn primary" onClick={() => fileRef.current?.click()}>Importer une banque</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+        {d?.source === "private" && <button className="btn danger" onClick={() => confirm("Revenir à la banque par défaut (publique) ?") && api("/admin/applications/test-bank/reset", {}).then(info.reload)}>Revenir à la banque par défaut</button>}
+      </div>
+      {msg && <div className="muted" style={{ marginTop: 6 }}>{msg}</div>}
+      <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Questions rédigées par Claude, à faire relire (code de la route et réglementation VTC à revérifier sur les textes officiels).</div>
     </div>
   );
 }
@@ -218,18 +293,19 @@ function Tree() {
 }
 
 export function Recruitment() {
-  const [sub, setSub] = useState<"apps" | "codes" | "tree">("apps");
+  const [sub, setSub] = useState<"apps" | "codes" | "tree" | "bank">("apps");
   return (
     <>
       <h1 className="title">Recrutement</h1>
       <div className="tabs2">
-        {([["apps", "Candidatures"], ["codes", "Codes de parrainage"], ["tree", "Arbre de parrainage"]] as const).map(([k, l]) => (
+        {([["apps", "Candidatures"], ["bank", "Test en ligne"], ["codes", "Codes de parrainage"], ["tree", "Arbre de parrainage"]] as const).map(([k, l]) => (
           <button key={k} className={`btn ${sub === k ? "primary" : ""}`} onClick={() => setSub(k)}>{l}</button>
         ))}
       </div>
       {sub === "apps" && <Applications />}
       {sub === "codes" && <Codes />}
       {sub === "tree" && <Tree />}
+      {sub === "bank" && <TestBank />}
     </>
   );
 }

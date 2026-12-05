@@ -3,6 +3,8 @@ import { HttpException, Inject, Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "./prisma";
 import { EmailService } from "./email";
 import { newReferralCode, normalizeCode, readiness, thresholds } from "./recruitment";
+import { SkillsTestService } from "./skills-test.service";
+import { skillsTestConfig } from "./skills-test";
 
 const ACTIVE_USES = ["SUBMITTED", "IN_REVIEW", "ACCEPTED"] as const;
 
@@ -17,6 +19,7 @@ export class RecruitmentService {
   constructor(
     @Inject(PrismaService) private prisma: PrismaService,
     @Inject(EmailService) private email: EmailService,
+    @Inject(SkillsTestService) private skills: SkillsTestService,
   ) {}
 
   private async audit(actor: string, action: string, id: string, data?: object) {
@@ -56,9 +59,12 @@ export class RecruitmentService {
       },
     });
     await this.audit("candidate", "application.submitted", app.id, { codeId: code.id });
+    // Test en ligne (25 min) : lien personnel, à commencer quand le candidat est prêt, dans le délai indiqué.
+    const testToken = await this.skills.createFor(app.id);
+    const cfg = skillsTestConfig();
     await this.mail(email, "HopCab : votre candidature est bien reçue",
-      `Bonjour ${app.firstName},\n\nNous avons bien reçu votre candidature (référence ${app.id.slice(0, 8).toUpperCase()}).\n\nVoici la suite : vérification de votre carte professionnelle et de votre permis, tests de français, d'anglais et mise en situation, puis un entretien. Nous vous répondrons dans tous les cas.\n\nL'équipe HopCab`);
-    return { reference: app.id.slice(0, 8).toUpperCase(), status: app.status };
+      `Bonjour ${app.firstName},\n\nNous avons bien reçu votre candidature (référence ${app.id.slice(0, 8).toUpperCase()}).\n\nÉtape suivante : le test en ligne de ${cfg.minutes} minutes (métier, code de la route, éthique, anglais). Commencez-le quand vous êtes prêt, au calme, dans les ${cfg.validDays} jours, avec ce lien personnel (ne le partagez pas) :\n${this.skills.link(testToken)}\n\nEnsuite : vérification de votre carte professionnelle et de votre permis, test de français, puis un entretien. Nous vous répondrons dans tous les cas.\n\nL'équipe HopCab`);
+    return { reference: app.id.slice(0, 8).toUpperCase(), status: app.status, testToken };
   }
 
   // ---------- équipe ----------
@@ -75,20 +81,22 @@ export class RecruitmentService {
       tests: { frenchScore: a.frenchScore, englishLevel: a.englishLevel, ethicsScore: a.ethicsScore, testsBy: a.testsBy, testsAt: a.testsAt },
       interview: { notes: a.interviewNotes, at: a.interviewAt, by: a.interviewBy },
       decision: { reason: a.decisionReason, by: a.decidedBy, at: a.decidedAt },
+      skillTest: SkillsTestService.summary(a.skillTest),
       driverId: a.driverId, missing, ready: missing.length === 0, thresholds: thresholds(),
     };
   }
 
   async list(status?: string) {
     const rows = await this.prisma.application.findMany({
-      where: { anonymizedAt: null, ...(status ? { status: status as any } : {}) }, include: { referralCode: { include: { owner: true } } },
+      where: { anonymizedAt: null, ...(status ? { status: status as any } : {}) }, include: { referralCode: { include: { owner: true } }, skillTest: true },
       orderBy: { createdAt: "desc" }, take: 200,
     });
     return rows.map((a) => this.view(a));
   }
 
   async get(id: string) {
-    const a = await this.prisma.application.findUnique({ where: { id }, include: { referralCode: { include: { owner: true } } } });
+    await this.skills.settle(id);
+    const a = await this.prisma.application.findUnique({ where: { id }, include: { referralCode: { include: { owner: true } }, skillTest: true } });
     if (!a) throw new HttpException("Candidature introuvable", 404);
     const history = await this.prisma.auditLog.findMany({ where: { entity: "Application", entityId: id }, orderBy: { createdAt: "asc" } });
     return { ...this.view(a), history: history.map((h) => ({ at: h.createdAt, actor: h.actor, action: h.action, data: h.data })) };
@@ -124,6 +132,15 @@ export class RecruitmentService {
     await this.prisma.application.update({ where: { id }, data: { ...tst, testsBy: actor, testsAt: new Date(), status: "IN_REVIEW" } });
     await this.audit(actor, "application.tests", id, tst);
     return this.get(id);
+  }
+
+  /** Nouveau lien de test, envoyé par e-mail au candidat (décision d'un administrateur). */
+  async renewSkillTest(id: string, actor: string) {
+    const r = await this.skills.renew(id, actor);
+    const cfg = skillsTestConfig();
+    await this.mail(r.email, "HopCab : votre nouveau lien de test",
+      `Bonjour ${r.firstName},\n\nVoici un nouveau lien pour le test en ligne de ${cfg.minutes} minutes, valable ${cfg.validDays} jours. Les questions seront différentes de la fois précédente.\n${r.link}\n\nL'équipe HopCab`);
+    return { link: r.link };
   }
 
   async setInterview(id: string, actor: string, notes: string) {
@@ -172,6 +189,7 @@ export class RecruitmentService {
     await this.prisma.application.update({
       where: { id }, data: { firstName: "—", lastName: "—", phone: `anon-${a.id}`, email: `anon-${a.id}@anonyme.invalid`, otherPlatforms: [] as any, interviewNotes: null, licenceCheckedBy: null, anonymizedAt: new Date(), status: a.status === "SUBMITTED" || a.status === "IN_REVIEW" ? "WITHDRAWN" : a.status },
     });
+    await this.prisma.skillTest.deleteMany({ where: { applicationId: id } }); // réponses du test : plus utiles une fois la candidature close
     await this.audit(actor, "application.anonymized", id);
   }
 

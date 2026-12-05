@@ -69,3 +69,24 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .link:disabled { opacity: .5; cursor: default; }
 @media (max-width: 520px) { .hotel-totals { grid-template-columns: 1fr; } }
 .hotel-range { display: inline-block; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-right: 8px; }
+
+/* Test de candidature (25 min) */
+.test-parts { list-style: none; padding: 0; margin: 14px 0; }
+.test-parts li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.test-parts li:first-child { border-top: 0; }
+.test-parts span { color: var(--muted); white-space: nowrap; }
+.test-rules { padding-left: 18px; }
+.test-rules li { margin: 6px 0; }
+.test-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+.test-bar b { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--yel); }
+.test-bar.low b { color: #ff8a80; }
+.test-q { font-size: 18px; font-weight: 700; line-height: 1.35; margin: 0 0 14px; }
+.test-choice { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 12px; margin-top: 8px; cursor: pointer; background: #fff; line-height: 1.35; }
+.test-choice input { margin-top: 2px; flex: none; width: 18px; height: 18px; accent-color: var(--navy); }
+.test-choice.on { border-color: var(--navy); background: #eef3f8; font-weight: 600; }
+.test-nav { display: flex; justify-content: space-between; margin-top: 12px; }
+.test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+.test-grid button { font: inherit; font-size: 14px; font-weight: 700; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
+.test-grid button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.test-grid button.here { outline: 3px solid var(--yel); outline-offset: 1px; }
+.test-confirm { margin-top: 12px; }

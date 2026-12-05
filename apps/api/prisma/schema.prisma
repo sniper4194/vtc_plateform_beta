@@ -1001,10 +1001,28 @@ model Application {
   anonymizedAt        DateTime?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
+  skillTest           SkillTest?
 
   @@index([status])
   @@index([phone])
   @@index([email])
+}
+
+/// Test en ligne de la candidature (25 min, questions tirées au hasard). Le jeton du lien n'est gardé que sous forme d'empreinte.
+/// `items` = questions tirées avec leur bonne réponse (jamais envoyée au candidat) ; `answers` = { "indice": choix }.
+model SkillTest {
+  id            String      @id @default(uuid())
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tokenHash     String      @unique
+  expiresAt     DateTime
+  items         Json?
+  answers       Json        @default("{}")
+  startedAt     DateTime?
+  deadlineAt    DateTime?
+  finishedAt    DateTime?
+  scores        Json?
+  createdAt     DateTime    @default(now())
 }
 
 enum ProofKind {

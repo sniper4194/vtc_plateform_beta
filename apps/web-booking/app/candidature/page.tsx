@@ -11,6 +11,7 @@ export default function Candidature() {
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [testToken, setTestToken] = useState<string | null>(null);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   async function submit(ev: React.FormEvent) {
@@ -24,6 +25,7 @@ export default function Candidature() {
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.message ?? (j?.errors ? "Certains champs sont invalides : vérifiez le formulaire." : `Erreur ${res.status}`));
       setDone(j.reference);
+      setTestToken(typeof j.testToken === "string" ? j.testToken : null);
     } catch (err: any) { setServerError(err.message === "Failed to fetch" ? "Connexion impossible : réessayez dans un instant." : err.message); }
     finally { setBusy(false); }
   }
@@ -34,7 +36,9 @@ export default function Candidature() {
       <div className="card">
         <h1>Candidature reçue</h1>
         <p className="muted">Merci ! Référence <b>{done}</b>. Un e-mail de confirmation vous est envoyé.</p>
-        <p className="muted">La suite : vérification de votre carte professionnelle et de votre permis (vous présenterez votre relevé d'information intégral), tests de français, d'anglais et mises en situation, puis un entretien. Nous répondons à chaque candidat, y compris en cas de refus.</p>
+        <p className="muted">Étape suivante : le test en ligne de 25 minutes (métier, code de la route, éthique, anglais). Vous pouvez le passer maintenant ou plus tard avec le lien reçu par e-mail.</p>
+        {testToken && <a className="primary" style={{ display: "block", textAlign: "center", textDecoration: "none" }} href={`/candidature/test#t=${testToken}`}>Passer le test maintenant</a>}
+        <p className="small">Ensuite : vérification de votre carte professionnelle et de votre permis (vous présenterez votre relevé d'information intégral), test de français, puis un entretien. Nous répondons à chaque candidat, y compris en cas de refus.</p>
       </div>
     </main>
   );

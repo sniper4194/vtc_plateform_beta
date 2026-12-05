@@ -343,3 +343,30 @@ ul.ticks.eco li::before{background-color:var(--green);background-image:url("data
 .card.wide-eco{grid-column:1/-1;background:var(--green-soft);border-color:#c7e3d4}
 .card.wide-eco h3{color:var(--green2)}
 .card.wide-eco a{color:var(--green2);font-weight:700}
+
+/* Test d'entraînement chauffeur (test-chauffeur.html, test-entrainement.js) */
+.quiz-wrap{max-width:760px}
+.quiz-card h3{margin-bottom:12px}
+.quiz-parts{list-style:none;padding:0;margin:12px 0 18px}
+.quiz-parts li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.quiz-parts li:first-child{border-top:0}
+.quiz-parts span{color:var(--muted);white-space:nowrap}
+.quiz-card .btn{cursor:pointer;font-family:inherit}
+.quiz-bar{position:sticky;top:96px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--navy);color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:14px}
+.quiz-bar b{font-size:24px;color:var(--yel);font-variant-numeric:tabular-nums}
+.quiz-q{font-size:19px;font-weight:700;line-height:1.4;color:var(--ink);margin:0 0 14px}
+.quiz-choice{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;background:var(--surface);line-height:1.4;color:var(--ink)}
+.quiz-choice input{margin-top:4px;flex:none;width:18px;height:18px;accent-color:var(--navy)}
+.quiz-choice.on{border-color:var(--navy);background:#eef3f8;font-weight:600}
+.quiz-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.quiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:16px}
+.quiz-grid button{font:700 14px var(--font);height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.quiz-grid button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.quiz-grid button.here{outline:3px solid var(--yel);outline-offset:1px}
+.quiz-corr{border-top:1px solid var(--line);padding:12px 0}
+.quiz-corr p{margin:4px 0}
+.quiz-corr-q{font-weight:700;color:var(--ink)}
+.quiz-corr.good p:nth-child(2){color:var(--green)}
+.quiz-corr.bad p:nth-child(2){color:#b52833}
+@media (max-width:640px){.quiz-bar{top:0}.quiz-nav .btn{width:auto;flex:1}}
+.card .quiz-q{color:var(--ink)}
