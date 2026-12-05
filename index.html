@@ -15,7 +15,7 @@
 <meta property="og:description" content="Transferts privés à prix négocié à l’avance : HopCab relie agences et plateformes de voyage à des chauffeurs privés partenaires vérifiés. Prix annoncé à l’avance, accueil personnalisé, voyageur suivi à chaque étape.">
 <meta property="og:locale" content="fr_FR">
 <meta name="theme-color" content="#f4f3ef">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=21">
 <script src="splash.js?v=2"></script>
 </head>
 <body>
@@ -33,8 +33,11 @@
   <a class="logo" href="index.html" aria-label="HopCab, accueil"><img src="img/logo-hopcab-symbole-clair.png" alt="" width="36" height="40"><img class="mot" src="img/logo-hopcab-mot-clair.png" alt="" width="133" height="36"></a>
   <nav aria-label="Navigation principale"><ul>
     <li><a href="partenaires.html">Partenaires</a></li>
-    <li><a href="vehicules.html">Véhicules</a></li>
-    <li><a href="chauffeurs.html">Chauffeurs et sociétés</a></li>
+    <li class="has-sub"><details><summary>Chauffeurs</summary><ul class="sub">
+      <li><a href="devenir-chauffeur.html">Devenir chauffeur</a></li>
+      <li><a href="espace-chauffeur.html">Espace chauffeur</a></li>
+    </ul></details></li>
+    <li><a class="green" href="green.html">Green</a></li>
     <li><a class="cta" href="mailto:contact@hopcab.fr">Nous écrire</a></li>
   </ul></nav>
 </div></header>
@@ -49,7 +52,7 @@
    <p class="lead">HopCab met en relation les agences et les plateformes de voyage avec un réseau de chauffeurs indépendants et de sociétés de transport partenaires : un prix annoncé à l’avance, un voyageur informé à chaque étape, des règles claires pour tous.</p>
    <div class="btns">
      <a class="btn primary" href="partenaires.html">Je suis un partenaire</a>
-     <a class="btn outline" href="chauffeurs.html">Je suis chauffeur ou société de transport</a>
+     <a class="btn outline" href="devenir-chauffeur.html">Je suis chauffeur ou société de transport</a>
    </div>
   </div>
   <div>
@@ -72,8 +75,30 @@
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4h8.5L21 13.5 13.5 21z"/><circle cx="8" cy="8.5" r="1.4"/></svg>Prix annoncé à l’avance</li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Chauffeurs partenaires vérifiés</li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/></svg>Suivi du voyageur et de son vol</li>
-  <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3.2 2.7-5.5 5.5-5.5S14 16.8 14 20M15 14.8c3 0 6 1.5 6 5.2"/></svg>Entraide entre chauffeurs</li>
+  <li><svg class="eco" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/></svg>Gamme Green : véhicules électriques</li>
 </ul></div></div>
+
+<section class="eco" id="green">
+ <div class="wrap eco-panel">
+  <div>
+   <p class="kicker eco">Écologie</p>
+   <h2>La gamme Green : des transferts en <em class="eco">véhicule électrique</em>.</h2>
+   <p class="lead">Un transfert aéroport ou gare, sans moteur thermique. Les véhicules 100 % électriques ont leur propre gamme, et le chauffeur qui roule en électrique touche une prime écologique sur chaque course.</p>
+   <div class="btns">
+    <a class="btn green" href="green.html">Découvrir la gamme Green</a>
+    <a class="btn" href="chauffeurs.html">Je roule en électrique</a>
+   </div>
+  </div>
+  <div class="leaf-card">
+   <h3>Ce que nous faisons déjà</h3>
+   <dl>
+    <dt>Une gamme à part</dt><dd>Les modèles 100 % électriques sont rangés dans la gamme Green (les hybrides n’en font pas partie).</dd>
+    <dt>Une prime pour le chauffeur</dt><dd>Elle est prise sur notre commission, jamais ajoutée au prix payé par le client.</dd>
+    <dt>Pas de chiffres inventés</dt><dd>Nous ne publierons un bilan carbone qu’avec des facteurs d’émission officiels.</dd>
+   </dl>
+  </div>
+ </div>
+</section>
 
 <section>
  <div class="wrap">
@@ -81,7 +106,7 @@
   <h2>Trois publics, un même trajet.</h2>
   <div class="grid g3 mt34">
    <div class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/></svg></span><h3>Agences et plateformes</h3><p>Proposez à vos clients des transferts privés à <em class="hl">prix négocié à l’avance</em>, réservés et suivis directement depuis votre propre système de réservation.</p><a class="more" href="partenaires.html">Voir l’offre partenaires →</a></div>
-   <div class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3.2 2.7-5.5 5.5-5.5S14 16.8 14 20M15 14.8c3 0 6 1.5 6 5.2"/></svg></span><h3>Chauffeurs et sociétés partenaires</h3><p>Voyez le prix avant d’accepter, connaissez les règles avant de rouler, et ne restez pas seul face à un problème grâce à l’entraide entre chauffeurs.</p><a class="more" href="chauffeurs.html">Voir ce que nous proposons →</a></div>
+   <div class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3.2 2.7-5.5 5.5-5.5S14 16.8 14 20M15 14.8c3 0 6 1.5 6 5.2"/></svg></span><h3>Chauffeurs et sociétés partenaires</h3><p>Voyez le prix avant d’accepter, connaissez les règles avant de rouler, et ne restez pas seul face à un problème grâce à l’entraide entre chauffeurs.</p><a class="more" href="devenir-chauffeur.html">Devenir chauffeur HopCab →</a></div>
    <div class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span><h3>Voyageurs</h3><p>Un lien personnel par SMS ou e-mail : chauffeur, véhicule, plaque, état du trajet et du vol. Le voyageur sait qui vient le chercher.</p></div>
   </div>
  </div>
@@ -103,13 +128,14 @@
 <section id="vehicules">
  <div class="wrap">
   <p class="kicker">Nos véhicules</p>
-  <h2>Quatre gammes, un même service.</h2>
+  <h2>Cinq gammes, un même service.</h2>
   <div class="grid g4 mt34 fleet">
    <a class="card veh" href="vehicules.html#berline"><img class="veh-photo" src="img/vehicule-berline.jpg" alt="Berline noire devant un terminal d’aéroport, chauffeur ouvrant la portière au voyageur" width="960" height="536" loading="lazy"><h3>Berline</h3><p>Confort et efficacité pour les transferts individuels.</p></a>
    <a class="card veh" href="vehicules.html#business"><img class="veh-photo" src="img/vehicule-business.jpg" alt="Berline grise devant un immeuble de bureaux, chauffeur ouvrant la portière à un client d’affaires" width="960" height="536" loading="lazy"><h3>Business</h3><p>Une gamme adaptée aux déplacements professionnels.</p></a>
    <a class="card veh" href="vehicules.html#van"><img class="veh-photo" src="img/vehicule-van.jpg" alt="Van gris à l’aéroport, chauffeur chargeant les bagages de deux voyageurs" width="960" height="536" loading="lazy"><h3>Van</h3><p>Voyage en groupe et bagages, selon la capacité réelle.</p></a>
    <a class="card veh" href="vehicules.html#prestige"><img class="veh-photo" src="img/vehicule-prestige.jpg" alt="Berline haut de gamme noire devant un hôtel, chauffeur en gants blancs ouvrant la portière" width="960" height="536" loading="lazy"><h3>Prestige</h3><p>Une sélection haut de gamme, selon les conditions convenues.</p></a>
   </div>
+  <p class="mt20"><a href="green.html">Et la gamme Green, en véhicule 100 % électrique →</a></p>
  </div>
 </section>
 
@@ -177,7 +203,7 @@
 <footer><div class="wrap cols">
   <div><a class="logo" href="index.html"><img src="img/logo-hopcab-clair.png" alt="HopCab : Hop, votre chauffeur arrive." width="150" height="156" loading="lazy"></a>
     <p>Transferts privés avec des chauffeurs partenaires vérifiés et un suivi de bout en bout.</p></div>
-  <div><strong>Découvrir</strong><br><a href="partenaires.html">Pour les partenaires</a><br><a href="vehicules.html">Nos véhicules</a><br><a href="chauffeurs.html">Pour les chauffeurs et sociétés</a><br><a href="developpeurs.html">Développeurs</a></div>
+  <div><strong>Découvrir</strong><br><a href="partenaires.html">Pour les partenaires</a><br><a href="vehicules.html">Nos véhicules</a><br><a href="devenir-chauffeur.html">Devenir chauffeur</a><br><a href="chauffeurs.html">Avantages chauffeurs</a><br><a href="espace-chauffeur.html">Espace chauffeur</a><br><a href="green.html">Gamme Green</a><br><a href="developpeurs.html">Développeurs</a></div>
   <div><strong>Contact</strong><br><a href="mailto:contact@hopcab.fr">contact@hopcab.fr</a><br><br><a href="mentions-legales.html">Mentions légales</a><br><a href="cgu.html">Conditions générales</a><br><a href="confidentialite.html">Confidentialité</a></div>
 </div></footer>
 </body>
