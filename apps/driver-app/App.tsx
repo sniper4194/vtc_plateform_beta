@@ -244,13 +244,13 @@ function Login({ onDone, dark, onToggleTheme, onChooseTheme, sessionExpired }: {
   );
 }
 
-const TABS: { key: Tab; label: string; glyph: string }[] = [
-  { key: "radar", label: "Radar", glyph: "⌁" },
-  { key: "cap", label: "Accueil", glyph: "⌂" },
-  { key: "revenus", label: "Revenus", glyph: "◉" },
-  { key: "agenda", label: "Agenda", glyph: "□" },
-  // Tout ce qui n'est plus sur l'accueil carte (choix de l'utilisateur) : documents, versements, messages, thème, déconnexion…
-  { key: "compte", label: "Compte", glyph: "☰" },
+const TABS: { key: Tab; label: string }[] = [
+  { key: "radar", label: "Radar" },
+  { key: "cap", label: "Accueil" },
+  { key: "revenus", label: "Revenus" },
+  { key: "agenda", label: "Agenda" },
+  // Tout ce qui n'est plus sur l'accueil carte : documents, versements, messages, thème, déconnexion…
+  { key: "compte", label: "Compte" },
 ];
 
 /** Bandeau permanent du mode Visite : personne ne doit confondre ces données fictives avec de vraies courses. */
@@ -424,15 +424,59 @@ function Root({ onReady }: { onReady: () => void }) {
         {toast.node}
         <SpotPrompt notify={toast.show} />
       </View>
-      <View style={{ flexDirection: "row", backgroundColor: c.cream, borderTopWidth: 1, borderColor: c.tabLine, paddingTop: 9, paddingBottom: 8 }}>
-        {TABS.map((t) => (
-          <Pressable key={t.key} style={{ flex: 1, alignItems: "center", gap: 3 }} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
-            <View style={{ minWidth: 56, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: tab === t.key ? c.tabActive : "transparent", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: tab === t.key ? c.ink : c.tabIdle, fontSize: 24, fontWeight: "900" }}>{t.glyph}</Text>
-            </View>
-            <Text style={{ color: tab === t.key ? c.tabActiveText : c.tabIdle, fontSize: 12, fontWeight: tab === t.key ? "800" : "600" }}>{t.label}</Text>
-          </Pressable>
-        ))}
+      <View
+        accessibilityRole="tablist"
+        style={{
+          minHeight: 68,
+          flexDirection: "row",
+          alignItems: "stretch",
+          backgroundColor: c.cream,
+          borderTopWidth: 1,
+          borderColor: c.tabLine,
+          paddingHorizontal: 8,
+          paddingTop: 6,
+          paddingBottom: 8,
+        }}
+      >
+        {TABS.map((t) => {
+          const selected = tab === t.key;
+          return (
+            <Pressable
+              key={t.key}
+              onPress={() => setTab(t.key)}
+              accessibilityRole="tab"
+              accessibilityLabel={t.label}
+              accessibilityState={{ selected }}
+              style={{
+                flex: 1,
+                minHeight: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 7,
+                paddingHorizontal: 2,
+              }}
+            >
+              <View
+                style={{
+                  width: selected ? 28 : 0,
+                  height: 3,
+                  borderRadius: 2,
+                  backgroundColor: c.tabActiveText,
+                }}
+              />
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: selected ? c.tabActiveText : c.tabIdle,
+                  fontSize: 12,
+                  fontWeight: selected ? "700" : "600",
+                }}
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
       {themePicker}
     </SafeAreaView>
