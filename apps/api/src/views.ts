@@ -2,7 +2,7 @@ import { driverInstructions, RANGE_INFO, rangeOf, type Details } from "./partner
 import { partnerLabelForDriver } from "./trip";
 import { Booking, Driver, Ride, Vehicle } from "@prisma/client";
 import { euros } from "./http";
-import { effectivePickup, NO_SHOW_WAIT_MIN } from "./metrics";
+import { effectivePickup, noShowAllowedAt, noShowMinProofs } from "./metrics";
 import { swapMinHours } from "./swap-rules";
 import { carbonFactors, rideCarbon } from "./carbon";
 
@@ -105,7 +105,9 @@ export function driverRideView(r: RideFull & { booking: Booking & { partner?: { 
     passengers: r.passengers, luggage: r.luggage, netCents: r.driverNetCents, ecoBonusCents: r.ecoBonusCents ?? 0,
     vehicle: r.vehicle ? { plate: r.vehicle.plate, model: `${r.vehicle.make} ${r.vehicle.model}` } : null,
     arrivedAt,
-    // Un client n'est déclarable absent qu'après l'heure effective (vol retardé inclus) + attente minimale.
-    noShowAllowedAt: arrivedAt ? new Date(Math.max(arrivedAt.getTime(), eff.getTime()) + NO_SHOW_WAIT_MIN * 60_000) : null,
+    // Client déclarable absent : même règle que le serveur (45 min après l'atterrissage annoncé si vol, sinon 15 min).
+    noShowAllowedAt: arrivedAt ? noShowAllowedAt({ pickupAt: r.pickupAt, flightDelayMin: r.flightDelayMin, flightBufferMin: r.flightBufferMin, hasFlight: !!r.booking.flightNumber }, arrivedAt) : null,
+    // Photos « Client absent » exigées avant de le déclarer (prises sur place avec la caméra de l'application).
+    noShowProofsRequired: noShowMinProofs(),
   };
 }

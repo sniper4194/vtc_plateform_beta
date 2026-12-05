@@ -148,6 +148,42 @@ describe("photo-preuve du chauffeur", () => {
   });
 });
 
+describe("client absent : photos obligatoires (choix de l'utilisateur du 05/12/2026)", () => {
+  /** Attente dépassée : prise en charge et arrivée reculées d'une heure, vol à l'heure. */
+  async function waited(rideId: string) {
+    const past = new Date(Date.now() - 60 * 60_000);
+    await prisma.ride.update({ where: { id: rideId }, data: { pickupAt: past } });
+    await prisma.rideEvent.updateMany({ where: { rideId, type: "ride.arrived" }, data: { createdAt: past } });
+  }
+  it("refuse le client absent sans 2 photos différentes « Client absent » prises sur place", async () => {
+    const p = await mkPartner(); const d = await mkDriver();
+    const { rideId } = await mission(p, d);
+    await waited(rideId);
+    const none = await call(`/driver/rides/${rideId}/no-show`, { token: d.token, body: {} });
+    expect(none.status).toBe(409);
+    expect(none.json.code).toBe("NO_SHOW_PROOF_REQUIRED");
+    expect(none.json.message).toMatch(/2 photos/);
+    expect((await call(`/driver/rides/${rideId}/proofs`, { token: d.token, body: proof() })).status).toBe(201);
+    // la même photo envoyée deux fois ne compte qu'une fois ; une photo « bagages » ne compte pas
+    expect((await call(`/driver/rides/${rideId}/proofs`, { token: d.token, body: proof() })).status).toBe(201);
+    expect((await call(`/driver/rides/${rideId}/proofs`, { token: d.token, body: proof({ kind: "EXCESS_LUGGAGE", image: b64(jpeg(9)) }) })).status).toBe(201);
+    const one = await call(`/driver/rides/${rideId}/no-show`, { token: d.token, body: {} });
+    expect(one.status).toBe(409);
+    expect(one.json.have).toBe(1);
+    expect((await call(`/driver/rides/${rideId}/proofs`, { token: d.token, body: proof({ image: b64(jpeg(8)) }) })).status).toBe(201);
+    expect((await call(`/driver/rides/${rideId}/no-show`, { token: d.token, body: {} })).status).toBe(201);
+  });
+  it("nombre de photos réglable (NO_SHOW_MIN_PROOFS=0 retire l'obligation)", async () => {
+    process.env.NO_SHOW_MIN_PROOFS = "0";
+    try {
+      const p = await mkPartner(); const d = await mkDriver();
+      const { rideId } = await mission(p, d);
+      await waited(rideId);
+      expect((await call(`/driver/rides/${rideId}/no-show`, { token: d.token, body: {} })).status).toBe(201);
+    } finally { delete process.env.NO_SHOW_MIN_PROOFS; }
+  });
+});
+
 describe("consultation par le partenaire et l'équipe", () => {
   it("le partenaire voit les preuves de sa réservation (jamais celles d'un autre), avec la photo", async () => {
     const p = await mkPartner("Partenaire A"), other = await mkPartner("Partenaire B"), d = await mkDriver();

@@ -1,6 +1,17 @@
 /** Règles de mesure de la qualité de service (pures, donc testables). */
 
-export const NO_SHOW_WAIT_MIN = 15; // attente minimale avant de déclarer un client absent
+/** Attente minimale avant de déclarer un client absent (après l'heure de prise en charge, ou l'arrivée du chauffeur si elle est plus tardive). */
+export const NO_SHOW_WAIT_MIN = 15;
+/** Course avec vol : attente après l'heure d'atterrissage annoncée (choix de l'utilisateur du 05/12/2026 : 45 min). */
+export const NO_SHOW_FLIGHT_WAIT_MIN = 45;
+/** Photos « Client absent » exigées avant de déclarer le client absent (choix de l'utilisateur : « des photos » ; 2 par défaut, à confirmer). */
+export const noShowMinProofs = () => envMin("NO_SHOW_MIN_PROOFS", 2);
+const envMin = (name: string, dflt: number) => {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return dflt; // une variable vide (hPanel) garde la valeur par défaut
+  const v = Number(raw);
+  return Number.isFinite(v) && v >= 0 && v <= 600 ? Math.round(v) : dflt;
+};
 export const ON_TIME_TOLERANCE_MIN = 0; // arrivée au plus tard à l'heure effective de prise en charge
 export const AVERAGE_LATE_MAX_MIN = 15; // jusqu'à 15 min de retard : « moyenne », au-delà : « mauvaise »
 
@@ -8,6 +19,20 @@ export type Punctuality = "PERFECT" | "AVERAGE" | "POOR";
 
 /** Heure effective de prise en charge = heure demandée + retard de vol. */
 export const effectivePickup = (pickupAt: Date, flightDelayMin: number) => new Date(pickupAt.getTime() + flightDelayMin * 60_000);
+
+/**
+ * Heure à partir de laquelle le chauffeur peut déclarer le client absent.
+ * Règle de base : 15 min après la plus tardive de l'heure effective de prise en charge (vol retardé inclus) et de son arrivée.
+ * Course avec vol (choix de l'utilisateur) : en plus, 45 min après l'heure d'atterrissage annoncée = atterrissage prévu
+ * (prise en charge − délai atterrissage → prise en charge) + retard connu. L'avance d'un vol n'avance pas l'attente
+ * (l'heure de prise en charge contractuelle ne bouge pas).
+ */
+export function noShowAllowedAt(r: { pickupAt: Date; flightDelayMin: number; flightBufferMin: number; hasFlight: boolean }, arrivedAt: Date): Date {
+  const base = Math.max(arrivedAt.getTime(), effectivePickup(r.pickupAt, r.flightDelayMin).getTime()) + envMin("NO_SHOW_WAIT_MIN", NO_SHOW_WAIT_MIN) * 60_000;
+  if (!r.hasFlight) return new Date(base);
+  const landing = r.pickupAt.getTime() - r.flightBufferMin * 60_000 + r.flightDelayMin * 60_000;
+  return new Date(Math.max(base, landing + envMin("NO_SHOW_FLIGHT_WAIT_MIN", NO_SHOW_FLIGHT_WAIT_MIN) * 60_000));
+}
 
 /** Ponctualité d'une mission : l'arrivée sur place est comparée à l'heure effective (vol retardé inclus). */
 export function punctuality(arrivedAt: Date | null, effectivePickupAt: Date): Punctuality {

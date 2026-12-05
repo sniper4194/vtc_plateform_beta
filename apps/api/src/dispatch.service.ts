@@ -8,7 +8,7 @@ import { acceptanceMessage } from "./messages";
 import { fmtDateTime, NotificationsService } from "./notifications";
 import { minutesBefore, PenaltiesService } from "./penalties.service";
 import { PrismaService } from "./prisma";
-import { effectivePickup, NO_SHOW_WAIT_MIN } from "./metrics";
+import { effectivePickup, NO_SHOW_WAIT_MIN, noShowAllowedAt, noShowMinProofs } from "./metrics";
 import { firstCompliant } from "./vehicle-rules";
 import { isAtRisk } from "./guarantee";
 import { fatigueBlocks, planningConfig, PlannedRide, returnMatch, Slot } from "./planning";
@@ -713,12 +713,27 @@ export class DispatchService {
       if (ride.status !== from || !canTransition(from, to)) throw new HttpException(`Transition impossible depuis ${ride.status}`, 409);
       if (action === "no-show") {
         const arrived = await tx.rideEvent.findFirst({ where: { rideId, type: "ride.arrived" }, orderBy: { createdAt: "desc" } });
-        // Attente comptée à partir de la plus tardive de l'arrivée et de l'heure effective (vol retardé inclus).
-        const ref = Math.max(arrived?.createdAt.getTime() ?? Infinity, effectivePickup(ride.pickupAt, ride.flightDelayMin).getTime());
-        const allowedAt = ref + DISPATCH.noShowWaitMin * 60_000;
+        // Attente : règle de base + 45 min après l'atterrissage annoncé pour une course avec vol (metrics.noShowAllowedAt).
+        const booking = await tx.booking.findUnique({ where: { id: ride.bookingId }, select: { flightNumber: true } });
+        const allowedAt = arrived
+          ? noShowAllowedAt({ pickupAt: ride.pickupAt, flightDelayMin: ride.flightDelayMin, flightBufferMin: ride.flightBufferMin, hasFlight: !!booking?.flightNumber }, arrived.createdAt).getTime()
+          : Infinity;
         if (Date.now() < allowedAt) {
           const hm = new Date(allowedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
           throw new HttpException(`Client absent déclarable à partir de ${hm}`, 409);
+        }
+        // Justificatif obligatoire (choix de l'utilisateur du 05/12/2026) : photos « Client absent » prises sur place avec la
+        // caméra de l'application (cachet date, heure, adresse, position), après l'arrivée, toutes différentes.
+        const need = noShowMinProofs();
+        if (need > 0) {
+          const proofs = await tx.rideProof.findMany({ where: { rideId, driverId, kind: "NO_SHOW", receivedAt: { gte: arrived!.createdAt } }, select: { imageSha256: true } });
+          const have = new Set(proofs.map((p) => p.imageSha256)).size;
+          if (have < need) {
+            throw new HttpException({
+              message: `Avant de déclarer le client absent, prenez ${need} photo${need > 1 ? "s" : ""} « Client absent » sur place avec l'appareil photo de l'application (déjà : ${have}).`,
+              code: "NO_SHOW_PROOF_REQUIRED", need, have,
+            }, 409);
+          }
         }
       }
       // Course payée à bord : pas de fin de course sans réponse du chauffeur sur l'encaissement (oubli = perte pour tous).

@@ -183,7 +183,7 @@ export function ProofSection({ rideId, rideRef, status, notify }: { rideId: stri
     <View style={{ gap: 8 }}>
       <Cond size={11} color={c.muted}>Preuves sur place</Cond>
       <Card color={c.cream} style={{ gap: 10 }}>
-        <Cond size={12} color={c.muted}>Photo horodatée avec votre position, pour justifier un client absent ou des bagages en excès auprès du partenaire.{status === "ARRIVED" ? " Prenez-la avant de déclarer le client absent." : ""}</Cond>
+        <Cond size={12} color={c.muted}>Photo horodatée avec votre position, pour justifier un client absent ou des bagages en excès auprès du partenaire.{status === "ARRIVED" ? " Client absent : prenez les photos demandées sur place (le hall, le point de rendez-vous, le panneau du terminal) avant de le déclarer ; la date, l'heure et la position sont incrustées." : ""}</Cond>
         <View style={{ gap: 8 }}>
           <Btn label="Client absent" color={c.yel} onPress={() => setKind("NO_SHOW")} />
           <Btn label="Bagages en excès" onPress={() => setKind("EXCESS_LUGGAGE")} />

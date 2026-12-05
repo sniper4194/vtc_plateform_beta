@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, daysBetween, dayKeyTz, deltaPct, effectivePickup, pct, punctuality } from "./metrics";
+import { csvCell, daysBetween, dayKeyTz, deltaPct, effectivePickup, noShowAllowedAt, pct, punctuality } from "./metrics";
 
 const t = (s: string) => new Date(s);
 
@@ -47,5 +47,35 @@ describe("CSV", () => {
     expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
     expect(csvCell(null)).toBe("");
     expect(csvCell(12.5)).toBe("12.5");
+  });
+});
+
+describe("client absent : heure à partir de laquelle il est déclarable", () => {
+  const pickupAt = t("2026-12-05T10:00:00Z");
+  const arrivedAt = t("2026-12-05T09:50:00Z");
+  it("sans vol : 15 min après l'heure de prise en charge (ou l'arrivée du chauffeur si elle est plus tardive)", () => {
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 0, hasFlight: false }, arrivedAt).toISOString()).toBe("2026-12-05T10:15:00.000Z");
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 0, hasFlight: false }, t("2026-12-05T10:20:00Z")).toISOString()).toBe("2026-12-05T10:35:00.000Z");
+  });
+  it("avec vol : 45 min après l'heure d'atterrissage annoncée (choix de l'utilisateur du 05/12/2026)", () => {
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 0, hasFlight: true }, arrivedAt).toISOString()).toBe("2026-12-05T10:45:00.000Z");
+  });
+  it("avec vol retardé : l'attente part de l'atterrissage retardé", () => {
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 30, flightBufferMin: 0, hasFlight: true }, arrivedAt).toISOString()).toBe("2026-12-05T11:15:00.000Z");
+  });
+  it("avec délai atterrissage → prise en charge : l'atterrissage prévu est pickupAt − délai, jamais avant la règle de base", () => {
+    // atterrissage 09:30, prise en charge 10:00 : 09:30 + 45 = 10:15 (= 10:00 + 15)
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 30, hasFlight: true }, arrivedAt).toISOString()).toBe("2026-12-05T10:15:00.000Z");
+    // atterrissage 08:30, prise en charge 10:00 : la règle de base (10:15) l'emporte
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 90, hasFlight: true }, arrivedAt).toISOString()).toBe("2026-12-05T10:15:00.000Z");
+  });
+  it("chauffeur arrivé en retard : au moins 15 min d'attente sur place", () => {
+    expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 0, hasFlight: true }, t("2026-12-05T10:40:00Z")).toISOString()).toBe("2026-12-05T10:55:00.000Z");
+  });
+  it("les durées se règlent (NO_SHOW_WAIT_MIN, NO_SHOW_FLIGHT_WAIT_MIN)", () => {
+    process.env.NO_SHOW_FLIGHT_WAIT_MIN = "60";
+    try {
+      expect(noShowAllowedAt({ pickupAt, flightDelayMin: 0, flightBufferMin: 0, hasFlight: true }, arrivedAt).toISOString()).toBe("2026-12-05T11:00:00.000Z");
+    } finally { delete process.env.NO_SHOW_FLIGHT_WAIT_MIN; }
   });
 });

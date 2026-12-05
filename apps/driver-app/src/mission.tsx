@@ -195,6 +195,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
               <View style={{ flex: 1 }}>
                 <Slab size={16} color={c.ink} shadow={null}>Attente depuis {waited} min</Slab>
                 <Cond size={12} color={c.muted}>{noShowIn > 0 ? `Client absent déclarable dans ${countdown(noShowIn)}` : "Vous pouvez déclarer le client absent (Un souci ?)"}</Cond>
+                {(r.noShowProofsRequired ?? 0) > 0 && <Cond size={12} color={c.muted}>{`Avant de déclarer le client absent : ${r.noShowProofsRequired} photo${r.noShowProofsRequired > 1 ? "s" : ""} « Client absent » prises sur place (Preuves sur place, plus bas).`}</Cond>}
               </View>
             </View>
           )}

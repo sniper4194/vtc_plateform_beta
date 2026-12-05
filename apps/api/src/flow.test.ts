@@ -452,6 +452,11 @@ async function assignTo(rideId: string, driverId: string) {
   expect((await call(`/admin/rides/${rideId}/assign`, await manualAssignment(prisma, rideId, driverId))).status).toBe(201);
 }
 const act = (d: { token: string }, rideId: string, a: string) => call(`/driver/rides/${rideId}/${a}`, { token: d.token, body: {} });
+/** Deux photos « Client absent » (exigées avant de déclarer le client absent), enregistrées directement en base. */
+async function noShowPhotos(rideId: string) {
+  const ride = await prisma.ride.findUniqueOrThrow({ where: { id: rideId } });
+  for (const n of [1, 2]) await prisma.rideProof.create({ data: { rideId, driverId: ride.driverId!, kind: "NO_SHOW", mime: "image/jpeg", image: Buffer.from([0xff, 0xd8, 0xff, n]), imageSha256: `test-${rideId}-${n}`, lat: 49, lng: 2.5, distanceToPickupM: 10 } });
+}
 
 describe("suivi de vol", () => {
   it("propage le retard : webhook, vue chauffeur, heure effective", async () => {
@@ -515,15 +520,18 @@ describe("attente et client absent", () => {
     await prisma.rideEvent.updateMany({ where: { rideId, type: "ride.arrived" }, data: { createdAt: new Date(Date.now() - 30 * 60_000) } });
     expect((await act(d, rideId, "no-show")).status).toBe(409); // la prise en charge est dans 3 jours
   });
-  it("autorisé 15 min après l'heure effective ; un vol retardé repousse l'autorisation", async () => {
+  it("course avec vol : autorisé 45 min après l'atterrissage annoncé ; un vol retardé repousse l'autorisation", async () => {
     const { d, rideId } = await arrivedRide();
+    await prisma.rideEvent.updateMany({ where: { rideId, type: "ride.arrived" }, data: { createdAt: new Date(Date.now() - 50 * 60_000) } });
+    // atterrissage (= prise en charge, délai 0) il y a 40 min : 45 min pas encore écoulées
     await prisma.ride.update({ where: { id: rideId }, data: { pickupAt: new Date(Date.now() - 40 * 60_000) } });
-    await prisma.rideEvent.updateMany({ where: { rideId, type: "ride.arrived" }, data: { createdAt: new Date(Date.now() - 35 * 60_000) } });
-    await prisma.ride.update({ where: { id: rideId }, data: { flightDelayMin: 120 } });
-    const blocked = await act(d, rideId, "no-show");
-    expect(blocked.status).toBe(409);
-    expect(blocked.json.message).toMatch(/à partir de/);
+    const early = await act(d, rideId, "no-show");
+    expect(early.status).toBe(409);
+    expect(early.json.message).toMatch(/à partir de/);
+    await prisma.ride.update({ where: { id: rideId }, data: { pickupAt: new Date(Date.now() - 50 * 60_000), flightDelayMin: 120 } });
+    expect((await act(d, rideId, "no-show")).json.message).toMatch(/à partir de/);
     await prisma.ride.update({ where: { id: rideId }, data: { flightDelayMin: 0 } });
+    await noShowPhotos(rideId);
     expect((await act(d, rideId, "no-show")).status).toBe(201);
   });
   it("expose l'heure d'autorisation et la pancarte au chauffeur", async () => {
@@ -1514,9 +1522,10 @@ it("absorbe un rush de 100 courses et conserve les notifications et alertes atte
         for (const action of ["start", "complete"]) expect((await act(driver, rideId, action)).status).toBe(201);
       } else {
         expect((await act(driver, rideId, "no-show")).status).toBe(409);
-        const past = new Date(Date.now() - 40 * 60_000);
+        const past = new Date(Date.now() - 50 * 60_000);
         await prisma.ride.update({ where: { id: rideId }, data: { pickupAt: past } });
         await prisma.rideEvent.updateMany({ where: { rideId, type: "ride.arrived" }, data: { createdAt: past } });
+        await noShowPhotos(rideId);
         expect((await act(driver, rideId, "no-show")).status).toBe(201);
       }
     });
