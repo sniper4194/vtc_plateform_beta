@@ -1,0 +1,23 @@
+/* PROPOSITION (05/12/2026, demande de l'utilisateur : « un deuxième thème autour des couleurs du deuxième logo »).
+   Couleurs relevées sur le logo menthe : vert menthe #82e4b6, bleu marine #13244f, fond #f0fbf5.
+   Pas encore branché sur les pages : se charge APRÈS style.css et ne change que les couleurs. */
+:root{
+  --bg:#f0fbf5;        /* fond du logo */
+  --surface:#ffffff;
+  --soft:#e1f5ec;      /* sections alternées, menthe très clair */
+  --ink:#13244f;       /* bleu marine du logo (contraste 14:1 sur le fond) */
+  --muted:#4a5b78;
+  --line:#cbe6da;
+  --navy:#13244f;      /* boutons principaux, sections sombres */
+  --navy2:#1f3670;
+  --blue:#1d6b4c;      /* liens et petits titres : menthe foncé, lisible (6:1) */
+  --yel:#82e4b6;       /* l'accent devient le vert menthe du logo */
+  --yel2:#9cecc8;
+  --on-yel:#13244f;    /* texte marine sur menthe (10:1) */
+  --green:#1d7a52;
+  --green2:#155e3f;
+  --green-soft:#dcf4e8;
+  --on-dark:#c9eedd;
+  --shadow:0 12px 40px #13244f10;
+  --hc-splash-bg:#13244f;
+}
