@@ -46,8 +46,8 @@ const Text2 = ({ children }: { children: string }) => <Slab size={15} color={c.i
 
 function Header({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6 }}>
-      <Display size={46} shadow={c.red}>{title}</Display>
+    <View style={{ minHeight: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10 }}>
+      <Display size={32}>{title}</Display>
       {right}
     </View>
   );
