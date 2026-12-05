@@ -66,7 +66,7 @@ export function HoldButton({ label, hint = "Maintenir", onComplete, color = c.ye
   return (
     <Pressable onPressIn={start} onPressOut={stop} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${hint} : ${label}`}>
       <View style={{ opacity: disabled ? 0.45 : 1 }}>
-        <View style={{ backgroundColor: color, borderRadius: 16, borderWidth: 1, borderColor: c.line, overflow: "hidden", paddingVertical: 13, alignItems: "center" }}>
+        <View style={{ backgroundColor: color, borderRadius: 16, borderWidth: 1, borderColor: c.line, overflow: "hidden", minHeight: 52, paddingVertical: 8, alignItems: "center", justifyContent: "center" }}>
           <Animated.View style={{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: fill, width: p.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
           <Slab size={19} color={c.ink} shadow={null}>{label}</Slab>
           <Cond size={11} color={c.ink} style={{ opacity: 0.7 }}>{hint}</Cond>
@@ -80,7 +80,7 @@ export function Btn({ label, onPress, color = c.cream, text = c.ink, disabled }:
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button">
       <View style={{ opacity: disabled ? 0.45 : 1 }}>
-        <View style={{ backgroundColor: color, borderRadius: 12, borderWidth: color !== c.cream ? 0 : 1, borderColor: c.line, paddingVertical: 11, paddingHorizontal: 16, alignItems: "center" }}>
+        <View style={{ backgroundColor: color, minHeight: 48, borderRadius: 14, borderWidth: color !== c.cream ? 0 : 1, borderColor: c.line, paddingVertical: 8, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" }}>
           <Slab size={15} color={text} shadow={null} style={{ textAlign: "center" }}>{label}</Slab>
         </View>
       </View>
@@ -124,10 +124,14 @@ export const screen = StyleSheet.create({ root: { flex: 1, backgroundColor: c.sk
 /** Pastille lune / soleil : bascule entre thème clair et sombre. */
 export function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
   return (
-    <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityState={{ checked: dark }} accessibilityLabel={dark ? "Passer en thème clair" : "Passer en thème sombre"}>
-      <Sticker size={56} color={dark ? c.yel : c.blue} rot={-6}>
-        <Slab size={24} color={dark ? c.ink : c.cream} shadow={null}>{dark ? "☀" : "☾"}</Slab>
-      </Sticker>
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: dark }}
+      accessibilityLabel={dark ? "Passer en thème clair" : "Passer en thème sombre"}
+      style={{ minWidth: 104, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: dark ? c.yel : c.blue, backgroundColor: dark ? c.yel : c.tabActive, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" }}
+    >
+      <Text style={{ color: dark ? c.ink : c.tabActiveText, fontSize: 14, fontWeight: "700" }}>{dark ? "Mode sombre" : "Mode clair"}</Text>
     </Pressable>
   );
 }
