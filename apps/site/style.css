@@ -115,6 +115,10 @@ section.navy :focus-visible{outline-color:#fff}
 .fig{margin:0;text-align:center}
 .fig figcaption{font-size:13px;margin-top:14px;color:var(--muted)}
 .solo-phone{width:min(360px,70vw);margin-inline:auto}
+.phone-showcase.duo{width:min(540px,92vw);margin-inline:auto}
+/* Deux téléphones : la pastille « 9 € » passe sous le premier pour ne pas cacher l'écran. */
+.duo-stage .sticker.y{top:auto;bottom:-2%;left:2%}
+@media (max-width:640px){.stage.duo-stage,.stage.tall.duo-stage{min-height:0;padding-block:24px}}
 
 /* Bandeau de confiance */
 .trust{background:var(--surface);border-block:1px solid var(--line);padding:22px 0}

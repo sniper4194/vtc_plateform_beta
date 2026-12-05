@@ -42,7 +42,8 @@ export function Sticker({ size, color, children, style }: { size: number; color:
 
 export function Chip({ label, color = c.cream, text = c.ink }: { label: string; color?: string; text?: string }) {
   return (
-    <View style={{ backgroundColor: color, borderWidth: 1, borderColor: c.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+    // maxWidth : un libellé long (ex. « ★ Pour vous : … ») passe à la ligne au lieu de déborder de la carte.
+    <View style={{ backgroundColor: color, borderWidth: 1, borderColor: c.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, maxWidth: "100%" }}>
       <Cond size={13} color={text}>{label}</Cond>
     </View>
   );
