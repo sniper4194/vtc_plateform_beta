@@ -124,7 +124,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
 
 /* ------------------------------ COMPTE ------------------------------ */
 /**
- * Onglet « Compte » (choix de l'utilisateur) : l'accueil est désormais la carte (proposition Codex, 3 thèmes) ; tout ce que
+ * Onglet « Compte » (choix de l'utilisateur) : l'accueil est désormais la carte ; tout ce que
  * l'ancien accueil contenait revient ici, pour que rien ne disparaisse : messages, thème, notifications, carnet de route,
  * versements, préférences, équipements, documents, identité, incident, échéances, objets oubliés, sauveteurs, parrainage,
  * déconnexion.
@@ -264,7 +264,7 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
     ...((rescue.data ?? []).length ? { sauveteurs: String((rescue.data ?? []).length) } : {}),
   };
 
-  // Sommaire : tout tient sur un écran (les lignes de tuiles se partagent la hauteur), aucun défilement.
+  // Sommaire : accès regroupés en listes courtes, lisibles et défilables, sans grille de pictogrammes.
   return (
     <View style={{ flex: 1, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -286,25 +286,42 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
         </Pressable>
       )}
 
-      <View style={{ flex: 1, gap: 10 }}>
-        {accountRows().map((row, i) => (
-          <View key={i} style={{ flex: 1, flexDirection: "row", gap: 10 }}>
-            {row.map((t) => (
-              <Pressable key={t.key} onPress={() => open(t.key)} accessibilityRole="button" accessibilityLabel={`${t.label}${badge[t.key] ? ", à traiter" : ""}`}
-                style={({ pressed }) => ({ flex: 1, backgroundColor: c.cream, borderRadius: 16, borderWidth: 1, borderColor: badge[t.key] ? c.red : c.line,
-                  alignItems: "center", justifyContent: "center", padding: 6, gap: 6, opacity: pressed ? 0.7 : 1 })}>
-                <Text style={{ fontSize: 26, color: c.blue }}>{t.glyph}</Text>
-                <Text style={{ color: c.ink, fontSize: 13, fontWeight: "700", textAlign: "center" }} numberOfLines={2}>{t.label}</Text>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {accountRows().map((row, groupIndex) => (
+          <View key={groupIndex} style={{ backgroundColor: c.cream, borderRadius: 16, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>
+            {row.map((t, itemIndex) => (
+              <Pressable
+                key={t.key}
+                onPress={() => open(t.key)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.label}${badge[t.key] ? ", à traiter" : ""}`}
+                style={({ pressed }) => ({
+                  minHeight: 52,
+                  paddingHorizontal: 16,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  borderTopWidth: itemIndex ? 1 : 0,
+                  borderColor: c.line,
+                  opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <Text style={{ flex: 1, color: c.ink, fontSize: 15, fontWeight: "650" }}>{t.label}</Text>
                 {badge[t.key] ? (
-                  <View style={{ position: "absolute", top: 6, right: 6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}>
+                  <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
                     <Text style={{ color: "#ffffff", fontSize: 11, fontWeight: "800" }}>{badge[t.key]}</Text>
                   </View>
                 ) : null}
+                <Text accessibilityElementsHidden style={{ color: c.muted, fontSize: 20, fontWeight: "400" }}>›</Text>
               </Pressable>
             ))}
           </View>
         ))}
-      </View>
+      </ScrollView>
 
       <Pressable onPress={onQuit} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 18 }}>
         <Text style={{ color: c.muted, fontSize: 14, fontWeight: "700", textDecorationLine: "underline" }}>Se déconnecter</Text>
