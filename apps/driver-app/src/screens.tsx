@@ -431,6 +431,7 @@ export function Radar({ notify }: { notify: Notify }) {
   const [, setTick] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [showTools, setShowTools] = useState(false);
   const seen = useRef<Record<string, { at: number; total: number }>>({});
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const all = open.data?.rides ?? [];
@@ -465,7 +466,11 @@ export function Radar({ notify }: { notify: Notify }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Radar" right={<Sticker size={54} color={immediate.length ? c.red : c.yel} rot={8}><Display size={24} color={immediate.length ? c.cream : c.ink} shadow={null}>{all.length}</Display></Sticker>} />
+      <Header title="Radar" right={
+        <View style={{ minWidth: 42, height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: immediate.length ? c.red : c.tabActive, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: immediate.length ? c.cream : c.tabActiveText, fontSize: 15, fontWeight: "700" }}>{all.length}</Text>
+        </View>
+      } />
       <FilterChips options={options} value={options.some((o) => o.key === filter) ? filter : "all"} onChange={setFilter} />
       <SectionList
         sections={sections}
@@ -473,11 +478,32 @@ export function Radar({ notify }: { notify: Notify }) {
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={open.reload} tintColor={c.cream} />}
-        ListHeaderComponent={<><QueueCard notify={notify} /><TargetBar /><LoopCard notify={notify} onTaken={open.reload} /><SwapBoard notify={notify} /></>}
+        ListHeaderComponent={
+          <View style={{ marginTop: 6, marginBottom: 4 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showTools }}
+              accessibilityLabel={showTools ? "Masquer les outils et objectifs" : "Afficher les outils et objectifs"}
+              onPress={() => setShowTools((value) => !value)}
+              style={{ minHeight: 48, borderWidth: 1, borderColor: c.line, borderRadius: 14, backgroundColor: c.cream, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+            >
+              <Text style={{ color: c.ink, fontSize: 14, fontWeight: "700" }}>Outils et objectifs</Text>
+              <Text style={{ color: c.blue, fontSize: 13, fontWeight: "700" }}>{showTools ? "Masquer" : "Afficher"}</Text>
+            </Pressable>
+            {showTools && (
+              <View style={{ gap: 10, paddingTop: 10 }}>
+                <QueueCard notify={notify} />
+                <TargetBar />
+                <LoopCard notify={notify} onTaken={open.reload} />
+                <SwapBoard notify={notify} />
+              </View>
+            )}
+          </View>
+        }
         renderSectionHeader={({ section }) => section.immediate
-          ? <View style={{ backgroundColor: c.red, borderWidth: 3, borderColor: c.ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, marginTop: 14, marginBottom: 6 }}>
-              <Slab size={15} color={c.cream} shadow={null}>⚡ {section.title}</Slab>
-              <Cond size={12} color={c.cream}>Personne ne l'a encore prise : le premier qui la prend l'a.</Cond>
+          ? <View style={{ backgroundColor: c.red, borderWidth: 1, borderColor: c.red, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, marginTop: 14, marginBottom: 6, gap: 2 }}>
+              <Text style={{ color: c.cream, fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{section.title}</Text>
+              <Text style={{ color: c.cream, fontSize: 12, lineHeight: 17, fontWeight: "500" }}>Disponible immédiatement · attribution au premier chauffeur</Text>
             </View>
           : <DayHeader title={section.title} count={section.data.length} unit="mission" />}
         ListEmptyComponent={
