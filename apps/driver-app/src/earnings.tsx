@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Sha
 import { apiText } from "./api";
 import { dayLabel, eurShort, hoursLabel, timeOf } from "./format";
 import { c } from "./theme";
-import { Btn, Card, Chip, Cond, Display, Slab } from "./ui";
+import { Btn, Card, Cond, Display, Slab } from "./ui";
 import { useFetch } from "./useFetch";
 
 type Notify = (text: string, tone?: "ok" | "bad") => void;
@@ -11,7 +11,7 @@ const PERIODS = [{ key: "day", label: "Jour" }, { key: "week", label: "Semaine" 
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: "bad" | "ok" }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderColor: "#d9e0e7" }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}>
       <Cond size={14} color={c.ink}>{label}</Cond>
       <Slab size={16} color={tone === "bad" ? c.red : c.ink} shadow={null}>{value}</Slab>
     </View>
@@ -109,7 +109,7 @@ export function Earnings({ notify }: { notify: Notify }) {
               <Card>
                 <Cond size={13} color={c.muted}>Courses</Cond>
                 {d.rides.map((r: any) => (
-                  <View key={r.rideId} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: "#d9e0e7" }}>
+                  <View key={r.rideId} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                       <Cond size={12} color={c.muted}>R-{r.ref} · {dayLabel(r.at.slice(0, 10))} {timeOf(r.at)}</Cond>
                       <Slab size={16} color={c.ink} shadow={null}>{eurShort(r.netCents)}</Slab>
