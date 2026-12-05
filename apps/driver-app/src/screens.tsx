@@ -359,12 +359,12 @@ function Row({ time, dist, category, from, to, price, rising, flight, badge, exp
   const ink = expanded ? c.ink : c.onSky;
   const body = (
     <View style={{ flexDirection: "row", gap: 12 }}>
-      <View style={{ width: 80 }}>
+      <View style={{ width: 72 }}>
         {/* Une seule ligne : en polices système (Classique), « 09:00 » ne tenait pas dans 76 px et passait à la ligne. */}
-        <Display size={26} color={ink} shadow={expanded ? c.yel : c.red} lines={1}>{time}</Display>
+        <Display size={23} color={ink} lines={1}>{time}</Display>
         {dist != null && <Cond size={12} color={expanded ? c.muted : c.dblue}>à {dist} km</Cond>}
       </View>
-      <View style={{ width: 8, borderRadius: 4, backgroundColor: catColor(category), borderWidth: 2, borderColor: c.ink }} />
+      <View style={{ width: 4, borderRadius: 2, backgroundColor: catColor(category) }} />
       <View style={{ flex: 1, gap: 3 }}>
         <Slab size={14} color={ink} shadow={null} lines={expanded ? undefined : 2}>{from}</Slab>
         <Cond size={11} color={expanded ? c.red : c.dblue}>vers</Cond>
@@ -372,7 +372,7 @@ function Row({ time, dist, category, from, to, price, rising, flight, badge, exp
         {/* Passe à la ligne sur un petit écran plutôt que de couper la catégorie (360 px avec la pastille « Pour vous »). */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 4, alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
-            <Display size={24} color={expanded ? c.ink : c.onSky} shadow={expanded ? c.yel : c.yel}>{price}</Display>
+            <Display size={22} color={expanded ? c.ink : c.onSky}>{price}</Display>
             {rising ? <Slab size={18} color={expanded ? c.red : c.dblue} shadow={null} style={{ lineHeight: 26 }}>↗</Slab> : null}
           </View>
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginLeft: "auto" }}>
@@ -396,16 +396,16 @@ function Row({ time, dist, category, from, to, price, rising, flight, badge, exp
   }
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
-      <View style={{ paddingVertical: 16, borderBottomWidth: 2, borderStyle: "dashed", borderColor: "rgba(11,42,74,.35)" }}>{body}</View>
+      <View style={{ paddingVertical: 15, borderBottomWidth: 1, borderColor: c.line }}>{body}</View>
     </Pressable>
   );
 }
 
 function DayHeader({ title, count, unit }: { title: string; count: number; unit: string }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 18, paddingBottom: 8, borderBottomWidth: 3, borderColor: c.onSky }}>
-      <Cond size={15} color={c.onSky}>{title}</Cond>
-      <Cond size={14} color={c.dblue}>{count} {unit}{count > 1 ? "s" : ""}</Cond>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 18, paddingBottom: 9, borderBottomWidth: 1, borderColor: c.line }}>
+      <Text style={{ color: c.onSky, fontSize: 15, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color: c.muted, fontSize: 13, fontWeight: "600" }}>{count} {unit}{count > 1 ? "s" : ""}</Text>
     </View>
   );
 }
@@ -414,10 +414,14 @@ function FilterChips<T extends string>({ options, value, onChange }: { options: 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingVertical: 12, alignItems: "center" }} style={{ flexGrow: 0, flexShrink: 0 }}>
       {options.map((o) => (
-        <Pressable key={o.key} onPress={() => onChange(o.key)}>
-          <View style={{ paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999, borderWidth: 2.5, borderColor: c.ink, backgroundColor: value === o.key ? c.yel : c.cream }}>
-            <Slab size={13} color={c.ink} shadow={null}>{o.label}</Slab>
-          </View>
+        <Pressable
+          key={o.key}
+          onPress={() => onChange(o.key)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: value === o.key }}
+          style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: value === o.key ? c.blue : c.line, backgroundColor: value === o.key ? c.tabActive : c.cream, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: value === o.key ? c.tabActiveText : c.ink, fontSize: 14, fontWeight: value === o.key ? "700" : "600" }}>{o.label}</Text>
         </Pressable>
       ))}
     </ScrollView>
