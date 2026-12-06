@@ -458,3 +458,53 @@ body:has(.regulator[data-theme="classique"])::after {
   background: #ffffff;
   color: var(--ink);
 }
+
+
+/* Tableau opérationnel : les outils secondaires sont repliés et le filtre tient sur une ligne calme. */
+.regulator[data-theme="classique"] .board-tools {
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--cream);
+}
+.regulator[data-theme="classique"] .board-tools > summary {
+  min-height: 48px;
+  padding: 13px 16px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.regulator[data-theme="classique"] .board-tools-content {
+  padding: 0 16px 16px;
+}
+.regulator[data-theme="classique"] .board-tools-content > .card:last-child {
+  margin-bottom: 0;
+}
+.regulator[data-theme="classique"] .board-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.regulator[data-theme="classique"] .board-filter label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.regulator[data-theme="classique"] .board-filter select {
+  min-height: 44px;
+  min-width: 220px;
+}
+.regulator[data-theme="classique"] .board-filter .muted {
+  margin-left: auto;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .regulator[data-theme="classique"] .board-filter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .regulator[data-theme="classique"] .board-filter .muted {
+    margin-left: 0;
+  }
+}
