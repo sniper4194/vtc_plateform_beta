@@ -1,7 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Modal, Platform, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, AppState, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar as NativeStatusBar, Switch, Text, TextInput, View } from "react-native";
 import { api, ApiError, BiometricError, biometricAvailable, biometricUnavailableMessage, clearSession, getApiUrl, loadApiUrl, loadDevice, loadToken, logout, saveApiUrl, saveDevice, saveHybridToken, unlockBiometric, verifySession } from "./src/api";
 import { reportCrash } from "./src/crashReport";
 // Doit être chargé au démarrage : Android relance la tâche de position en arrière-plan sans ouvrir les écrans.
@@ -255,9 +255,26 @@ const TABS: { key: Tab; label: string }[] = [
 
 /** Bandeau permanent du mode Visite : personne ne doit confondre ces données fictives avec de vraies courses. */
 function VisitBanner() {
+  const statusBarInset = Platform.OS === "android" ? (NativeStatusBar.currentHeight ?? 24) : 0;
   return (
-    <View accessibilityRole="header" style={{ backgroundColor: "#f7b30a", paddingVertical: 5, paddingHorizontal: 12, alignItems: "center" }}>
-      <Text style={{ color: "#0b2a4a", fontWeight: "900", fontSize: 12, letterSpacing: 0.5 }}>MODE VISITE · données fictives · rien n'est envoyé</Text>
+    <View
+      accessibilityRole="header"
+      style={{
+        backgroundColor: "#f7b30a",
+        paddingTop: statusBarInset + 5,
+        paddingBottom: 5,
+        paddingHorizontal: 12,
+        alignItems: "center",
+      }}
+    >
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        style={{ color: "#0b2a4a", fontWeight: "900", fontSize: 12, letterSpacing: 0.3 }}
+      >
+        MODE VISITE · données fictives · rien n'est envoyé
+      </Text>
     </View>
   );
 }
