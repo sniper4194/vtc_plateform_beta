@@ -508,3 +508,26 @@ body:has(.regulator[data-theme="classique"])::after {
     margin-left: 0;
   }
 }
+
+
+/* Les données nécessaires au dispatch restent visibles ; le détail commercial s'ouvre à la demande. */
+.regulator[data-theme="classique"] .ride-details {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.regulator[data-theme="classique"] .ride-details > summary {
+  min-height: 40px;
+  padding: 10px 0 6px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.regulator[data-theme="classique"] .ride-details[open] {
+  padding-bottom: 4px;
+}
+.regulator[data-theme="classique"] .ride-booking-details {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
