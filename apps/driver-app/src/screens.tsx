@@ -11,7 +11,7 @@ import { ActivityIndicator, BackHandler, Linking, Pressable, RefreshControl, Scr
 import { api, ApiError } from "./api";
 import { countdown, equipHint, rangeColor, VEHICLE_NEED_KEYS, WOMEN_COLOR, womenHint, eurShort, NEED_LABEL, needLabels, flightLabel, fuseFraction, groupByDay, isCancelled, NEXT_ACTION, STATUS_LABEL, stepIndex, STEPS, timeOf } from "./format";
 import { c } from "./theme";
-import { Btn, Card, Chip, Cond, Display, Fuse, HoldButton, Script, Slab, Sticker, ThemePickerButton, ThemeToggle } from "./ui";
+import { Btn, Card, Chip, Cond, Display, Fuse, HoldButton, Slab, ThemePickerButton, ThemeToggle } from "./ui";
 import { OnBoardPaymentModal, paymentBody, type OnBoardPayment } from "./onBoardPayment";
 import { useFetch } from "./useFetch";
 import { BidBox } from "./BidBox";
@@ -684,7 +684,7 @@ export function Agenda({ notify, openMission }: { notify: Notify; openMission: (
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={rides.reload} tintColor={c.cream} />}
         renderSectionHeader={({ section }) => <DayHeader title={section.title} count={section.data.length} unit="mission" />}
-        ListEmptyComponent={<View style={{ alignItems: "center", marginTop: 40 }}><Script size={30}>{rides.error || (upcoming ? "Aucune mission au programme" : "Rien dans les archives")}</Script></View>}
+        ListEmptyComponent={<View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}><Text style={{ color: c.muted, fontSize: 15, fontWeight: "600", textAlign: "center" }}>{rides.error || (upcoming ? "Aucune mission au programme" : "Rien dans les archives")}</Text></View>}
         renderItem={({ item: r }) => {
           const expanded = upcoming && openId === r.rideId;
           return (
