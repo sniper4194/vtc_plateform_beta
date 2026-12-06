@@ -6,7 +6,7 @@ import { backgroundPermissionGranted, liveTrackingRunning, startLiveTracking, st
 import { countdown, eurShort, needLabels, rangeColor, WOMEN_COLOR, flightLabel, isCancelled, MISSION_TITLE, NEXT_ACTION, secondsUntil, timeOf, waitedMin } from "./format";
 import { MissionMap, MapPoint } from "./MissionMap";
 import { c } from "./theme";
-import { Btn, Card, Chip, Cond, Display, HoldButton, Slab, Sticker } from "./ui";
+import { Btn, Card, Chip, Cond, Display, HoldButton, Slab } from "./ui";
 import { IncidentScreen } from "./incident";
 import { CostNote, JustificatifModal, RescuePicker } from "./rescue";
 import { SwapControl } from "./swap";
@@ -148,18 +148,18 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
       <View style={{ flex: 1 }}>
         <MissionMap pickup={r.pickup} dropoff={r.dropoff} driver={pos} target={target} />
         <View style={{ position: "absolute", top: 14, left: 16 }}>
-          <Pressable onPress={onClose} accessibilityLabel="Retour"><Sticker size={48} color={c.cream}><Slab size={22} color={c.ink} shadow={null}>←</Slab></Sticker></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Retour" style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.cream, alignItems: "center", justifyContent: "center" }}><Slab size={20} color={c.ink} shadow={null}>←</Slab></Pressable>
         </View>
         <View style={{ position: "absolute", top: 14, right: 16 }}><Chip label={r.partner ?? "Mission"} color={c.yel} /></View>
       </View>
 
-      <View style={{ maxHeight: "68%", backgroundColor: c.cream, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 3, borderColor: c.ink }}>
+      <View style={{ maxHeight: "68%", backgroundColor: c.cream, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: c.line }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-          <Display size={32} color={c.ink} shadow={c.yel}>{MISSION_TITLE[r.status] ?? r.status}</Display>
+          <Display size={28} color={c.ink}>{MISSION_TITLE[r.status] ?? r.status}</Display>
           <Cond size={12} color={c.muted}>{r.reference}</Cond>
           {liveStatus && Platform.OS !== "web" && (live === "running"
-            ? <Chip label="📍 Position partagée en direct (même application fermée)" color={c.cream} />
-            : <Card color={c.yel}>
+            ? <Chip label="Position partagée en direct" color={c.tabActive} />
+            : <Card color={c.tabActive}>
                 <Slab size={14} color={c.ink} shadow={null}>Partager ma position pendant la mission</Slab>
                 <Cond size={11} color={c.ink}>{live === "denied" ? "Autorisez la position « Toujours » dans les réglages du téléphone, puis réessayez." : "La tour et le voyageur vous suivent même si vous passez sur Waze ou Google Maps. Arrêt automatique en fin de mission."}</Cond>
                 <Btn label="Activer le partage" onPress={enableLive} />
@@ -172,7 +172,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
             const bg = fl.tone === "bad" ? c.red : fl.tone === "warn" ? c.yel : c.cream;
             const fg = fl.tone === "bad" ? c.cream : c.ink;
             return (
-              <View style={{ backgroundColor: bg, borderWidth: 2.5, borderColor: c.ink, borderRadius: 12, padding: 10 }}>
+              <View style={{ backgroundColor: bg, borderWidth: 1, borderColor: fl.tone === "bad" ? c.red : c.line, borderRadius: 14, padding: 12 }}>
                 <Cond size={12} color={fg}>Vol {r.flight.number} · {fl.text}</Cond>
                 {r.flight.status === "CANCELLED" ? (
                   <Slab size={16} color={fg} shadow={null}>Ne vous déplacez pas : attendez la consigne de l'équipe.</Slab>
@@ -191,7 +191,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
 
           {r.status === "ARRIVED" && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Sticker size={74} color={c.red} rot={-6}><Display size={30} color={c.cream} shadow={c.dblue}>{waited}</Display><Cond size={10} color={c.cream}>min</Cond></Sticker>
+              <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: c.red, alignItems: "center", justifyContent: "center" }}><Display size={24} color={c.cream}>{waited}</Display><Cond size={9} color={c.cream}>min</Cond></View>
               <View style={{ flex: 1 }}>
                 <Slab size={16} color={c.ink} shadow={null}>Attente depuis {waited} min</Slab>
                 <Cond size={12} color={c.muted}>{noShowIn > 0 ? `Client absent déclarable dans ${countdown(noShowIn)}` : "Vous pouvez déclarer le client absent (Un souci ?)"}</Cond>
