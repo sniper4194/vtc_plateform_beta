@@ -18,6 +18,7 @@ jobs:
       # Adresse jamais appelée en mode Visite (garde-fou : port fermé de la machine elle-même).
       EXPO_PUBLIC_API_URL: http://127.0.0.1:9
       ALLOW_CLEARTEXT: "0"
+      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
