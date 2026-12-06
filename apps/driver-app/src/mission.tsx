@@ -251,7 +251,7 @@ export function MissionScreen({ rideId, onClose, notify }: { rideId: string; onC
           ) : done ? (
             <Card color={c.yel}>
               <Cond size={13}>Mission terminée</Cond>
-              <Display size={44} color={c.ink} shadow={c.red}>{eurShort(r.netCents)}</Display>
+              <Display size={36} color={c.ink}>{eurShort(r.netCents)}</Display>
               <Cond size={12} color={c.muted}>net pour vous</Cond>
               {r.payOnBoard?.status && <Cond size={12} color={r.payOnBoard.status === "PAID" ? c.ok : c.red} style={{ marginTop: 6 }}>{r.payOnBoard.status === "PAID" ? `💳 ${eurShort(r.payOnBoard.collectCents)} encaissés à bord` : "💳 Impayé signalé à la tour de contrôle"}</Cond>}
               <View style={{ marginTop: 10 }}><Btn label="Retour à l'agenda" onPress={onClose} color={c.cream} /></View>
