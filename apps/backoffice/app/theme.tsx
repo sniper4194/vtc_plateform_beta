@@ -2,39 +2,55 @@
 import { useEffect, useState } from "react";
 
 /**
- * Styles au choix de chaque utilisateur : « Original » (affiche rétro), « Classique » (sobre) et « Menthe » (mise en page
- * Classique aux couleurs du deuxième logo ; demande de l'utilisateur du 05/12/2026 : « les deux thèmes partout, à la
- * personne de choisir »). Le défaut dépend de l'espace.
+ * Deux apparences publiques, avec une structure identique :
+ * Classique reprend l'identité principale HopCab et Menthe ne change que la palette.
+ * « Original » reste uniquement dans le type pour migrer les anciennes préférences enregistrées.
  */
 export type SiteTheme = "original" | "classique" | "menthe";
-// Même clé pour la tour de contrôle et l'espace société : un seul choix par navigateur.
 const THEME_KEY = "hopcab-theme";
 
-export const parseSiteTheme = (v: unknown, fallback: SiteTheme = "original"): SiteTheme =>
-  v === "classique" || v === "original" || v === "menthe" ? v : fallback;
+export const parseSiteTheme = (v: unknown, fallback: SiteTheme = "classique"): SiteTheme => {
+  if (v === "menthe") return "menthe";
+  if (v === "classique" || v === "original") return "classique";
+  return fallback === "menthe" ? "menthe" : "classique";
+};
 
-/** Attributs de l'élément racine : Menthe reprend toutes les règles Classique et ne change que la palette (regulator-theme.css). */
+/** Menthe reprend toutes les règles Classique et ne change que les couleurs. */
 export const themeAttrs = (theme: SiteTheme) =>
-  theme === "menthe" ? { "data-theme": "classique", "data-palette": "menthe" } : { "data-theme": theme };
+  theme === "menthe"
+    ? { "data-theme": "classique", "data-palette": "menthe" }
+    : { "data-theme": "classique" };
 
-export function useSiteTheme(fallback: SiteTheme = "original"): [SiteTheme, (next: SiteTheme) => void] {
-  const [theme, setTheme] = useState<SiteTheme>(fallback);
+export function useSiteTheme(fallback: SiteTheme = "classique"): [SiteTheme, (next: SiteTheme) => void] {
+  const safeFallback = parseSiteTheme(fallback);
+  const [theme, setTheme] = useState<SiteTheme>(safeFallback);
+
   useEffect(() => {
-    try { setTheme(parseSiteTheme(localStorage.getItem(THEME_KEY) ?? localStorage.getItem("clicab-theme"), fallback)); } catch { /* stockage bloqué : thème par défaut */ }
-  }, [fallback]);
+    try {
+      setTheme(parseSiteTheme(localStorage.getItem(THEME_KEY) ?? localStorage.getItem("clicab-theme"), safeFallback));
+    } catch {
+      // Stockage bloqué : le thème par défaut reste actif.
+    }
+  }, [safeFallback]);
+
   const change = (next: SiteTheme) => {
-    setTheme(next);
-    try { localStorage.setItem(THEME_KEY, next); } catch { /* le choix reste valable pendant la session */ }
+    const safeTheme = parseSiteTheme(next);
+    setTheme(safeTheme);
+    try {
+      localStorage.setItem(THEME_KEY, safeTheme);
+    } catch {
+      // Le choix reste valable pendant la session.
+    }
   };
+
   return [theme, change];
 }
 
 export function ThemePicker({ theme, onTheme, label }: { theme: SiteTheme; onTheme: (theme: SiteTheme) => void; label: string }) {
   return (
     <label className="regulator-theme-picker">
-      <span>Thème</span>
-      <select aria-label={label} value={theme} onChange={(event) => onTheme(parseSiteTheme(event.target.value))}>
-        <option value="original">Original</option>
+      <span>Apparence</span>
+      <select aria-label={label} value={parseSiteTheme(theme)} onChange={(event) => onTheme(parseSiteTheme(event.target.value))}>
         <option value="classique">Classique</option>
         <option value="menthe">Menthe</option>
       </select>
