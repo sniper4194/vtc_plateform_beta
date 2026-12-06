@@ -4,7 +4,7 @@
 name: APK HopCab VISITE (sans connexion)
 on:
   push:
-    branches: [claude/optimistic-maxwell-sagq8e, staging/clicab]
+    branches: [claude/optimistic-maxwell-sagq8e, staging/clicab, codex/hopcab-modernisation]
     paths: ["apps/driver-app/**", "packages/**", ".github/workflows/visite-apk.yml"]
   workflow_dispatch:
 permissions:
