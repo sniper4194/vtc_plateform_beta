@@ -1072,10 +1072,15 @@ export default function Home() {
             </select>
           )}
         </nav>
-        <span style={{ marginLeft: "auto" }}><AlarmButton alarm={alarm} /></span>
-        <ThemePicker theme={theme} onTheme={changeTheme} />
-        <button className={`btn ${view === "account" ? "primary" : ""}`} style={{ whiteSpace: "nowrap" }} onClick={() => setTab("account")} title="Mon compte">{user?.name}</button>
-        <button className="btn" onClick={() => { clearToken(); sync(); }}>Quitter</button>
+        <span className="header-alarm"><AlarmButton alarm={alarm} /></span>
+        <details className={`header-account ${view === "account" ? "active" : ""}`}>
+          <summary aria-label="Ouvrir le menu du compte">{user?.name ?? "Compte"}</summary>
+          <div className="header-account-menu">
+            <ThemePicker theme={theme} onTheme={changeTheme} />
+            <button className="btn" onClick={() => setTab("account")}>Mon compte</button>
+            <button className="btn" onClick={() => { clearToken(); sync(); }}>Se déconnecter</button>
+          </div>
+        </details>
       </header>
       <main>
         {view === "rides" && <Board />}
