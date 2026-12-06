@@ -192,7 +192,7 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
             <>
               <Card color={c.yel}>
                 <Cond size={14}>Gains de la quinzaine · net</Cond>
-                <Display size={58} color={c.ink} shadow={c.red}>{home.data ? eurShort(home.data.fortnightEarningsCents) : "—"}</Display>
+                <Display size={40} color={c.ink}>{home.data ? eurShort(home.data.fortnightEarningsCents) : "—"}</Display>
               </Card>
               <View style={{ flexDirection: "row", gap: 12 }}>
                 <Card color={c.cream} style={{ flex: 1 }} onPress={goRadar}>
@@ -272,10 +272,13 @@ export function Compte({ goRadar, onQuit, notify, openMission, openMessages, dar
           <Text style={{ color: c.muted, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>Bonjour {me.data?.firstName},</Text>
           <Text accessibilityRole="header" style={{ color: c.onSky, fontSize: 28, fontWeight: "800", letterSpacing: -0.5 }}>Mon compte</Text>
         </View>
-        <Pressable onPress={openMessages} accessibilityRole="button" accessibilityLabel={`Messages${home.data?.unreadNotifications ? `, ${home.data.unreadNotifications} non lus` : ""}`}>
-          <Sticker size={50} color={home.data?.unreadNotifications ? c.red : c.cream}>
-            <Slab size={20} color={home.data?.unreadNotifications ? c.cream : c.ink} shadow={null}>{home.data?.unreadNotifications ? home.data.unreadNotifications : "✉"}</Slab>
-          </Sticker>
+        <Pressable
+          onPress={openMessages}
+          accessibilityRole="button"
+          accessibilityLabel={`Messages${home.data?.unreadNotifications ? `, ${home.data.unreadNotifications} non lus` : ""}`}
+          style={{ minWidth: 48, height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: home.data?.unreadNotifications ? c.red : c.line, backgroundColor: home.data?.unreadNotifications ? c.red : c.cream, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: home.data?.unreadNotifications ? c.cream : c.ink, fontSize: 13, fontWeight: "700" }}>{home.data?.unreadNotifications ? home.data.unreadNotifications : "Messages"}</Text>
         </Pressable>
       </View>
 
@@ -528,9 +531,9 @@ export function Radar({ notify }: { notify: Notify }) {
             </View>
           : <DayHeader title={section.title} count={section.data.length} unit="mission" />}
         ListEmptyComponent={
-          <View style={{ alignItems: "center", marginTop: 50, gap: 12 }}>
-            <Sticker size={150} color={c.cream} rot={-5}><Script size={24} color={c.blue} style={{ textAlign: "center", paddingHorizontal: 12 }}>Calme plat</Script><Cond size={11} style={{ textAlign: "center" }}>Rien à l'horizon</Cond></Sticker>
-            <Cond size={13} color={c.onSky}>{open.error || "Les courses en attente d'un chauffeur apparaissent ici."}</Cond>
+          <View style={{ alignItems: "center", marginTop: 48, gap: 8, paddingHorizontal: 24 }}>
+            <Text style={{ color: c.onSky, fontSize: 18, fontWeight: "700" }}>Aucune course disponible</Text>
+            <Text style={{ color: c.muted, fontSize: 14, lineHeight: 20, textAlign: "center" }}>{open.error || "Les nouvelles courses apparaîtront automatiquement ici."}</Text>
           </View>
         }
         renderItem={({ item: o }) => {
