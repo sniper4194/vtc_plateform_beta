@@ -73,10 +73,10 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
   if (me.loading) return <View style={{ flex: 1, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={c.accent} /></View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.homeBar }}>
-      <View style={{ minHeight: 88, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: c.homeBar, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ minHeight: 72, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: c.homeBar, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "baseline" }} accessibilityLabel="HopCab">
-          <Text style={{ color: c.onFrame, fontSize: 27, fontWeight: "800", letterSpacing: -1 }}>Hop</Text>
-          <Text style={{ color: c.accent, fontSize: 27, fontWeight: "800", letterSpacing: -1 }}>Cab</Text>
+          <Text style={{ color: c.onFrame, fontSize: 24, fontWeight: "800", letterSpacing: -0.8 }}>Hop</Text>
+          <Text style={{ color: c.accent, fontSize: 24, fontWeight: "800", letterSpacing: -0.8 }}>Cab</Text>
         </View>
         <Pressable
           testID="driver-availability-toggle"
@@ -87,7 +87,7 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
           accessibilityLabel={online ? "Passer hors ligne" : "Passer en ligne"}
           accessibilityHint={active ? undefined : "Compte non validé : affiche la raison"}
           accessibilityState={{ checked: online, disabled: busy }}
-          style={{ minWidth: 146, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: online ? c.accent : c.tabIdle, backgroundColor: online ? "rgba(255,255,255,.08)" : "transparent", opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center" }}
+          style={{ minWidth: 128, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: online ? c.accent : c.tabIdle, backgroundColor: online ? "rgba(255,255,255,.08)" : "transparent", opacity: active ? 1 : 0.6, alignItems: "center", justifyContent: "center" }}
         >
           {busy ? <ActivityIndicator color={c.accent} /> : <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: online ? "#39ef75" : "#8a98a6" }} />
@@ -97,8 +97,8 @@ export function Cap({ goRadar, onQuit, notify, openMission, openMessages, dark, 
       </View>
 
       <View style={{ flex: 1, overflow: "hidden" }}>
-        <DriverHomeMap />
-        <View style={{ position: "absolute", left: 16, right: 16, bottom: 16, minHeight: 56, paddingHorizontal: 16, borderRadius: 18, backgroundColor: "rgba(11,42,74,.92)", flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <DriverHomeMap dark={dark} />
+        <View style={{ position: "absolute", left: 16, right: 74, bottom: 14, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,.14)", backgroundColor: "rgba(11,42,74,.90)", flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: online ? "#39ef75" : "#8a98a6", alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: c.homeBar, fontSize: 14, fontWeight: "800" }}>{online ? "✓" : "—"}</Text>
           </View>
