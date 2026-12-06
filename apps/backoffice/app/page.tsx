@@ -326,21 +326,27 @@ function Board() {
   const alerted = new Set((alerts.data ?? []).map((a) => a.rideId));
   return (
     <>
-      <DemoDataCard />
-      <QueuesCard />
+      <details className="board-tools">
+        <summary>Outils de simulation et files</summary>
+        <div className="board-tools-content">
+          <DemoDataCard />
+          <QueuesCard />
+        </div>
+      </details>
       <div className="kpis">
         <div className="sticker s1"><span className="cond">À attribuer</span><b>{n("DISPATCHING")}</b></div>
         <div className={`sticker s2 ${alerts.data?.length ? "alert" : ""}`}><span className="cond">Alertes</span><b>{alerts.data?.length ?? 0}</b></div>
         <div className="sticker s3"><span className="cond">En mouvement</span><b>{n("EN_ROUTE", "ARRIVED", "IN_PROGRESS")}</b></div>
         <div className="sticker s4"><span className="cond">Terminées</span><b>{n("COMPLETED")}</b></div>
       </div>
-      <div className="row ranges" style={{ gap: 8, flexWrap: "wrap", alignItems: "center", margin: "4px 0 12px" }}>
-        <button className={`btn ${range === "" ? "primary" : ""}`} onClick={() => setRange("")}>Toutes</button>
-        {RANGE_KEYS.map((k) => (
-          <button key={k} className="btn" aria-pressed={range === k} onClick={() => setRange(range === k ? "" : k)}
-            style={{ borderLeft: `8px solid ${RANGES[k].color}`, ...(range === k ? { background: RANGES[k].color, color: RANGES[k].text } : {}) }}>{RANGES[k].label}</button>
-        ))}
-        <button className="btn" aria-pressed={range === "OTHER"} onClick={() => setRange(range === "OTHER" ? "" : "OTHER")} style={range === "OTHER" ? { background: "var(--ink)", color: "#fff" } : undefined}>Autres donneurs d'ordre</button>
+      <div className="board-filter">
+        <label htmlFor="range-filter">Gamme</label>
+        <select id="range-filter" value={range} onChange={(event) => setRange(event.target.value)}>
+          <option value="">Toutes les gammes</option>
+          {RANGE_KEYS.map((key) => <option key={key} value={key}>{RANGES[key].label}</option>)}
+          <option value="OTHER">Autres donneurs d'ordre</option>
+        </select>
+        <span className="muted">{list.length} course{list.length > 1 ? "s" : ""} affichée{list.length > 1 ? "s" : ""}</span>
       </div>
       {(rides.error || err) && <div className="card redbg">{rides.error || err}</div>}
       <div className="board">
