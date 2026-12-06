@@ -41,6 +41,15 @@ Branche : `codex/hopcab-modernisation`
 - Cartes de course séparées entre informations opérationnelles et détails commerciaux.
 - Polices décoratives retirées du chargement.
 
+## Site public — vérifié
+
+- Palette Classique identique à l'application et au dispatcher.
+- Palette Menthe identique à l'application et au dispatcher.
+- Typographie système déjà active.
+- Composants principaux déjà fondés sur les mêmes surfaces, bordures et rayons.
+- Aucun changement visuel inutile appliqué pendant cette passe.
+- Référence commune créée dans `docs/HOPCAB_DESIGN_SYSTEM.md`.
+
 ## Validation automatique
 
 À chaque lot :
