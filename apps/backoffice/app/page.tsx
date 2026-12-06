@@ -378,23 +378,29 @@ function Board() {
                       <span className="chip">{r.category}</span>
                       {r.payOnBoard && <span className={`chip ${r.onBoardPayment === "PAID" ? "ok" : r.onBoardPayment === "ISSUE" ? "bad" : "yel"}`}>{r.onBoardPayment === "PAID" ? "Payé à bord ✓" : r.onBoardPayment === "ISSUE" ? (r.onBoardPaymentResolvedAt ? "Impayé à bord (traité)" : "Impayé à bord") : "Paiement à bord (carte)"}</span>}
                       {(r.needs ?? []).map((n: string) => <span className="chip bad" key={n} style={n === "WOMEN_DRIVER" ? { background: "#7c3aed", borderColor: "#7c3aed", color: "#fff" } : undefined}>{({ CHILD_SEAT: "Siège enfant", BOOSTER: "Rehausseur", WHEELCHAIR: "Fauteuil pliable (coffre)", PET: "Animal", TPMR: "Véhicule TPMR (passager en fauteuil)", WOMEN_DRIVER: "HopCab Women : conductrice" } as Record<string, string>)[n] ?? n}</span>)}
-                      {rangeOf(r.booking.partner?.range) && <span className="chip" style={{ background: rangeOf(r.booking.partner?.range)!.color, color: rangeOf(r.booking.partner?.range)!.text, borderColor: rangeOf(r.booking.partner?.range)!.color }}>{rangeOf(r.booking.partner?.range)!.label}</span>}
-                      <span className="chip">{r.booking.partner?.name ?? "—"}</span>
-                      <span className="chip">Client {eur(r.priceCents).replace(",00", "")}</span>
-                      {r.channel === "B2C" && <span className="chip blue">B2C</span>}
-                      {r.trip && <span className="chip" style={{ background: "#14172b", color: "#f7b30a", borderColor: "#14172b" }}>★ HopCab Trip</span>}
-                      {/* HopCab Shield : accusés de réception des offres, et mission vue par le chauffeur attribué. */}
+                      {/* HopCab Shield reste visible : c'est une information opérationnelle immédiate. */}
                       {r.status === "DISPATCHING" && r.offers.length > 0 && <span className="chip" title="Chauffeurs dont l'application a affiché l'offre">Offre vue {r.offers.filter((o: any) => o.seenAt).length}/{r.offers.length}</span>}
                       {r.status === "ASSIGNED" && <span className={`chip ${r.driverAckAt ? "ok" : "bad"}`}>{r.driverAckAt ? "Vue par le chauffeur" : "Pas encore vue par le chauffeur"}</span>}
                     </div>
-                    {r.booking.details && Object.keys(r.booking.details).length > 0 && <div className="muted" style={{ fontSize: 13, margin: "4px 0" }}>{rangeDetails(r.booking.details).join(" · ")}</div>}
-                    {r.driverCapCents > 0 && (
+
+                    <details className="ride-details">
+                      <summary>Détails commerciaux</summary>
                       <div className="chips">
-                        <span className="chip">Plafond {eur(r.driverCapCents).replace(",00", "")}</span>
-                        {r.driver && <span className="chip">Accepté {eur(r.driverNetCents).replace(",00", "")}</span>}
-                        {r.driver && <span className="chip ok">Marge {eur(r.priceCents - r.driverNetCents).replace(",00", "")}</span>}
+                        {rangeOf(r.booking.partner?.range) && <span className="chip" style={{ background: rangeOf(r.booking.partner?.range)!.color, color: rangeOf(r.booking.partner?.range)!.text, borderColor: rangeOf(r.booking.partner?.range)!.color }}>{rangeOf(r.booking.partner?.range)!.label}</span>}
+                        <span className="chip">{r.booking.partner?.name ?? "—"}</span>
+                        <span className="chip">Client {eur(r.priceCents).replace(",00", "")}</span>
+                        {r.channel === "B2C" && <span className="chip blue">B2C</span>}
+                        {r.trip && <span className="chip" style={{ background: "#14172b", color: "#f7b30a", borderColor: "#14172b" }}>HopCab Trip</span>}
                       </div>
-                    )}
+                      {r.booking.details && Object.keys(r.booking.details).length > 0 && <div className="muted ride-booking-details">{rangeDetails(r.booking.details).join(" · ")}</div>}
+                      {r.driverCapCents > 0 && (
+                        <div className="chips">
+                          <span className="chip">Plafond {eur(r.driverCapCents).replace(",00", "")}</span>
+                          {r.driver && <span className="chip">Accepté {eur(r.driverNetCents).replace(",00", "")}</span>}
+                          {r.driver && <span className="chip ok">Marge {eur(r.priceCents - r.driverNetCents).replace(",00", "")}</span>}
+                        </div>
+                      )}
+                    </details>
                     {!!r.trackingDeliveries?.length && <TrackingDeliveries rideId={r.id} deliveries={r.trackingDeliveries} onDone={rides.reload} onError={setErr} />}
                     {r.booking.flightNumber && (
                       <div className="flightrow">
