@@ -1049,6 +1049,7 @@ export default function Home() {
           {secondaryTabs.length > 0 && (
             <select
               aria-label="Autres espaces"
+              className={secondaryValue ? "on" : ""}
               value={secondaryValue}
               onChange={(event) => {
                 if (event.target.value) setTab(event.target.value as Tab);
