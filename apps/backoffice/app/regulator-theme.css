@@ -531,3 +531,64 @@ body:has(.regulator[data-theme="classique"])::after {
   font-size: 13px;
   line-height: 1.5;
 }
+
+
+/* Compte dispatcher : thème, profil et déconnexion sont regroupés sans masquer l'alarme. */
+.regulator[data-theme="classique"] .header-alarm {
+  margin-left: auto;
+}
+.regulator[data-theme="classique"] .header-account {
+  position: relative;
+}
+.regulator[data-theme="classique"] .header-account > summary {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid #ffffff33;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.regulator[data-theme="classique"] .header-account > summary::-webkit-details-marker {
+  display: none;
+}
+.regulator[data-theme="classique"] .header-account > summary::after {
+  content: "⌄";
+  margin-left: 8px;
+  color: #b6c8d8;
+}
+.regulator[data-theme="classique"] .header-account.active > summary,
+.regulator[data-theme="classique"] .header-account[open] > summary {
+  background: #ffffff14;
+}
+.regulator[data-theme="classique"] .header-account-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(280px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--cream);
+  box-shadow: 0 16px 40px #0b2a4a2b;
+  color: var(--ink);
+}
+.regulator[data-theme="classique"] .header-account-menu .regulator-theme-picker {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.regulator[data-theme="classique"] .header-account-menu .btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .regulator[data-theme="classique"] .header-alarm {
+    margin-left: 0;
+  }
+}
