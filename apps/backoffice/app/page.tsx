@@ -984,7 +984,7 @@ function AlertsTab() {
 export default function Home() {
   const services = useServices();
   const [ready, setReady] = useState(false);
-  // Choix de l'utilisateur : la tour de contrôle s'ouvre en Classique ; Original reste au choix.
+  // La tour de contrôle s'ouvre en Classique ; Menthe conserve exactement la même structure.
   const [theme, changeTheme] = useSiteTheme("classique");
   const [authed, setAuthed] = useState(false);
   const [user, setUserState] = useState<AdminSession | null>(null);
@@ -1013,21 +1013,51 @@ export default function Home() {
   const isFinance = user?.role === "FINANCE";
   // Le financier arrive directement sur la comptabilité (les autres onglets lui sont refusés par le serveur).
   const view: Tab = isFinance && tab !== "payments" && tab !== "account" ? "payments" : tab;
-  const tabs: [Tab, string][] = isFinance ? [["payments", "Comptabilité"]] : [
-    ["rides", "Tableau"], ["live", "Carte"], ["imports", "Import"], ["alerts", "Alertes"], ["perf", "Performance"], ["drivers", "Chauffeurs"], ["lost", "Objets oubliés"],
-    ...(isAdmin ? ([["recruitment", "Recrutement"], ["meeting", "Points de RDV"], ["companies", "Sociétés"], ["partners", "Partenaires"], ["payments", "Comptabilité"], ...(services.CRM ? [["crm", "CRM"]] : []), ["support", "SAV"], ["team", "Équipe"]] as [Tab, string][]) : []),
+  const primaryTabs: [Tab, string][] = isFinance ? [["payments", "Comptabilité"]] : [
+    ["rides", "Tableau"],
+    ["live", "Carte"],
+    ["alerts", "Alertes"],
+    ["drivers", "Chauffeurs"],
+    ["imports", "Import"],
+    ["perf", "Performance"],
   ];
+  const secondaryTabs: [Tab, string][] = isFinance ? [] : [
+    ["lost", "Objets oubliés"],
+    ...(isAdmin ? ([
+      ["recruitment", "Recrutement"],
+      ["meeting", "Points de RDV"],
+      ["companies", "Sociétés"],
+      ["partners", "Partenaires"],
+      ["payments", "Comptabilité"],
+      ...(services.CRM ? [["crm", "CRM"]] : []),
+      ["support", "SAV"],
+      ["team", "Équipe"],
+    ] as [Tab, string][]) : []),
+  ];
+  const secondaryValue = secondaryTabs.some(([key]) => key === view) ? view : "";
   const nAlerts = (alerts.data?.length ?? 0) + (rescues.data?.length ?? 0) + (pendingIds.data?.length ?? 0) + (openInc.data?.length ?? 0);
   return (
     <div className="regulator" {...themeAttrs(theme)}>
       <header>
         <div className="brand">HopCab<small>tour de contrôle</small></div>
-        <nav>
-          {tabs.map(([k, l]) => (
-            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
+        <nav aria-label="Navigation principale">
+          {primaryTabs.map(([k, l]) => (
+            <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => setTab(k)}>
               {l}{k === "alerts" && nAlerts > 0 && <span className="dot">{nAlerts}</span>}
             </button>
           ))}
+          {secondaryTabs.length > 0 && (
+            <select
+              aria-label="Autres espaces"
+              value={secondaryValue}
+              onChange={(event) => {
+                if (event.target.value) setTab(event.target.value as Tab);
+              }}
+            >
+              <option value="">Plus</option>
+              {secondaryTabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          )}
         </nav>
         <span style={{ marginLeft: "auto" }}><AlarmButton alarm={alarm} /></span>
         <ThemePicker theme={theme} onTheme={changeTheme} />
